@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build } from '../src/build.js';
+import { parse as events } from '../src/fetch/renginiai.js';
+import { parse as news } from '../src/fetch/naujienos.js';
+import { parse as weather } from '../src/fetch/orai.js';
+import { parse as food } from '../src/fetch/maistas.js';
+
+const fx = (f) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
+
+function setup() {
+  const data = mkdtempSync(join(tmpdir(), 'vj-data-'));
+  const out = mkdtempSync(join(tmpdir(), 'vj-dist-'));
+  const w = (f, v) => writeFileSync(join(data, f), JSON.stringify(v));
+  w('renginiai.json', events(fx('jkc-renginiai.html')));
+  w('naujienos.json', news(fx('jonavoszinios.xml'), 'Jonavos žinios'));
+  w('orai.json', weather(fx('meteo.json'), new Date('2026-12-09T19:20:00Z')));
+  w('maistas.json', food(readFileSync(new URL('./overpass-sample.json', import.meta.url), 'utf8')));
+  w('status.json', { renginiai: { ok: true, lastSuccess: '2026-12-09T19:00:00Z' } });
+  return { data, out };
+}
+
+const page = (out, p) => readFileSync(join(out, p), 'utf8');
+
+test('sukuria visus puslapius su turiniu', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  for (const p of ['index.html', 'renginiai/index.html', 'lankytinos-vietos/index.html', 'lankytinos-vietos/joniniu-slenis/index.html',
+    'kur-pavalgyti/index.html', 'naujienos/index.html', '404.html', 'sitemap.xml', 'robots.txt', 'css/site.css', 'js/hours.js']) {
+    assert.ok(existsSync(join(out, p)), p);
+  }
+  const home = page(out, 'index.html');
+  assert.match(home, /<html lang="lt"/);
+  assert.match(home, /Debesuota|Sniegas|Giedra|lietus|šlapdriba/i);
+  assert.match(home, /Joninių slėnis/);
+  assert.match(home, /AlditeQ/);
+  const ev = page(out, 'renginiai/index.html');
+  // 2026-12-09 renginys jau praėjęs, 12-10 – rodomas
+  assert.doesNotMatch(ev, /Paliesk mano sielą/);
+  assert.match(ev, /Laisvi drugeliai/);
+  assert.match(ev, /"@type":"Event"/);
+  assert.match(page(out, 'kur-pavalgyti/index.html'), /Testinė kavinė/);
+  assert.match(page(out, 'kur-pavalgyti/index.html'), /I–V 08:00–18:00/);
+  assert.match(page(out, 'naujienos/index.html'), /Jonavos žinios/);
+  assert.match(page(out, 'sitemap.xml'), /lankytinos-vietos\/joniniu-slenis\//);
+});
+
+test('tekstas iš šaltinių saugiai užkoduojamas', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'naujienos.json'), JSON.stringify([{ title: '<script>alert(1)</script>', url: 'javascript:alert(1)', date: '2026-12-09T10:00:00Z', summary: 'x', source: 'X' }]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const html = page(out, 'naujienos/index.html');
+  assert.doesNotMatch(html, /<script>alert/);
+  assert.doesNotMatch(html, /href="javascript:/);
+});
+
+test('be duomenų failų svetainė vis tiek susikuria', async () => {
+  const data = mkdtempSync(join(tmpdir(), 'vj-empty-'));
+  const out = mkdtempSync(join(tmpdir(), 'vj-dist-'));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  assert.match(page(out, 'renginiai/index.html'), /Šiuo metu renginių sąraše nėra/);
+});
+
+test('šiandienos renginys dingsta praėjus 3 val. nuo pradžios, bet ne po vidurnakčio', async () => {
+  const { data, out } = setup();
+  // 2026-12-09 20:30 Vilniaus laiku (18:30 UTC): 18:00 renginys dar rodomas
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T18:30:00Z') });
+  assert.match(page(out, 'renginiai/index.html'), /Paliesk mano sielą/);
+  // 21:30 – jau paslėptas
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
+  assert.doesNotMatch(page(out, 'renginiai/index.html'), /Paliesk mano sielą/);
+  // 12-10 01:00 – to paties vakaro 18:00 renginys rodomas
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T23:00:00Z') });
+  assert.match(page(out, 'renginiai/index.html'), /Laisvi drugeliai/);
+});

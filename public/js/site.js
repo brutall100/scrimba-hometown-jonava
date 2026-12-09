@@ -1,0 +1,113 @@
+import { parseHours, isOpen } from './hours.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const root = document.documentElement;
+
+// Šviesus / tamsus režimas
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+$('.theme')?.addEventListener('click', () => {
+  root.dataset.theme = dark() ? 'light' : 'dark';
+  try { localStorage.setItem('tema', root.dataset.theme); } catch {}
+});
+
+// Meniu telefone
+const menuBtn = $('.menu');
+const nav = $('#meniu');
+menuBtn?.addEventListener('click', () => {
+  const open = menuBtn.getAttribute('aria-expanded') !== 'true';
+  menuBtn.setAttribute('aria-expanded', open);
+  menuBtn.setAttribute('aria-label', open ? 'Uždaryti meniu' : 'Atidaryti meniu');
+  nav.classList.toggle('is-open', open);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav?.classList.contains('is-open')) menuBtn.click(); });
+
+// Viršutinė juosta: linija, kai nuslenkama
+const top = $('.top');
+const onScroll = () => top?.classList.toggle('is-scrolled', scrollY > 8);
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+// „Dabar atidaryta“ pagal Lietuvos laiką
+function vilniusNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Vilnius', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), minutes: +p.hour * 60 + +p.minute };
+}
+const now = vilniusNow();
+for (const el of $$('[data-hours]')) {
+  const rules = parseHours(el.dataset.hours);
+  if (!rules) continue;
+  const open = isOpen(rules, now);
+  el.dataset.open = open ? '1' : '0';
+  const b = $('.badge', el);
+  b.hidden = false;
+  b.textContent = open ? 'Dabar atidaryta' : 'Dabar uždaryta';
+  b.classList.add(open ? 'is-open' : 'is-closed');
+}
+
+// Filtrai
+for (const group of $$('[data-filter-for]')) {
+  const list = $(group.dataset.filterFor);
+  if (!list) continue;
+  const attr = list.dataset.attr;
+  const openOnly = $('#tik-atidaryta', group);
+  const emptyMsg = $(`${group.dataset.filterFor}-tuscia`);
+  let value = '';
+  const apply = () => {
+    let shown = 0;
+    for (const item of list.children) {
+      const ok = (!value || item.dataset[attr] === value) && (!openOnly?.checked || item.dataset.open === '1');
+      item.hidden = !ok;
+      shown += ok;
+    }
+    if (emptyMsg) emptyMsg.hidden = shown > 0;
+  };
+  group.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    value = chip.dataset.value;
+    for (const c of $$('.chip', group)) c.setAttribute('aria-pressed', c === chip);
+    apply();
+  });
+  openOnly?.addEventListener('change', apply);
+}
+
+// Žemėlapiai: Leaflet kraunamas tik kai žemėlapis pasirodo ekrane
+const CENTER = [55.0737, 24.2757];
+const maps = $$('.map[data-points]');
+if (maps.length) {
+  const base = new URL('../vendor/leaflet/', import.meta.url);
+  let leaflet;
+  const load = () => leaflet ??= new Promise((resolve, reject) => {
+    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('leaflet.css', base) });
+    const js = Object.assign(document.createElement('script'), { src: new URL('leaflet.js', base), onload: () => resolve(window.L), onerror: reject });
+    document.head.append(css, js);
+  });
+  const draw = async (el) => {
+    const L = await load();
+    const points = JSON.parse(el.dataset.points);
+    const map = L.map(el, { scrollWheelZoom: false, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    const markers = points.map((p) => {
+      const link = document.createElement('a');
+      link.href = p.url;
+      link.textContent = p.n;
+      if (p.food) link.rel = 'noopener';
+      return L.marker([p.lat, p.lon], {
+        title: p.n,
+        icon: L.divIcon({ className: '', html: `<div class="pin${p.food ? ' pin--food' : ''}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }),
+      }).bindPopup(link).addTo(map);
+    });
+    // Apžvalgai rodom miestą: tolimos vietos (pvz. už 12 km) lieka žemėlapyje, bet nepriartina vaizdo
+    const near = markers.filter((m) => map.distance(m.getLatLng(), CENTER) < 5000);
+    if (points.length === 1) map.setView([points[0].lat, points[0].lon], 15);
+    else map.fitBounds(L.featureGroup(near.length > 1 ? near : markers).getBounds(), { padding: [30, 30], maxZoom: 15 });
+  };
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); draw(e.target).catch(() => { e.target.textContent = 'Žemėlapio nepavyko įkelti. Patikrinkite interneto ryšį.'; }); }
+  }, { rootMargin: '200px' });
+  maps.forEach((m) => io.observe(m));
+}

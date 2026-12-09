@@ -1,0 +1,6 @@
+{"elements":[
+ {"type":"node","id":1,"lat":55.0731,"lon":24.2790,"tags":{"amenity":"cafe","name":"Testinė kavinė","opening_hours":"Mo-Fr 08:00-18:00; Sa 10:00-16:00","addr:street":"Žeimių g.","addr:housenumber":"1","website":"https://example.com"}},
+ {"type":"way","id":2,"center":{"lat":55.0720,"lon":24.2800},"tags":{"amenity":"restaurant","name":"Testinis restoranas","cuisine":"pizza"}},
+ {"type":"node","id":3,"lat":55.07,"lon":24.28,"tags":{"amenity":"fast_food"}},
+ {"type":"node","id":4,"lat":55.07,"lon":24.28,"tags":{"amenity":"bar","name":"Testinis baras"}}
+]}

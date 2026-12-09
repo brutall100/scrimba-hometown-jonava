@@ -1,0 +1,73 @@
+import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, renameSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import cfg from './site.config.js';
+import { ltDate, ltTime } from './html.js';
+import * as pages from './pages.js';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const readJson = (file, fallback) => {
+  try { return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback; } catch { return fallback; }
+};
+
+export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 'dist'), now = new Date() } = {}) {
+  const d = (f, fb) => readJson(join(dataDir, f), fb);
+  const today = ltDate(now);
+  const status = d('status.json', {});
+  // Šiandienos renginys slepiamas, kai nuo jo pradžios praėjo 3 valandos
+  const threeAgo = new Date(+now - 3 * 3600e3);
+  const cutoff = ltDate(threeAgo) < today ? '00:00' : ltTime(threeAgo);
+  const lastOk = Object.values(status).map((s) => s.lastSuccess).filter(Boolean).sort().at(-1);
+  const ctx = {
+    now,
+    today,
+    tomorrow: ltDate(new Date(+now + 864e5)),
+    weekEnd: ltDate(new Date(+now + 6 * 864e5)),
+    version: now.getTime().toString(36),
+    updated: lastOk ? new Date(lastOk) : null,
+    weather: d('orai.json', null),
+    events: d('renginiai.json', []).filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
+    news: d('naujienos.json', []),
+    food: d('maistas.json', []),
+    places: readJson(join(ROOT, 'content/vietos.json'), []),
+    status,
+  };
+  // Orų prognozė be praėjusių dienų
+  if (ctx.weather) ctx.weather = { ...ctx.weather, days: ctx.weather.days.filter((x) => x.date >= today) };
+
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  cpSync(join(ROOT, 'public'), outDir, { recursive: true });
+  mkdirSync(join(outDir, 'js'), { recursive: true });
+  cpSync(join(ROOT, 'src/hours.js'), join(outDir, 'js/hours.js'));
+
+  const write = (path, content) => {
+    const file = join(outDir, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, String(content));
+  };
+
+  write('index.html', pages.home(ctx));
+  write('renginiai/index.html', pages.eventsPage(ctx));
+  write('lankytinos-vietos/index.html', pages.placesPage(ctx));
+  for (const p of ctx.places) write(`lankytinos-vietos/${p.slug}/index.html`, pages.placePage(p, ctx));
+  write('kur-pavalgyti/index.html', pages.foodPage(ctx));
+  write('naujienos/index.html', pages.newsPage(ctx));
+  write('404.html', pages.notFound(ctx));
+
+  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`)];
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${cfg.siteUrl}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`);
+  return { pages: urls.length };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // Kepam į dist.new ir tik tada sukeičiam: lankytojai niekada nemato pusiau paruoštos svetainės.
+  const dist = join(ROOT, 'dist');
+  const r = await build({ outDir: `${dist}.new` });
+  rmSync(`${dist}.old`, { recursive: true, force: true });
+  if (existsSync(dist)) renameSync(dist, `${dist}.old`);
+  renameSync(`${dist}.new`, dist);
+  rmSync(`${dist}.old`, { recursive: true, force: true });
+  console.log(`✓ sugeneruota ${r.pages} puslapių į dist/`);
+}

@@ -1,74 +1,64 @@
-# Visit Jonava
+# Jonavos gidas
 
-Vieno puslapio kelionių gidas po Jonavą. Tai Scrimba kurso projektas „Hometown homepage“.
+Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pavalgyti, orai ir naujienos.
 
-**[Gyva demo versija](https://brutall100.github.io/scrimba-hometown-jonava/)** · **[Kodas](https://github.com/brutall100/scrimba-hometown-jonava)**
+![Jonavos gido pradinis puslapis](docs/screenshot.webp)
 
-![Visit Jonava pagrindinis puslapis tamsiu režimu](docs/screenshot.webp)
+## Kas yra svetainėje
 
-## Apie projektą
+- **Pradžia:** dabartiniai orai ir prognozė, šios savaitės renginiai, lankytinos vietos, kavinės, naujienos, žemėlapis.
+- **Renginiai:** visi artimiausi Jonavos kultūros centro renginiai pagal dienas (su schema.org žymomis Google'ui).
+- **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
+- **Kur pavalgyti:** kavinės ir restoranai su darbo laiku ir ženkliuku „Dabar atidaryta“.
+- **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
+- Šviesus ir tamsus režimai, pritaikyta telefonui, `sitemap.xml`.
 
-Jonava yra nedidelis miestas prie Neries, maždaug 30 km nuo Kauno. Šis puslapis parodo lankytojams tris geriausias veiklas Jonavoje ir pristato vietinį gidą. Pradžioje tai buvo paprasta Scrimba Frontend Developer kurso užduotis. Vėliau ją perdariau į modernų, prisitaikantį puslapį su šviesiu ir tamsiu režimais.
+## Kaip tai veikia
 
-## Funkcijos
+Svetainė yra „kepama“: kas valandą serveris parsineša naujus duomenis ir iš jų sugeneruoja paprastus HTML failus.
+Lankytojas gauna jau paruoštą puslapį, todėl viskas atsidaro greitai, o serveriui beveik nieko nereikia.
 
-- Didelis viršutinis blokas su animuota antrašte, pulsuojančia vietos žyme ir aiškiais mygtukais
-- Juosta „Jonava skaičiais“: skaičiai patys suskaičiuoja, kai puslapis užsikrauna
-- Trys veiklų kortelės, kurios pakyla ir priartina nuotrauką užvedus pelę
-- Gido skiltis su demo profiliu (Alex Doe) ir mygtuku „Book a walk“, kuris parodo trumpą pranešimą
-- Mygtukai pakyla užvedus pelę, nusileidžia paspaudus ir paleidžia bangelę (ripple)
-- Taškelių tinklelio fonas su lėtai pulsuojančiu švytėjimu; aplink pelę taškeliai ryškesni
-- Šviesus ir tamsus režimai pagal sistemos nustatymą, plius mygtukas, kuris įsimena tavo pasirinkimą
-- Veikia telefone (patikrinta 390px pločiu), nėra slinkimo į šoną
-- Prieinamumas: „Skip to content“ nuoroda, matomas klaviatūros fokusas (`:focus-visible`), alt tekstai ir `prefers-reduced-motion` palaikymas
-- Lengvos WebP nuotraukos, kad puslapis greitai užsikrautų
+```
+src/fetch/renginiai.js  ← jkc.lt/renginiai
+src/fetch/naujienos.js  ← Jonavos žinios ir Jonavos naujienos (RSS)
+src/fetch/orai.js       ← api.meteo.lt (LHMT)
+src/fetch/maistas.js    ← OpenStreetMap (kartą per parą)
+        ↓  src/update.js išsaugo į data/*.json
+src/build.js + content/vietos.json  →  dist/ (paruošta svetainė)
+```
 
-## Technologijos
+Jei šaltinis neatsako, paliekami paskutiniai geri duomenys, todėl svetainėje nebūna tuščių skilčių.
 
-- HTML5 (semantinės sekcijos, orientyrai)
-- CSS3: kintamieji (custom properties), Grid, Flexbox, `clamp()`, `color-mix()`, animacijos
-- JavaScript be bibliotekų: `IntersectionObserver`, `requestAnimationFrame`, `matchMedia`
-- Google Fonts: Barlow Condensed, Barlow ir JetBrains Mono
+## Paleisti savo kompiuteryje
 
-## Ką išmokau
-
-- Kaip planuoti puslapį su dizaino kintamaisiais, kad tamsiam režimui reikėtų pakeisti tik kelias spalvas
-- Kaip gerbti vartotojo nustatymus, pvz., `prefers-color-scheme` ir `prefers-reduced-motion`
-- Kaip animuoti tik su `transform` ir `opacity`, kad animacijos būtų sklandžios ir neapkrautų procesoriaus
-- Kaip riboti pelės įvykius su `requestAnimationFrame`
-- Kaip sumažinti nuotraukas ir naudoti WebP formatą
-- Kaip padaryti išdėstymą, kuris veikia ir 390px telefone, ir plačiame ekrane
-
-## Paleisk savo kompiuteryje
-
-Nieko kompiliuoti nereikia.
+Reikia Node.js 22. Jokių papildomų paketų diegti nereikia.
 
 ```bash
-git clone https://github.com/brutall100/scrimba-hometown-jonava.git
-cd scrimba-hometown-jonava
-python3 -m http.server 8000
+npm run update   # parsineša duomenis ir sugeneruoja dist/
+npm run dev      # sugeneruoja ir paleidžia http://localhost:8000
+npm test         # testai
 ```
 
-Tada atsidaryk <http://localhost:8000>. Arba tiesiog atidaryk `index.html` naršyklėje.
+## Kaip pakeisti turinį
 
-## Projekto struktūra
+- **Lankytinos vietos:** `content/vietos.json` (tekstai, adresai, koordinatės, nuotraukos).
+- **Nuotraukos:** `public/img/vietos/`. Naudokite tik savas arba laisvos licencijos nuotraukas ir nurodykite autorių.
+- **Spalvos ir šriftai:** `public/css/site.css` (`:root`).
+- **Pavadinimas, kūrėjo nuoroda:** `src/site.config.js`.
 
-```
-.
-├── index.html        # puslapio HTML
-├── style.css         # spalvos, išdėstymas, režimai ir animacijos
-├── script.js         # režimo mygtukas, bangelė, atsiradimas slenkant, skaičiavimas
-├── images/           # Jonavos nuotraukos (WebP)
-│   ├── jonava-hero.webp
-│   ├── culture-center.webp
-│   ├── jonava-valley.webp
-│   └── bike-park.webp
-└── docs/
-    └── screenshot.webp
-```
+## Diegimas
 
-## Padėkos
+- Tikra svetainė: Hostinger VPS su Caddy. Žingsniai aprašyti [docs/diegimas.md](docs/diegimas.md).
+- Nemokama peržiūra: GitHub Actions kas 6 valandas sugeneruoja svetainę į GitHub Pages (`.github/workflows/pages.yml`).
 
-- Projekto idėja: [Scrimba](https://scrimba.com/) Frontend Developer kursas
-- Jonavos nuotraukos naudojamos tik mokymosi tikslais; visos teisės priklauso jų autoriams
-- Gidas „Alex Doe“ yra išgalvotas demo profilis
+## Šaltiniai ir licencijos
+
+- Renginiai: [Jonavos kultūros centras](https://www.jkc.lt/renginiai). Rodomas tik pavadinimas, laikas ir nuoroda.
+- Naujienos: [Jonavos žinios](https://www.jonavoszinios.lt), [Jonavos naujienos](https://www.jonavosnaujienos.lt). Rodoma antraštė, trumpa ištrauka ir nuoroda.
+- Orai: [LHMT](https://api.meteo.lt).
+- Kavinės ir žemėlapis: © [OpenStreetMap](https://www.openstreetmap.org/copyright) bendraautoriai (ODbL).
+- Nuotraukos: [Wikimedia Commons](https://commons.wikimedia.org), autoriai ir licencijos nurodyti prie kiekvienos nuotraukos.
+- Šriftai: Newsreader ir Manrope (SIL Open Font License), laikomi savo serveryje.
+- Žemėlapio biblioteka: [Leaflet](https://leafletjs.com) (BSD-2).
+
+Pradžioje tai buvo Scrimba kurso projektas „Hometown homepage“.

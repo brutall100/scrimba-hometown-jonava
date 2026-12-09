@@ -1,0 +1,39 @@
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const readJson = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback);
+const isEmpty = (d) => d == null || (Array.isArray(d) && d.length === 0);
+
+export async function run(sources, dir) {
+  mkdirSync(dir, { recursive: true });
+  const statusFile = join(dir, 'status.json');
+  const status = readJson(statusFile, {});
+  for (const src of sources) {
+    const file = join(dir, `${src.name}.json`);
+    const last = status[src.name]?.lastSuccess;
+    if (src.everyHours && last && Date.now() - Date.parse(last) < src.everyHours * 3600e3) continue;
+    try {
+      const data = await src.fetchData();
+      if (isEmpty(data) && !isEmpty(readJson(file, null))) throw new Error('gautas tuščias sąrašas');
+      writeFileSync(file, JSON.stringify(data, null, 1));
+      status[src.name] = { ok: true, lastSuccess: new Date().toISOString(), count: Array.isArray(data) ? data.length : 1 };
+      console.log(`✓ ${src.name}`);
+    } catch (e) {
+      status[src.name] = { ...status[src.name], ok: false, error: String(e.message ?? e), lastTry: new Date().toISOString() };
+      console.warn(`✗ ${src.name}: ${e.message ?? e} (paliekami seni duomenys)`);
+    }
+  }
+  writeFileSync(statusFile, JSON.stringify(status, null, 1));
+  return status;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const load = async (name) => (await import(`./fetch/${name}.js`)).fetchData;
+  await run([
+    { name: 'renginiai', fetchData: await load('renginiai') },
+    { name: 'naujienos', fetchData: await load('naujienos') },
+    { name: 'orai', fetchData: await load('orai') },
+    { name: 'maistas', fetchData: await load('maistas'), everyHours: 24 },
+  ], process.env.DATA_DIR ?? new URL('../data', import.meta.url).pathname);
+}

@@ -1,0 +1,218 @@
+[
+  {
+    "slug": "joniniu-slenis",
+    "name": "Joninių slėnis",
+    "category": "Gamta",
+    "lead": "Didžiausia miesto poilsio vieta prie tvenkinių: amfiteatras, fontanai, slidinėjimo trasos ir dviračių takai.",
+    "body": [
+      "Slėnis prie Varnutės tvenkinių sutvarkytas 2015 metais. Čia įrengtas amfiteatras su scena ir 600–800 sėdimų vietų, fontanai ir pasivaikščiojimo takai.",
+      "Vasarą slėnyje vyksta miesto šventės ir koncertai. Svarbiausia iš jų – Joninės, kurias Jonava švenčia jau daugiau nei 30 metų. Tada slėnis tampa „Jonų respublikos“ centru: mugės, žaidimai ir Vasarvidžio nakties misterija.",
+      "Žiemą šlaite veikia slidinėjimo centras su keltuvais. Ilgiausia trasa – 200 metrų, priešingame šlaite yra mažesnis kalnelis vaikams ir pradedantiesiems. Šiltuoju metu čia veikia trijų lygių kalnų dviračių trasa, o aplink tvenkinius – diskgolfo parkas."
+    ],
+    "tips": ["Iš centro patogu ateiti Sodų gatve.", "Slidinėjimo centro darbo laiką tikrinkite prieš atvykdami."],
+    "address": "Prie Varnutės tvenkinių, Jonava",
+    "lat": 55.0773, "lon": 24.2686,
+    "image": { "file": "joniniu-slenis.webp", "author": "Aidas U.", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Joni%C5%B3_sl%C4%97nio_amfiteatras_-_panoramio.jpg" }
+  },
+  {
+    "slug": "krasto-muziejus",
+    "name": "Jonavos krašto muziejus",
+    "category": "Istorija",
+    "lead": "Muziejus įsikūręs XIX a. arklių pašto stotyje. Lankymas nemokamas.",
+    "body": [
+      "Pašto stotis pastatyta 1833–1835 metais prie Sankt Peterburgo–Varšuvos plento. Čia keisdavo arklius, laukdavo keleiviai, buvo įrengti poilsio kambariai valdininkams. 1860 metais stotis turėjo 51 arklį.",
+      "Pagrindinį pastatą lengva atpažinti iš prieangio su keturiomis kolonomis. Stotis smarkiai nukentėjo per 1905 metų gaisrą ir per Antrąjį pasaulinį karą, bet buvo atstatyta.",
+      "Muziejus čia veikia nuo 1992 metų, o nuo 2006 metų – ir Turizmo informacijos centras. Viduje rasite istorijos ir etnografijos ekspozicijas, keičiamas parodas, o rūsyje – archeologinius radinius."
+    ],
+    "tips": ["Turizmo informacijos centre gausite žemėlapį ir patarimų.", "Muziejuje vyksta edukaciniai užsiėmimai vaikams ir suaugusiems."],
+    "address": "Senoji arklių pašto stotis, Jonava",
+    "lat": 55.0731, "lon": 24.2794,
+    "image": null
+  },
+  {
+    "slug": "kauno-gatve",
+    "name": "Kauno gatvė",
+    "category": "Istorija",
+    "lead": "Geriausiai išlikusi senosios Jonavos gatvė su mažais prekybininkų namais.",
+    "body": [
+      "Tarpukariu daugumą Jonavos gyventojų sudarė žydai, o miestelis dėl gausių prekybininkų buvo vadinamas „Lietuvos Jeruzale“. Kauno gatvė geriausiai parodo, kaip tada atrodė jų gyvenimas.",
+      "Namai čia nedideli, vieno ar dviejų aukštų, pastatyti galu į gatvę. Pirmame aukšte būdavo parduotuvė ar dirbtuvė, antrame arba palėpėje gyveno šeima, o rūsyje laikydavo prekes.",
+      "Prieš pasivaikščiojimą verta paskaityti Grigorijaus Kanovičiaus romaną „Miestelio romansas“. Jame rašytojas pasakoja apie savo vaikystę 1920–1941 metų Jonavoje."
+    ],
+    "tips": ["Gatvė trumpa, ją apeisite per 15 minučių.", "Netoliese stovi Baltoji sinagoga."],
+    "address": "Kauno g., Jonava",
+    "lat": 55.0702, "lon": 24.2742,
+    "image": null
+  },
+  {
+    "slug": "sv-jokubo-baznycia",
+    "name": "Šv. apaštalo Jokūbo bažnyčia",
+    "category": "Architektūra",
+    "lead": "Miesto bažnyčia su dviem bokštais. Jos kriptoje ilsisi Jonavos įkūrėjai Kosakovskiai.",
+    "body": [
+      "Bažnyčia pastatyta 1791 metais, o 1793 metais ją konsekravo fundatorius vyskupas Juozapas Kazimieras Kosakovskis. Tai ankstyvojo klasicizmo pastatas.",
+      "Iš pradžių bažnyčia neturėjo bokštų. Du bokštai pristatyti XX a. ketvirtajame dešimtmetyje pagal inžinieriaus K. Reisono projektą. Nuo tada bažnyčia yra ryškiausias miesto akcentas.",
+      "Kriptoje palaidoti Kosakovskių giminės nariai: miesto įkūrėja Marijona Zabielaitė-Kosakovskienė, Napoleono adjutantas generolas Juozapas Antanas Kosakovskis ir paskutinis Abiejų Tautų Respublikos etmonas Simonas Kosakovskis."
+    ],
+    "tips": ["Šventoriuje yra paminklų žymiems kraštiečiams."],
+    "address": "Vilniaus g. 13, Jonava",
+    "lat": 55.0696, "lon": 24.2771,
+    "image": { "file": "sv-jokubo-baznycia.webp", "author": "Teemu Väisänen", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:Church_of_St._James_the_Apostle_in_Jonava_2023.jpg" }
+  },
+  {
+    "slug": "sajudzio-aikste",
+    "name": "Sąjūdžio aikštė",
+    "category": "Miestas",
+    "lead": "Pagrindinė miesto aikštė su fontanais, trykštančiais tiesiai iš grindinio.",
+    "body": [
+      "Sąjūdžio aikštė pasitinka atvykusius į Jonavą. Vasarą čia smagu vaikams: fontanai trykšta tiesiai iš grindinio, todėl per juos galima bėgioti.",
+      "Aplink aikštę yra suolų, želdinių ir kavinių. Tai patogi vieta pradėti pasivaikščiojimą po centrą: netoliese yra Šviesos bokštas ir krašto muziejus."
+    ],
+    "tips": ["Vasarą vaikams pasiimkite rūbus persirengti."],
+    "address": "Sąjūdžio aikštė, Jonava",
+    "lat": 55.0714, "lon": 24.2805,
+    "image": { "file": "sajudzio-aikste.webp", "author": "Aidas U.", "license": "CC BY 3.0", "source": "https://commons.wikimedia.org/wiki/File:Jonavos_S%C4%85j%C5%ABd%C5%BEio_aik%C5%A1t%C4%97_-_panoramio.jpg" }
+  },
+  {
+    "slug": "sviesos-bokstas",
+    "name": "Šviesos bokštas",
+    "category": "Miestas",
+    "lead": "11 metrų plieninis bokštas su miesto sergėtoju Jonu viršuje.",
+    "body": [
+      "Ažūrinį nerūdijančio plieno bokštą sukūrė menininkas S. Žirgulis. Viršuje stovi Jonas su skydu ir ietimi, tiesiantis ranką atvykusiems pasveikinti.",
+      "Bokštas tapo miesto simboliu. Kiekvieną vakarą jis įsižiebia kartu su gatvių žibintais, todėl gražiausiai atrodo sutemus."
+    ],
+    "tips": ["Ateikite sutemus, kai bokštas apšviestas."],
+    "address": "Prie Sąjūdžio aikštės, Jonava",
+    "lat": 55.0727, "lon": 24.2793,
+    "image": null
+  },
+  {
+    "slug": "neries-pakrante",
+    "name": "Neries pakrantė ir tiltai",
+    "category": "Gamta",
+    "lead": "Pasivaikščiojimai ir dviračių takai prie antros pagal dydį Lietuvos upės.",
+    "body": [
+      "Neris Jonavai visada buvo svarbi: ja plukdė prekes, ji maitino žvejus, o miestas dėl jos garsėjo prekyba. Dabar pakrante nutiesti pėsčiųjų ir dviračių takai.",
+      "Iki XIX a. pabaigos tiltų Jonavoje nebuvo, žmones ir krovinius per upę kėlė keltais. Pirmasis, medinis, geležinkelio tiltas pastatytas 1871 metais, o 1873 metais jį pakeitė metalinis ant mūrinių atramų. Per Antrąjį pasaulinį karą tiltas sugriautas ir vėliau atstatytas ant senųjų atramų.",
+      "Prie geležinkelio tilto dar matyti XX a. pradžios gynybinių slėptuvių liekanų."
+    ],
+    "tips": ["Takai tinka ir pasivaikščioti, ir pasivažinėti dviračiu."],
+    "address": "Neries krantinė, Jonava",
+    "lat": 55.0699, "lon": 24.2823,
+    "image": { "file": "neries-pakrante.webp", "author": "Vilensija", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Atnaujintas_Jonavos_tiltas.JPG" }
+  },
+  {
+    "slug": "baltoji-sinagoga",
+    "name": "Baltoji sinagoga",
+    "category": "Istorija",
+    "lead": "Viena iš dviejų išlikusių Jonavos sinagogų, primenanti miesto žydų bendruomenę.",
+    "body": [
+      "Beveik du šimtmečius žydai sudarė nuo pusės iki 80 procentų Jonavos gyventojų. XX a. pradžioje mieste galėjo būti net septynios sinagogos.",
+      "Baltoji sinagoga pastatyta XIX a. pabaigoje – XX a. pradžioje. Pavadinimą ji gavo dėl balto tinko. Šalia stovėjusi raudonų plytų sinagoga per karą sunaikinta.",
+      "Sovietmečiu pastate įrengta kepykla, todėl jis smarkiai pakeistas. 2015 metais sinagoga įrašyta į Kultūros vertybių registrą."
+    ],
+    "tips": ["Pastatą galima apžiūrėti iš lauko."],
+    "address": "Vilniaus ir Sodų gatvių sankirta, Jonava",
+    "lat": 55.0692, "lon": 24.2728,
+    "image": { "file": "baltoji-sinagoga.webp", "author": "Bearas", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Former_Synagogue_in_Jonava.jpg" }
+  },
+  {
+    "slug": "ramybes-skveras",
+    "name": "Ramybės skveras",
+    "category": "Miestas",
+    "lead": "Žalias skveras centre, kuriame palaidotas gydytojas ir vertėjas Jeronimas Ralys.",
+    "body": [
+      "Jeronimas Ralys (1876–1921) buvo gydytojas, vertėjas ir visuomenės veikėjas. Jo kapas yra šiame skvere.",
+      "Gruodį skvere įsikuria Kalėdinių eglučių miestelis: eglutes papuošia miesto įstaigos ir bendruomenės."
+    ],
+    "tips": ["Gruodį čia vyksta kalėdiniai renginiai."],
+    "address": "Ramybės skveras, Jonava",
+    "lat": 55.0741, "lon": 24.2782,
+    "image": null
+  },
+  {
+    "slug": "kulturos-centras",
+    "name": "Jonavos kultūros centras",
+    "category": "Kultūra",
+    "lead": "Koncertai, spektakliai, kinas ir parodos beveik kiekvieną savaitę.",
+    "body": [
+      "Jonavos kultūros centras yra vienas didžiausių Kauno krašte. Jam priklauso krašto muziejus, teatras, Turizmo informacijos centras ir kiti padaliniai.",
+      "Didžiojoje salėje vyksta koncertai, spektakliai ir kino seansai, o meno galerijoje – parodos. Artimiausius renginius rasite mūsų renginių puslapyje."
+    ],
+    "tips": ["Bilietų kasa: 0 349 51868."],
+    "address": "Žeimių g. 15, Jonava",
+    "lat": 55.0749, "lon": 24.2750,
+    "image": null
+  },
+  {
+    "slug": "jonavos-baseinas",
+    "name": "Jonavos baseinas",
+    "category": "Laisvalaikis",
+    "lead": "Modernus baseinas su SPA ir vandens čiuožyklomis vaikams.",
+    "body": [
+      "Baseinas atidarytas 2022 metų gruodį. Čia yra 25 metrų baseinas su keturiais takais, atskiras baseinas kūdikiams ir vandens čiuožyklos vaikams.",
+      "SPA zonoje rasite sūkurines vonias ir pirtis. Po plaukimo galima užsukti į kavinę."
+    ],
+    "tips": ["Tinka lietingai dienai su vaikais."],
+    "address": "Sodų g., Jonava",
+    "lat": 55.0774, "lon": 24.2702,
+    "image": null
+  },
+  {
+    "slug": "taurostos-parkas",
+    "name": "Taurostos parkas",
+    "category": "Gamta",
+    "lead": "Ramus miško parkas prie Taurostos upelio su takais ir tvenkiniu.",
+    "body": [
+      "Parkas driekiasi palei Taurostos upelį rytinėje miesto dalyje. Pro aukštus medžius vingiuoja pasivaikščiojimo takai, šalia yra Kunigiškių tvenkinys.",
+      "Tai gera vieta ramiai pasivaikščioti ar pabėgioti toliau nuo gatvių triukšmo."
+    ],
+    "tips": ["Po lietaus takai gali būti šlapi, avėkite patogią avalynę."],
+    "address": "Prie Taurostos upelio, Jonava",
+    "lat": 55.0707, "lon": 24.2920,
+    "image": { "file": "taurostos-parkas.webp", "author": "Vilensija", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Taurostos_parkas.JPG" }
+  },
+  {
+    "slug": "laukagaliu-piliakalnis",
+    "name": "Laukagalių piliakalnis",
+    "category": "Baltų paveldas",
+    "lead": "Piliakalnis, dar vadinamas Milžinų kalnu, visai šalia miesto.",
+    "body": [
+      "Laukagalių piliakalnis stovi už kelių kilometrų nuo Jonavos centro. Žmonės jį vadina Milžinų kalnu.",
+      "Į viršų veda laiptai, o nuo kalno atsiveria vaizdas į apylinkes. Tai trumpas ir lengvas pasivaikščiojimas, tinkantis ir su vaikais."
+    ],
+    "tips": ["Iki piliakalnio patogu nuvažiuoti dviračiu."],
+    "address": "Laukagaliai, Jonavos r.",
+    "lat": 55.0845, "lon": 24.3032,
+    "image": { "file": "laukagaliu-piliakalnis.webp", "author": "Vilensija", "license": "CC BY-SA 4.0", "source": "https://commons.wikimedia.org/wiki/File:2026._Laukagali%C5%B3_piliakalnis.jpg" }
+  },
+  {
+    "slug": "skaruliu-baznycia",
+    "name": "Skarulių bažnyčia",
+    "category": "Architektūra",
+    "lead": "Raudonų plytų bažnyčia su atskira varpine rytinėje miesto dalyje.",
+    "body": [
+      "Skaruliai šiandien yra Jonavos dalis. Kaimo pavadinimas galbūt kilęs iš čia dvarą valdžiusių didikų Skorulskių pavardės.",
+      "Raudonų plytų bažnyčia ir aukšta atskira varpinė gražiai atrodo iš toli. Šventoriuje stovi koplyčia."
+    ],
+    "tips": ["Gera sustoti važiuojant į Laukagalių piliakalnį."],
+    "address": "Skaruliai, Jonava",
+    "lat": 55.0783, "lon": 24.3113,
+    "image": { "file": "skaruliu-baznycia.webp", "author": "Vilensija", "license": "CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Skaruli%C5%B3_ba%C5%BEny%C4%8Dia_su_varpine.JPG" }
+  },
+  {
+    "slug": "maziuju-zinenu-piliakalnis",
+    "name": "Mažųjų Žinėnų piliakalnis",
+    "category": "Baltų paveldas",
+    "lead": "Vienas gražiausių Jonavos krašto piliakalnių su šimtamečiais ąžuolais ir vaizdu į Nerį.",
+    "body": [
+      "Didelį piliakalnį puošia seni, kelių šimtų metų ąžuolai. Neris po truputį plauna jo šlaitą, todėl susidarė įspūdinga Andruškonių atodanga.",
+      "Nuo atodangos matyti Neries slėnis ir salos. Archeologai mano, kad toks didelis piliakalnis galėjo būti įtvirtinta karių stovykla."
+    ],
+    "tips": ["Iki piliakalnio apie 15 km, geriausia važiuoti automobiliu.", "Prie atodangos krašto būkite atsargūs."],
+    "address": "Mažieji Žinėnai, Jonavos r.",
+    "lat": 55.0241, "lon": 24.1015,
+    "image": null
+  }
+]
