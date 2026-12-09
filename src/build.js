@@ -28,7 +28,8 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     weather: d('orai.json', null),
     events: d('renginiai.json', []).filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     news: d('naujienos.json', []),
-    food: d('maistas.json', []),
+    // Jei OpenStreetMap dar nė karto neatsakė, rodoma atsarginė kopija iš content/
+    food: d('maistas.json', null) ?? readJson(join(ROOT, 'content/maistas-atsarginis.json'), []),
     places: readJson(join(ROOT, 'content/vietos.json'), []),
     status,
   };

@@ -42,6 +42,7 @@ npm test         # testai
 ## Kaip pakeisti turinį
 
 - **Lankytinos vietos:** `content/vietos.json` (tekstai, adresai, koordinatės, nuotraukos).
+- **Atsarginis kavinių sąrašas:** `content/maistas-atsarginis.json` (rodomas, kol OpenStreetMap neatsako).
 - **Nuotraukos:** `public/img/vietos/`. Naudokite tik savas arba laisvos licencijos nuotraukas ir nurodykite autorių.
 - **Spalvos ir šriftai:** `public/css/site.css` (`:root`).
 - **Pavadinimas, kūrėjo nuoroda:** `src/site.config.js`.

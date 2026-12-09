@@ -4,7 +4,11 @@ const TYPES = { restaurant: 'Restoranas', cafe: 'Kavinė', fast_food: 'Greitas m
 const QUERY = `[out:json][timeout:60];
 nwr(around:5000,55.0737,24.2757)["amenity"~"^(restaurant|cafe|fast_food|bar|pub)$"]["name"];
 out tags center;`;
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const SERVERS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+];
 
 export function parse(json) {
   const { elements } = typeof json === 'string' ? JSON.parse(json) : json;

@@ -76,3 +76,10 @@ test('šiandienos renginys dingsta praėjus 3 val. nuo pradžios, bet ne po vidu
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T23:00:00Z') });
   assert.match(page(out, 'renginiai/index.html'), /Laisvi drugeliai/);
 });
+
+test('kai kavinių duomenų nėra, rodoma atsarginė kopija', async () => {
+  const data = mkdtempSync(join(tmpdir(), 'vj-empty-'));
+  const out = mkdtempSync(join(tmpdir(), 'vj-dist-'));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  assert.match(page(out, 'kur-pavalgyti/index.html'), /class="food"/);
+});
