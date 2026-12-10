@@ -83,3 +83,13 @@ test('kai kavinių duomenų nėra, rodoma atsarginė kopija', async () => {
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   assert.match(page(out, 'kur-pavalgyti/index.html'), /class="food"/);
 });
+
+test('pradžioje rodoma juosta „Jonava skaičiais“ (ir su atsargine kopija)', async () => {
+  const data = mkdtempSync(join(tmpdir(), 'vj-empty-'));
+  const out = mkdtempSync(join(tmpdir(), 'vj-dist-'));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /Jonava skaičiais/);
+  assert.match(home, /41\s382/);
+  assert.match(home, /Lietuvos statistikos departamentas/);
+});

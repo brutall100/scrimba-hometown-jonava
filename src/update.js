@@ -35,5 +35,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { name: 'naujienos', fetchData: await load('naujienos') },
     { name: 'orai', fetchData: await load('orai') },
     { name: 'maistas', fetchData: await load('maistas'), everyHours: 24 },
+    { name: 'statistika', fetchData: await load('statistika'), everyHours: 24 },
   ], process.env.DATA_DIR ?? new URL('../data', import.meta.url).pathname);
 }

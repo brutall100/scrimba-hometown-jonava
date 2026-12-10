@@ -363,3 +363,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Jonava skaičiais ---------- */
+.stats { padding-block: clamp(3rem, 7vw, 5rem); border-top: 1px solid var(--line); }
+.stats__row { display: grid; grid-template-columns: repeat(2, 1fr); margin: 2rem 0 0; border-top: 2px solid var(--ink); }
+.stat { display: flex; flex-direction: column; gap: .35rem; padding: 1.4rem 1rem 1.4rem 0; border-bottom: 1px solid var(--line); }
+.stat:nth-child(even) { padding-right: 1.25rem; border-right: 1px solid var(--line); }
+.stat:nth-child(odd) { padding-left: 1.25rem; }
+.stat:first-child { grid-column: span 2; padding-left: 0; }
+.stat__value { order: -1; margin: 0; font: 650 clamp(2.4rem, 5vw, 3.6rem)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; color: var(--ink); }
+.stat:first-child .stat__value { color: var(--river); }
+.stat__label { font-weight: 600; line-height: 1.35; }
+.stat__extra { margin: 0; font-size: .88rem; color: var(--ink-2); }
+.stats__src { margin-top: 1.25rem; font-size: .88rem; color: var(--ink-2); max-width: 75ch; }
+@media (min-width: 900px) {
+  .stats__row { grid-template-columns: 1.4fr repeat(4, 1fr); }
+  .stat, .stat:nth-child(odd), .stat:nth-child(even) { padding: 1.6rem 1.5rem; border-right: 1px solid var(--line); border-bottom: 0; }
+  .stat:first-child { grid-column: auto; padding-left: 0; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; padding-right: 0; }
+}

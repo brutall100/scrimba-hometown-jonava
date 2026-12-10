@@ -1,0 +1,32 @@
+{
+ "gyventojai": {
+  "year": 2026,
+  "value": 41382,
+  "prev": 41595
+ },
+ "gyventojaiMieste": {
+  "year": 2026,
+  "value": 26319,
+  "prev": 26690
+ },
+ "gimusieji": {
+  "year": 2025,
+  "value": 222,
+  "prev": 267
+ },
+ "mirusieji": {
+  "year": 2025,
+  "value": 569,
+  "prev": 553
+ },
+ "santuokos": {
+  "year": 2025,
+  "value": 202,
+  "prev": 176
+ },
+ "migracija": {
+  "year": 2025,
+  "value": 134,
+  "prev": 391
+ }
+}

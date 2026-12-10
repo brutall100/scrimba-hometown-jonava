@@ -30,6 +30,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     news: d('naujienos.json', []),
     // Jei OpenStreetMap dar nė karto neatsakė, rodoma atsarginė kopija iš content/
     food: d('maistas.json', null) ?? readJson(join(ROOT, 'content/maistas-atsarginis.json'), []),
+    stats: d('statistika.json', null) ?? readJson(join(ROOT, 'content/statistika-atsarginis.json'), null),
     places: readJson(join(ROOT, 'content/vietos.json'), []),
     status,
   };

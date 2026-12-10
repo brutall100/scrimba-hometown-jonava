@@ -211,6 +211,36 @@ const placePoint = (p) => ({ n: p.name, lat: p.lat, lon: p.lon, url: u(`/lankyti
 
 const empty = (text) => html`<p class="empty">${text}</p>`;
 
+
+// ---------- Jonava skaičiais ----------
+const num = (n) => Math.abs(n).toLocaleString('lt-LT').replace(/\s/g, '\u00a0');
+const signed = (n) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(n)}` : '0');
+const change = (s) => {
+  if (s?.prev == null) return '';
+  const d = s.value - s.prev;
+  return d === 0 ? 'Tiek pat, kiek prieš metus' : `${num(d)} ${d > 0 ? 'daugiau' : 'mažiau'} nei prieš metus`;
+};
+function statsBand(st) {
+  const items = [
+    st.gyventojai && { value: num(st.gyventojai.value), label: `gyventojų rajone ${st.gyventojai.year} m. pradžioje`, extra: st.gyventojaiMieste ? `Mieste – ${num(st.gyventojaiMieste.value)}` : change(st.gyventojai) },
+    st.gimusieji && { value: num(st.gimusieji.value), label: `gimė ${st.gimusieji.year} m.`, extra: change(st.gimusieji) },
+    st.mirusieji && { value: num(st.mirusieji.value), label: `mirė ${st.mirusieji.year} m.`, extra: change(st.mirusieji) },
+    st.santuokos && { value: num(st.santuokos.value), label: `santuokos ${st.santuokos.year} m.`, extra: change(st.santuokos) },
+    st.migracija && { value: signed(st.migracija.value), label: st.migracija.value >= 0 ? `daugiau atvyko, nei išvyko ${st.migracija.year} m.` : `daugiau išvyko, nei atvyko ${st.migracija.year} m.`, extra: '' },
+  ].filter(Boolean);
+  return html`<section class="section stats" aria-labelledby="stats-h">
+  <div class="wrap">
+    <h2 class="h2" id="stats-h">Jonava skaičiais</h2>
+    <dl class="stats__row">${items.map((i) => html`<div class="stat">
+      <dt class="stat__label">${i.label}</dt>
+      <dd class="stat__value">${i.value}</dd>
+      ${i.extra ? html`<dd class="stat__extra">${i.extra}</dd>` : ''}
+    </div>`)}</dl>
+    <p class="stats__src">Šaltinis: <a href="https://osp.stat.gov.lt" rel="noopener">Lietuvos statistikos departamentas</a>. Skaičiai atnaujinami kartą per metus. Gimimai, mirtys ir santuokos – viso Jonavos rajono.</p>
+  </div>
+</section>`;
+}
+
 // ---------- Puslapiai ----------
 const HOME_PLACES = ['joniniu-slenis', 'sv-jokubo-baznycia', 'kauno-gatve', 'neries-pakrante', 'krasto-muziejus', 'laukagaliu-piliakalnis', 'sajudzio-aikste', 'baltoji-sinagoga', 'skaruliu-baznycia'];
 
@@ -253,6 +283,8 @@ export function home(ctx) {
   </div>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
 </section>
+
+${ctx.stats ? statsBand(ctx.stats) : ''}
 
 <section class="section section--tint" aria-labelledby="vietos-h">
   <div class="wrap">
