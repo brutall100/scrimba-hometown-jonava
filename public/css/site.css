@@ -353,7 +353,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .foot__col ul { display: grid; gap: .55rem; font-size: .95rem; color: var(--band-ink-2); }
 .foot a { color: var(--band-ink); }
 .foot__bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.5rem 2rem; border-top: 1px solid rgb(255 255 255 / .12); font-size: .9rem; color: var(--band-ink-2); }
-.foot__bottom strong { color: var(--amber); }
+.foot__bottom strong, .foot__bottom a { color: var(--amber); font-weight: 700; }
 .foot :focus-visible { outline-color: var(--amber); }
 @media (min-width: 900px) { .foot__inner { grid-template-columns: 1.3fr 1fr 1.5fr; gap: 4rem; } }
 

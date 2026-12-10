@@ -6,6 +6,6 @@ export default {
   // Kelias, jei svetainė ne domeno šaknyje (GitHub Pages: /scrimba-hometown-jonava).
   basePath: (process.env.BASE_PATH ?? '').replace(/\/$/, ''),
   creator: 'AlditeQ',
-  creatorUrl: process.env.CREATOR_URL ?? '',
+  creatorUrl: process.env.CREATOR_URL ?? 'https://alditeq.lt',
   center: [55.0737, 24.2757],
 };
