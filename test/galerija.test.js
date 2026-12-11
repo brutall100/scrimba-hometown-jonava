@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse } from '../src/fetch/galerija.js';
+
+const good = {
+  updated: '2026-12-11T10:00:00Z',
+  themes: [{ slug: 'ziema', name: 'Žiema' }, { slug: 'vasara', name: 'Vasara' }],
+  photos: [
+    { id: 2, theme: 'ziema', author: 'Jonas', caption: 'Neris sausį', w: 2000, h: 1333, src: 'https://r2.test/nuotraukos/a.webp', thumb: 'https://r2.test/nuotraukos/a-maza.webp', date: '2026-12-11' },
+    { id: 1, theme: 'ziema', author: 'Rūta', caption: '', w: 1333, h: 2000, src: 'https://r2.test/nuotraukos/b.webp', thumb: 'https://r2.test/nuotraukos/b-maza.webp', date: '2026-12-10' },
+  ],
+};
+
+test('galerija: geros nuotraukos paliekamos, temos be nuotraukų – ne', () => {
+  const g = parse(good);
+  assert.equal(g.photos.length, 2);
+  assert.deepEqual(g.themes, [{ slug: 'ziema', name: 'Žiema' }]);
+});
+
+test('galerija: nuotraukos su ne http(s) nuorodomis, be matmenų ar nežinoma tema išmetamos', () => {
+  const bad = structuredClone(good);
+  bad.photos.push({ ...good.photos[0], id: 3, src: 'javascript:alert(1)' });
+  bad.photos.push({ ...good.photos[0], id: 4, w: 'daug' });
+  bad.photos.push({ ...good.photos[0], id: 5, theme: 'nera' });
+  assert.deepEqual(parse(bad).photos.map((p) => p.id), [2, 1]);
+});
+
+test('galerija: netinkamas failas – klaida (lieka seni duomenys)', () => {
+  assert.throws(() => parse({ photos: 'ne sąrašas' }));
+  assert.throws(() => parse(null));
+});

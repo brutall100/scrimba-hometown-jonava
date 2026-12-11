@@ -1,0 +1,367 @@
+import express from 'express';
+import multer from 'multer';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openDb, slugify } from './db.js';
+import { hashPassword, checkPassword, randomPassword, createSession, readSession, endSession, sameToken, limiter, COOKIE } from './auth.js';
+import { processPhoto, PhotoError, MAX_BYTES } from './images.js';
+import { r2Storage, localStorage } from './storage.js';
+import { publish, rebuilder } from './gallery.js';
+import * as v from './views.js';
+
+const HERE = fileURLToPath(new URL('.', import.meta.url));
+
+export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
+  const db = cfg.db ?? openDb(cfg.dataDir);
+  const pendingDir = join(cfg.dataDir, 'laukia');
+  const localDir = join(cfg.dataDir, 'viesa');
+  mkdirSync(pendingDir, { recursive: true });
+  const storage = cfg.storage ?? (cfg.r2 ? r2Storage(cfg.r2) : localStorage(localDir, `${cfg.publicUrl}/viesa`));
+  const rebuild = rebuilder(cfg.rebuildCmd, cfg.rebuildCwd);
+  const changed = async () => { await publish(db, storage); rebuild(); };
+
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 'loopback'); // Caddy tame pačiame serveryje
+
+  // ---------- Saugumo antraštės ----------
+  const imgSrc = ["'self'", 'data:', cfg.r2?.publicUrl ? new URL(cfg.r2.publicUrl).origin : ''].filter(Boolean).join(' ');
+  const csp = [
+    "default-src 'self'", `img-src ${imgSrc}`, "style-src 'self'",
+    "script-src 'self' https://challenges.cloudflare.com", 'frame-src https://challenges.cloudflare.com',
+    "connect-src 'self'", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'",
+  ].join('; ');
+  app.use((req, res, next) => {
+    res.set({
+      'Content-Security-Policy': csp,
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+    });
+    if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
+    next();
+  });
+
+  // ---------- Statiniai failai ----------
+  app.use('/valdymas/static/fonts', express.static(join(HERE, '../../public/fonts'), { maxAge: '365d', immutable: true }));
+  app.use('/valdymas/static', express.static(join(HERE, '../public'), { maxAge: '1h' }));
+  if (!cfg.r2) app.use('/viesa', express.static(localDir, { maxAge: '1h' }));
+
+  // ---------- Bendros dalys ----------
+  const form = express.urlencoded({ extended: false, limit: '20kb' });
+  const cookies = (req) => Object.fromEntries((req.headers.cookie ?? '').split(';').map((c) => c.trim().split('=')).filter(([k]) => k).map(([k, ...r]) => [k, decodeURIComponent(r.join('='))]));
+  const html = (res, page, status = 200) => res.status(status).type('html').set('Cache-Control', 'no-store').send(page);
+  const ip = (req) => req.ip ?? 'nežinomas';
+
+  // Formos siunčiamos tik iš to paties adreso (apsauga nuo svetimų svetainių)
+  app.use((req, res, next) => {
+    if (req.method !== 'POST') return next();
+    const origin = req.get('origin');
+    if (origin && origin !== 'null' && origin !== `${req.protocol}://${req.get('host')}`) return html(res, v.plain({ title: 'Užklausa atmesta', text: 'Forma atsiųsta iš kito adreso. Atnaujinkite puslapį ir bandykite dar kartą.' }), 403);
+    next();
+  });
+
+  const upload = (field, max) => multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: max, fields: 20, fieldSize: 2000 } }).array(field, max);
+  const tooBig = (err) => (err?.code === 'LIMIT_FILE_SIZE' ? 'Failas per didelis. Didžiausias leistinas dydis – 15 MB.'
+    : err?.code === 'LIMIT_FILE_COUNT' ? 'Per daug failų vienu kartu. Galima iki 10.' : null);
+
+  const themes = () => db.prepare('SELECT * FROM temos ORDER BY eile, pavadinimas').all();
+  const themeById = (id) => db.prepare('SELECT * FROM temos WHERE id = ?').get(Number(id));
+  const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const newKey = () => `${Date.now().toString(36)}-${randomBytes(5).toString('hex')}`;
+
+  // ---------- Vieša forma ----------
+  const submitLimit = limiter(5, 3600e3);
+  const siteUrl = cfg.siteUrl;
+  app.get('/', (req, res) => res.redirect('/siusti/'));
+  app.get('/siusti', (req, res, next) => (req.originalUrl === '/siusti' ? res.redirect(301, '/siusti/') : next()));
+  app.get('/siusti/', (req, res) => html(res, v.submit({ themes: themes(), turnstile: cfg.turnstile, siteUrl })));
+  app.get('/siusti/aciu', (req, res) => html(res, v.thanks({ siteUrl })));
+  app.post('/siusti/', (req, res, next) => {
+    upload('nuotrauka', 1)(req, res, async (err) => {
+      const values = req.body ?? {};
+      const fail = (msg, status = 400) => html(res, v.submit({ themes: themes(), turnstile: cfg.turnstile, siteUrl, error: msg, values }), status);
+      try {
+        if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failo. Bandykite dar kartą.');
+        if (values.svetaine) return res.redirect(303, '/siusti/aciu'); // robotas užpildė paslėptą lauką
+        if (!submitLimit.ok(ip(req))) return fail('Per daug nuotraukų per trumpą laiką. Pabandykite po valandos.', 429);
+        if (cfg.turnstile && !(await verifyTurnstile(cfg.turnstile.secret, values['cf-turnstile-response'], ip(req)))) return fail('Nepavyko patvirtinti, kad esate žmogus. Pažymėkite patikrą ir siųskite dar kartą.');
+        const file = req.files?.[0];
+        if (!file) return fail('Pasirinkite nuotrauką.');
+        const theme = themeById(values.tema_id);
+        if (!theme) return fail('Pasirinkite temą.');
+        const author = clean(values.autorius, 60);
+        if (!author) return fail('Įrašykite vardą arba slapyvardį.');
+        if (values.sutikimas !== '1') return fail('Pažymėkite, kad nuotrauka jūsų ir leidžiate ją rodyti.');
+        submitLimit.hit(ip(req));
+        const p = await processPhoto(file.buffer);
+        const key = newKey();
+        writeFileSync(join(pendingDir, `${key}.webp`), p.full);
+        writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
+        db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
+          VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, clean(values.aprasymas, 140), key, p.width, p.height, p.faces);
+        res.redirect(303, '/siusti/aciu');
+      } catch (e) {
+        if (e instanceof PhotoError) return fail(e.message);
+        next(e);
+      }
+    });
+  });
+
+  // ---------- Prisijungimas ----------
+  const loginLimit = limiter(10, 15 * 60e3);
+  const insecure = (req) => cfg.production && !req.secure;
+  const setCookie = (req, res, value, maxAge) => res.append('Set-Cookie', `${COOKIE}=${value}; Path=/valdymas; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${req.secure ? '; Secure' : ''}`);
+
+  app.get('/valdymas', (req, res, next) => (req.originalUrl === '/valdymas' ? res.redirect('/valdymas/') : next()));
+  app.get('/valdymas/prisijungti', (req, res) => html(res, v.login({ insecure: insecure(req), production: cfg.production })));
+  app.post('/valdymas/prisijungti', form, (req, res) => {
+    const fail = (msg, status = 401) => html(res, v.login({ error: msg, insecure: insecure(req), production: cfg.production }), status);
+    if (insecure(req)) return fail('', 403);
+    if (!loginLimit.ok(ip(req))) return fail('Per daug bandymų. Palaukite 15 minučių.', 429);
+    const user = db.prepare('SELECT * FROM vartotojai WHERE prisijungimas = ?').get(clean(req.body.prisijungimas, 40).toLowerCase());
+    if (!user || !checkPassword(req.body.slaptazodis ?? '', user.slaptazodis)) {
+      loginLimit.hit(ip(req)); // skaičiuojami tik nesėkmingi bandymai
+      return fail('Neteisingas prisijungimo vardas arba slaptažodis. Patikrinkite ir bandykite dar kartą.');
+    }
+    setCookie(req, res, createSession(db, user.id), 7 * 86400);
+    res.redirect(303, '/valdymas/');
+  });
+
+  // Toliau – tik prisijungusiems
+  app.use('/valdymas', (req, res, next) => {
+    req.user = readSession(db, cookies(req)[COOKIE]);
+    if (!req.user) return req.method === 'GET' ? res.redirect('/valdymas/prisijungti') : html(res, v.plain({ title: 'Reikia prisijungti', text: 'Sesija baigėsi. Prisijunkite iš naujo.' }), 401);
+    next();
+  });
+  // CSRF: kiekvienoje formoje paslėptas žetonas. Multipart formos tikrinamos po failų priėmimo.
+  const csrfOk = (req) => sameToken(req.body?._csrf, req.user.csrf);
+  app.use('/valdymas', (req, res, next) => {
+    if (req.method !== 'POST' || req.is('multipart/form-data')) return next();
+    form(req, res, () => (csrfOk(req) ? next() : html(res, v.plain({ title: 'Užklausa atmesta', text: 'Puslapis paseno. Grįžkite, atnaujinkite jį ir bandykite dar kartą.' }), 403)));
+  });
+  const owner = (req, res, next) => (req.user.role === 'savininkas' ? next() : html(res, v.plain({ title: 'Nėra teisių', text: 'Šis skyrius skirtas tik savininkui.' }), 403));
+
+  app.post('/valdymas/atsijungti', (req, res) => {
+    endSession(db, req.user.zetonas);
+    setCookie(req, res, '', 0);
+    res.redirect(303, '/valdymas/prisijungti');
+  });
+
+  // ---------- Nuotraukos ----------
+  const MSG = {
+    ikelta: 'Nuotraukos įkeltos ir jau rodomos svetainėje. Svetainė atsinaujins per kelias minutes.',
+    rodoma: 'Nuotrauka patvirtinta ir rodoma svetainėje.',
+    atmesta: 'Nuotrauka atmesta ir ištrinta.',
+    istrinta: 'Nuotrauka ištrinta.',
+    issaugota: 'Išsaugota.',
+    slaptazodis: 'Slaptažodis pakeistas.',
+  };
+  const ok = (req) => MSG[req.query.ok];
+  const ERR = { saugykla: 'Nepavyko išsiųsti nuotraukos į saugyklą (Cloudflare). Bandykite dar kartą po minutės.' };
+
+  app.get('/valdymas/', (req, res) => {
+    const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? ORDER BY n.sukurta DESC, n.id DESC`).all(status);
+    html(res, v.photos({
+      user: req.user, pending: list('laukia'), shown: list('rodoma'), themes: themes(), ok: ok(req), error: ERR[req.query.klaida],
+      pendingUrl: (k) => `/valdymas/laukia/${k}.webp`, shownUrl: (k) => storage.url(`nuotraukos/${k}.webp`),
+    }));
+  });
+
+  app.get('/valdymas/laukia/:file', (req, res) => {
+    if (!/^[a-z0-9]+-[a-f0-9]+(-maza)?\.webp$/.test(req.params.file)) return res.sendStatus(404);
+    const file = join(pendingDir, req.params.file);
+    if (!existsSync(file)) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, max-age=3600').type('image/webp').send(readFileSync(file));
+  });
+
+  const photo = (id) => db.prepare('SELECT * FROM nuotraukos WHERE id = ?').get(Number(id));
+  const putPhoto = async (key, full, thumb) => {
+    await storage.put(`nuotraukos/${key}.webp`, full, 'image/webp');
+    await storage.put(`nuotraukos/${key}-maza.webp`, thumb, 'image/webp');
+  };
+
+  app.post('/valdymas/nuotraukos/:id/rodyti', async (req, res, next) => {
+    try {
+      const p = photo(req.params.id);
+      if (!p || p.busena !== 'laukia') return res.redirect(303, '/valdymas/');
+      const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
+      const files = [`${p.raktas}.webp`, `${p.raktas}-maza.webp`].map((f) => join(pendingDir, f));
+      try {
+        await putPhoto(p.raktas, readFileSync(files[0]), readFileSync(files[1]));
+      } catch (e) {
+        console.error(e);
+        return res.redirect(303, '/valdymas/?klaida=saugykla');
+      }
+      db.prepare("UPDATE nuotraukos SET busena = 'rodoma', tema_id = ? WHERE id = ?").run(theme.id, p.id);
+      files.forEach((f) => rmSync(f, { force: true }));
+      await changed();
+      res.redirect(303, '/valdymas/?ok=rodoma');
+    } catch (e) { next(e); }
+  });
+
+  app.post('/valdymas/nuotraukos/:id/atmesti', (req, res) => {
+    const p = photo(req.params.id);
+    if (p?.busena === 'laukia') {
+      for (const f of [`${p.raktas}.webp`, `${p.raktas}-maza.webp`]) rmSync(join(pendingDir, f), { force: true });
+      db.prepare('DELETE FROM nuotraukos WHERE id = ?').run(p.id);
+    }
+    res.redirect(303, '/valdymas/?ok=atmesta');
+  });
+
+  app.post('/valdymas/nuotraukos/:id/istrinti', async (req, res, next) => {
+    try {
+      const p = photo(req.params.id);
+      if (p?.busena === 'rodoma') {
+        db.prepare('DELETE FROM nuotraukos WHERE id = ?').run(p.id);
+        await changed();
+        await storage.remove(`nuotraukos/${p.raktas}.webp`);
+        await storage.remove(`nuotraukos/${p.raktas}-maza.webp`);
+      }
+      res.redirect(303, '/valdymas/?ok=istrinta');
+    } catch (e) { next(e); }
+  });
+
+  app.get('/valdymas/ikelti', (req, res) => html(res, v.upload({ user: req.user, themes: themes(), ok: ok(req) })));
+  app.post('/valdymas/ikelti', (req, res, next) => {
+    upload('nuotraukos', 10)(req, res, async (err) => {
+      const values = req.body ?? {};
+      const fail = (msg, status = 400) => html(res, v.upload({ user: req.user, themes: themes(), error: msg, values }), status);
+      try {
+        if (!csrfOk(req)) return fail('Puslapis paseno. Atnaujinkite jį ir bandykite dar kartą.', 403);
+        if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failų. Bandykite dar kartą.');
+        if (!req.files?.length) return fail('Pasirinkite bent vieną nuotrauką.');
+        const theme = themeById(values.tema_id);
+        if (!theme) return fail('Pasirinkite temą.');
+        const author = clean(values.autorius, 60) || req.user.vardas;
+        const errors = [];
+        let done = 0;
+        for (const file of req.files) {
+          try {
+            const p = await processPhoto(file.buffer);
+            const key = newKey();
+            await putPhoto(key, p.full, p.thumb);
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele')`).run(theme.id, author, clean(values.aprasymas, 140), key, p.width, p.height, p.faces);
+            done++;
+          } catch (e) {
+            if (!(e instanceof PhotoError)) console.error(e);
+            errors.push(`${file.originalname}: ${e instanceof PhotoError ? e.message : 'nepavyko įkelti, bandykite dar kartą.'}`);
+          }
+        }
+        if (done) await changed();
+        if (errors.length) return fail(`${done ? `Įkelta: ${done}. ` : ''}Neįkelta: ${errors.join(' ')}`);
+        res.redirect(303, '/valdymas/?ok=ikelta');
+      } catch (e) { next(e); }
+    });
+  });
+
+  // ---------- Temos ----------
+  const themesWithCount = () => db.prepare('SELECT t.*, (SELECT COUNT(*) FROM nuotraukos n WHERE n.tema_id = t.id) AS kiek FROM temos t ORDER BY eile, pavadinimas').all();
+  const uniqueSlug = (name, id = 0) => {
+    const base = slugify(name);
+    let s = base;
+    for (let i = 2; db.prepare('SELECT 1 FROM temos WHERE slug = ? AND id != ?').get(s, id); i++) s = `${base}-${i}`;
+    return s;
+  };
+  app.get('/valdymas/temos', (req, res) => html(res, v.themesView({ user: req.user, themes: themesWithCount(), ok: ok(req) })));
+  app.post('/valdymas/temos', async (req, res, next) => {
+    try {
+      const name = clean(req.body.pavadinimas, 40);
+      if (!name) return html(res, v.themesView({ user: req.user, themes: themesWithCount(), error: 'Įrašykite temos pavadinimą.' }), 400);
+      const last = db.prepare('SELECT COALESCE(MAX(eile), 0) m FROM temos').get().m;
+      db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)').run(name, uniqueSlug(name), last + 10);
+      await changed();
+      res.redirect(303, '/valdymas/temos?ok=issaugota');
+    } catch (e) { next(e); }
+  });
+  app.post('/valdymas/temos/:id', async (req, res, next) => {
+    try {
+      const t = themeById(req.params.id);
+      const name = clean(req.body.pavadinimas, 40);
+      if (!t || !name) return res.redirect(303, '/valdymas/temos');
+      const order = Number.parseInt(req.body.eile, 10);
+      // Adresas (slug) keičiamas kartu su pavadinimu, kad atitiktų naują pavadinimą
+      db.prepare('UPDATE temos SET pavadinimas = ?, slug = ?, eile = ? WHERE id = ?').run(name, uniqueSlug(name, t.id), Number.isFinite(order) ? order : t.eile, t.id);
+      await changed();
+      res.redirect(303, '/valdymas/temos?ok=issaugota');
+    } catch (e) { next(e); }
+  });
+  app.post('/valdymas/temos/:id/istrinti', async (req, res, next) => {
+    try {
+      const t = themeById(req.params.id);
+      if (t && !db.prepare('SELECT 1 FROM nuotraukos WHERE tema_id = ?').get(t.id)) {
+        db.prepare('DELETE FROM temos WHERE id = ?').run(t.id);
+        await changed();
+      }
+      res.redirect(303, '/valdymas/temos?ok=issaugota');
+    } catch (e) { next(e); }
+  });
+
+  // ---------- Vartotojai (tik savininkui) ----------
+  const users = () => db.prepare('SELECT id, prisijungimas, vardas, role FROM vartotojai ORDER BY vardas').all();
+  const usersPage = (req, res, extra = {}, status = 200) => html(res, v.usersView({ user: req.user, users: users(), ok: ok(req), ...extra }), status);
+  app.get('/valdymas/vartotojai', owner, (req, res) => usersPage(req, res));
+  app.post('/valdymas/vartotojai', owner, (req, res) => {
+    const login = clean(req.body.prisijungimas, 40).toLowerCase();
+    const name = clean(req.body.vardas, 60);
+    const role = req.body.role === 'savininkas' ? 'savininkas' : 'redaktorius';
+    if (!/^[a-z0-9._-]{3,40}$/.test(login) || !name) return usersPage(req, res, { error: 'Įrašykite vardą ir prisijungimo vardą (3–40 ženklų: mažosios raidės, skaičiai, taškas, brūkšnelis).' }, 400);
+    if (db.prepare('SELECT 1 FROM vartotojai WHERE prisijungimas = ?').get(login)) return usersPage(req, res, { error: 'Toks prisijungimo vardas jau yra.' }, 400);
+    const pass = randomPassword();
+    db.prepare('INSERT INTO vartotojai (prisijungimas, vardas, slaptazodis, role) VALUES (?, ?, ?, ?)').run(login, name, hashPassword(pass), role);
+    usersPage(req, res, { password: { login, value: pass } });
+  });
+  app.post('/valdymas/vartotojai/:id/slaptazodis', owner, (req, res) => {
+    const u = db.prepare('SELECT * FROM vartotojai WHERE id = ?').get(Number(req.params.id));
+    if (!u || u.id === req.user.id) return res.redirect(303, '/valdymas/vartotojai');
+    const pass = randomPassword();
+    db.prepare('UPDATE vartotojai SET slaptazodis = ? WHERE id = ?').run(hashPassword(pass), u.id);
+    db.prepare('DELETE FROM sesijos WHERE vartotojas_id = ?').run(u.id);
+    usersPage(req, res, { password: { login: u.prisijungimas, value: pass } });
+  });
+  app.post('/valdymas/vartotojai/:id/istrinti', owner, (req, res) => {
+    const id = Number(req.params.id);
+    if (id !== req.user.id) db.prepare('DELETE FROM vartotojai WHERE id = ?').run(id);
+    res.redirect(303, '/valdymas/vartotojai?ok=issaugota');
+  });
+
+  // ---------- Savas slaptažodis ----------
+  app.get('/valdymas/slaptazodis', (req, res) => html(res, v.passwordView({ user: req.user, ok: ok(req) })));
+  app.post('/valdymas/slaptazodis', (req, res) => {
+    const fail = (msg) => html(res, v.passwordView({ user: req.user, error: msg }), 400);
+    const me = db.prepare('SELECT * FROM vartotojai WHERE id = ?').get(req.user.id);
+    if (!checkPassword(req.body.dabartinis ?? '', me.slaptazodis)) return fail('Neteisingas dabartinis slaptažodis.');
+    if (String(req.body.naujas ?? '').length < 10) return fail('Naujas slaptažodis turi būti bent 10 ženklų.');
+    db.prepare('UPDATE vartotojai SET slaptazodis = ? WHERE id = ?').run(hashPassword(req.body.naujas), me.id);
+    db.prepare('DELETE FROM sesijos WHERE vartotojas_id = ? AND zetonas != ?').run(me.id, req.user.zetonas);
+    res.redirect(303, '/valdymas/slaptazodis?ok=slaptazodis');
+  });
+
+  // ---------- Klaidos ----------
+  app.use((req, res) => html(res, v.plain({ title: 'Puslapis nerastas', text: 'Tokio puslapio nėra.' }), 404));
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    console.error(err);
+    html(res, v.plain({ title: 'Įvyko klaida', text: 'Kažkas nepavyko. Bandykite dar kartą po minutės.' }), 500);
+  });
+
+  return { app, db, storage };
+}
+
+async function turnstileCheck(secret, response, remoteip) {
+  if (!response) return false;
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body: new URLSearchParams({ secret, response, remoteip }),
+      signal: AbortSignal.timeout(10e3),
+    });
+    return (await res.json()).success === true;
+  } catch {
+    return false;
+  }
+}

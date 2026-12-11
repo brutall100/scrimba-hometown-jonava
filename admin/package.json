@@ -1,0 +1,22 @@
+{
+  "name": "jonava-panele",
+  "version": "1.0.0",
+  "description": "Jonavos gido nuotraukų valdymo panelė: įkėlimas, veidų liejimas, WebP, Cloudflare R2.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "vartotojas": "node --disable-warning=ExperimentalWarning scripts/vartotojas.js"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20",
+    "express": "^4.22.3",
+    "multer": "^2.5.0",
+    "onnxruntime-node": "^1.31.1",
+    "sharp": "^0.35.6"
+  }
+}

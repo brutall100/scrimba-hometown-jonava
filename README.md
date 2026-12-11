@@ -11,6 +11,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
 - **Kur pavalgyti:** kavinės ir restoranai su darbo laiku ir ženkliuku „Dabar atidaryta“.
 - **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
+- **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…) iš valdymo panelės. Žmonių veidai sulieti automatiškai.
 - Šviesus ir tamsus režimai, pritaikyta telefonui, `sitemap.xml`.
 
 ## Kaip tai veikia
@@ -23,6 +24,8 @@ src/fetch/renginiai.js  ← jkc.lt/renginiai
 src/fetch/naujienos.js  ← Jonavos žinios ir Jonavos naujienos (RSS)
 src/fetch/orai.js       ← api.meteo.lt (LHMT)
 src/fetch/maistas.js    ← OpenStreetMap (kartą per parą)
+src/fetch/statistika.js ← Lietuvos statistikos departamentas (kartą per parą)
+src/fetch/galerija.js   ← galerija.json iš Cloudflare R2 (jei nurodytas GALLERY_URL)
         ↓  src/update.js išsaugo į data/*.json
 src/build.js + content/vietos.json  →  dist/ (paruošta svetainė)
 ```
@@ -38,6 +41,28 @@ npm run update   # parsineša duomenis ir sugeneruoja dist/
 npm run dev      # sugeneruoja ir paleidžia http://localhost:8000
 npm test         # testai
 ```
+
+## Nuotraukų valdymo panelė (`admin/`)
+
+Atskira Node programa serveryje. Per ją jūs ir pagalbininkai keliate nuotraukas, o jonaviečiai jas siunčia per viešą formą `/siusti/`.
+
+1. Kiekvienoje nuotraukoje kompiuteris suranda žmonių veidus ir juos sulieja (YuNet modelis).
+2. Nuotrauka paverčiama WebP, pašalinami EXIF duomenys (GPS, telefono modelis).
+3. Patvirtintos nuotraukos keliauja į Cloudflare R2, kartu atnaujinamas `galerija.json`.
+4. Svetainė pasiima `galerija.json` ir sugeneruoja puslapį `/galerija/`.
+
+Lankytojų nuotraukos laukia patvirtinimo. Temas ir vartotojus tvarko savininkas panelėje.
+
+```bash
+cd admin
+npm install
+npm run vartotojas -- aldas "Aldas" savininkas   # sukuria savininką ir parodo slaptažodį
+npm start                                        # http://127.0.0.1:3100/valdymas/
+npm test
+```
+
+Be Cloudflare nustatymų nuotraukos saugomos aplanke `admin/data/viesa/` – patogu išbandyti savo kompiuteryje.
+Kaip įjungti serveryje su Cloudflare R2: [docs/diegimas.md](docs/diegimas.md), 7 skyrius.
 
 ## Kaip pakeisti turinį
 
@@ -58,7 +83,8 @@ npm test         # testai
 - Naujienos: [Jonavos žinios](https://www.jonavoszinios.lt), [Jonavos naujienos](https://www.jonavosnaujienos.lt). Rodoma antraštė, trumpa ištrauka ir nuoroda.
 - Orai: [LHMT](https://api.meteo.lt).
 - Kavinės ir žemėlapis: © [OpenStreetMap](https://www.openstreetmap.org/copyright) bendraautoriai (ODbL).
-- Nuotraukos: [Wikimedia Commons](https://commons.wikimedia.org), autoriai ir licencijos nurodyti prie kiekvienos nuotraukos.
+- Nuotraukos: [Wikimedia Commons](https://commons.wikimedia.org), autoriai ir licencijos nurodyti prie kiekvienos nuotraukos. Galerijos nuotraukos – jas atsiuntusių žmonių.
+- Veidų paieška: YuNet modelis iš [OpenCV Zoo](https://github.com/opencv/opencv_zoo) (MIT). Bandymų nuotrauka – NASA (vieša nuosavybė).
 - Šriftai: Newsreader ir Manrope (SIL Open Font License), laikomi savo serveryje.
 - Žemėlapio biblioteka: [Leaflet](https://leafletjs.com) (BSD-2).
 

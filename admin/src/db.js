@@ -1,0 +1,36 @@
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const DEFAULT_THEMES = ['Žiema', 'Pavasaris', 'Vasara', 'Ruduo', 'Gamta ir Neris', 'Miestas ir architektūra', 'Šventės ir renginiai', 'Senoji Jonava'];
+
+const LT = { ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 'u', ž: 'z' };
+export const slugify = (s) => s.toLowerCase().replace(/[ąčęėįšųūž]/g, (c) => LT[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tema';
+
+export function openDb(dataDir) {
+  mkdirSync(dataDir, { recursive: true });
+  const db = new DatabaseSync(dataDir === ':memory:' ? ':memory:' : join(dataDir, 'panele.sqlite'));
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS vartotojai (
+      id INTEGER PRIMARY KEY, prisijungimas TEXT UNIQUE NOT NULL, vardas TEXT NOT NULL,
+      slaptazodis TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('savininkas', 'redaktorius')));
+    CREATE TABLE IF NOT EXISTS temos (
+      id INTEGER PRIMARY KEY, pavadinimas TEXT NOT NULL, slug TEXT UNIQUE NOT NULL, eile INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS nuotraukos (
+      id INTEGER PRIMARY KEY, tema_id INTEGER NOT NULL REFERENCES temos(id),
+      autorius TEXT NOT NULL, aprasymas TEXT NOT NULL DEFAULT '',
+      busena TEXT NOT NULL CHECK (busena IN ('laukia', 'rodoma')),
+      raktas TEXT NOT NULL, plotis INTEGER NOT NULL, aukstis INTEGER NOT NULL, veidai INTEGER NOT NULL DEFAULT 0,
+      saltinis TEXT NOT NULL, sukurta TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));
+    CREATE TABLE IF NOT EXISTS sesijos (
+      zetonas TEXT PRIMARY KEY, vartotojas_id INTEGER NOT NULL REFERENCES vartotojai(id) ON DELETE CASCADE,
+      csrf TEXT NOT NULL, galioja INTEGER NOT NULL);
+  `);
+  if (!db.prepare('SELECT COUNT(*) n FROM temos').get().n) {
+    const add = db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)');
+    DEFAULT_THEMES.forEach((t, i) => add.run(t, slugify(t), (i + 1) * 10));
+  }
+  return db;
+}

@@ -93,3 +93,28 @@ test('pradžioje rodoma juosta „Jonava skaičiais“ (ir su atsargine kopija)'
   assert.match(home, /41\s382/);
   assert.match(home, /Lietuvos statistikos departamentas/);
 });
+
+test('galerija: puslapis, juosta pradžioje ir meniu punktas, kai yra nuotraukų', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({
+    themes: [{ slug: 'ziema', name: 'Žiema' }],
+    photos: [{ id: 1, theme: 'ziema', author: 'Jonas <script>', caption: 'Neris sausį', w: 2000, h: 1333, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-maza.webp', date: '2026-12-11' }],
+  }));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const g = page(out, 'galerija/index.html');
+  assert.match(g, /data-value="ziema">Žiema</);
+  assert.match(g, /src="https:\/\/r2\.test\/a-maza\.webp"/);
+  assert.match(g, /Nuotr\. Jonas &lt;script&gt;/);
+  assert.doesNotMatch(g, /Jonas <script>/);
+  const home = page(out, 'index.html');
+  assert.match(home, /Jonava nuotraukose/);
+  assert.match(home, /href="\/galerija\/">Galerija</);
+  assert.match(page(out, 'sitemap.xml'), /\/galerija\//);
+});
+
+test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  assert.ok(!existsSync(join(out, 'galerija/index.html')));
+  assert.doesNotMatch(page(out, 'index.html'), /Galerija|Jonava nuotraukose/);
+});

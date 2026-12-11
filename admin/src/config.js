@@ -1,0 +1,26 @@
+// Nustatymai iš aplinkos kintamųjų. Slaptažodžių ir raktų kode nėra.
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const env = process.env;
+
+export default function config(over = {}) {
+  const dataDir = over.dataDir ?? env.DATA_DIR ?? join(ROOT, 'data');
+  const r2 = env.R2_BUCKET && env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY
+    ? { accountId: env.R2_ACCOUNT_ID, accessKeyId: env.R2_ACCESS_KEY_ID, secretAccessKey: env.R2_SECRET_ACCESS_KEY, bucket: env.R2_BUCKET, publicUrl: (env.R2_PUBLIC_URL ?? '').replace(/\/$/, '') }
+    : null;
+  return {
+    port: Number(env.PORT ?? 3100),
+    production: env.NODE_ENV === 'production',
+    dataDir,
+    r2,
+    // Kur programa pasiekiama iš išorės (be „/“ gale), pvz. https://jonava.duckdns.org
+    publicUrl: (env.PANEL_URL ?? `http://localhost:${env.PORT ?? 3100}`).replace(/\/$/, ''),
+    siteUrl: (env.SITE_URL ?? 'https://brutall100.github.io/scrimba-hometown-jonava').replace(/\/$/, ''),
+    turnstile: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET ? { siteKey: env.TURNSTILE_SITE_KEY, secret: env.TURNSTILE_SECRET } : null,
+    rebuildCmd: env.REBUILD_CMD ?? '',
+    rebuildCwd: env.REBUILD_CWD ?? join(ROOT, '..'),
+    ...over,
+  };
+}

@@ -41,7 +41,10 @@ const NAV = [
   ['/naujienos/', 'Naujienos'],
 ];
 
+const navFor = (ctx) => (ctx.gallery?.photos?.length ? [...NAV, ['/galerija/', 'Galerija']] : NAV);
+
 export function layout({ path, title, description, body, ld, image, ctx }) {
+  const nav = navFor(ctx);
   const full = title === cfg.name ? title : `${title} · ${cfg.name}`;
   const canonical = `${cfg.siteUrl}${path}`;
   const og = `${cfg.siteUrl}/img/og-image.jpg`;
@@ -81,7 +84,7 @@ ${SPRITE}
       <span class="brand__word">Jonava</span>
     </a>
     <nav class="nav" id="meniu" aria-label="Pagrindinis meniu">
-      <ul>${NAV.map(([href, label]) => html`<li><a href="${u(href)}"${path.startsWith(href) ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul>
+      <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}"${path.startsWith(href) ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul>
     </nav>
     <button class="iconbtn theme" type="button" aria-label="Keisti šviesų ar tamsų režimą">${icon('i-moon', 'icon theme__moon')}${icon('i-sun', 'icon theme__sun')}</button>
     <button class="iconbtn menu" type="button" aria-expanded="false" aria-controls="meniu" aria-label="Atidaryti meniu">${icon('i-menu', 'icon menu__open')}${icon('i-close', 'icon menu__close')}</button>
@@ -99,7 +102,7 @@ ${body}
     </div>
     <nav class="foot__col" aria-label="Puslapiai">
       <h2>Puslapiai</h2>
-      <ul>${NAV.map(([href, label]) => html`<li><a href="${u(href)}">${label}</a></li>`)}</ul>
+      <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}">${label}</a></li>`)}</ul>
     </nav>
     <div class="foot__col">
       <h2>Iš kur informacija</h2>
@@ -108,7 +111,7 @@ ${body}
         <li>Naujienos: <a href="https://www.jonavoszinios.lt" rel="noopener">Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt" rel="noopener">Jonavos naujienos</a></li>
         <li>Orai: <a href="https://www.meteo.lt" rel="noopener">LHMT</a></li>
         <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap</a></li>
-        <li>Nuotraukos: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>, autoriai nurodyti prie nuotraukų</li>
+        <li>Nuotraukos: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a> ir jonaviečiai, autoriai nurodyti prie nuotraukų</li>
       </ul>
     </div>
   </div>
@@ -241,6 +244,63 @@ function statsBand(st) {
 </section>`;
 }
 
+// ---------- Galerija ----------
+const themeName = (g, slug) => g.themes.find((t) => t.slug === slug)?.name ?? '';
+const photoAlt = (g, p) => p.caption || `${themeName(g, p.theme)}. Nuotraukos autorius ${p.author}`;
+const galleryItem = (g, p) => html`<li class="gal__item" data-theme="${p.theme}">
+  <a href="${safeUrl(p.src)}" data-full="${safeUrl(p.src)}" data-w="${p.w}" data-h="${p.h}">
+    <img src="${safeUrl(p.thumb)}" alt="${photoAlt(g, p)}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">
+  </a>
+  <p class="gal__cap">${p.caption ? html`<span>${p.caption}</span>` : ''}<span class="gal__by">Nuotr. ${p.author}</span></p>
+</li>`;
+const sendLink = (cls = 'btn btn--line') => (cfg.panelUrl ? html`<a class="${cls}" href="${cfg.panelUrl}/siusti/" rel="noopener">Atsiųskite savo nuotrauką</a>` : '');
+const lightbox = html`<dialog class="lb" aria-label="Nuotrauka">
+  <figure class="lb__fig"><img class="lb__img" alt=""><figcaption class="lb__cap"></figcaption></figure>
+  <button class="lb__btn lb__prev" type="button" aria-label="Ankstesnė nuotrauka">${icon('i-arrow', 'icon lb__flip')}</button>
+  <button class="lb__btn lb__next" type="button" aria-label="Kita nuotrauka">${icon('i-arrow')}</button>
+  <button class="lb__btn lb__close" type="button" aria-label="Uždaryti">${icon('i-close')}</button>
+</dialog>`;
+
+function galleryBand(ctx) {
+  const g = ctx.gallery;
+  if (!g?.photos?.length) return '';
+  return html`<section class="section wrap" aria-labelledby="galerija-h">
+  <div class="shead">
+    <h2 class="h2" id="galerija-h">Jonava nuotraukose</h2>
+    <p class="lead">Jonaviečių ir svečių nuotraukos: metų laikai, Neris, miestas ir šventės.</p>
+  </div>
+  <ul class="gal gal--band">${g.photos.slice(0, 6).map((p) => galleryItem(g, p))}</ul>
+  <div class="gal__links">
+    <a class="more" href="${u('/galerija/')}">Visa galerija <span class="count">${g.photos.length}</span> ${icon('i-arrow')}</a>
+    ${sendLink('more')}
+  </div>
+  ${lightbox}
+</section>`;
+}
+
+export function galleryPage(ctx) {
+  const g = ctx.gallery;
+  const body = html`
+${pageHead('Jonava nuotraukose', 'Jonavos ir apylinkių nuotraukos pagal temas. Atsiųsti savo gali kiekvienas, o žmonių veidai sulieti automatiškai.', sendLink())}
+<div class="wrap">
+  <div class="filters" role="group" aria-label="Rodyti pagal temą" data-filter-for="#galerija">
+    <button type="button" class="chip" aria-pressed="true" data-value="">Visos</button>
+    ${g.themes.map((t) => html`<button type="button" class="chip" aria-pressed="false" data-value="${t.slug}">${t.name}</button>`)}
+  </div>
+  <h2 class="sr-only">Nuotraukos</h2>
+  <ul class="gal" id="galerija" data-attr="theme">${g.photos.map((p) => galleryItem(g, p))}</ul>
+</div>
+${lightbox}`;
+  return layout({
+    path: '/galerija/',
+    title: 'Jonava nuotraukose',
+    description: 'Jonavos nuotraukų galerija: žiema, Neris, gamta, miestas, šventės ir senoji Jonava. Nuotraukos jonaviečių.',
+    body,
+    ctx,
+    image: null,
+  });
+}
+
 // ---------- Puslapiai ----------
 const HOME_PLACES = ['joniniu-slenis', 'sv-jokubo-baznycia', 'kauno-gatve', 'neries-pakrante', 'krasto-muziejus', 'laukagaliu-piliakalnis', 'sajudzio-aikste', 'baltoji-sinagoga', 'skaruliu-baznycia'];
 
@@ -296,6 +356,8 @@ ${ctx.stats ? statsBand(ctx.stats) : ''}
     <a class="more" href="${u('/lankytinos-vietos/')}">Visos lankytinos vietos ${icon('i-arrow')}</a>
   </div>
 </section>
+
+${galleryBand(ctx)}
 
 <section class="section wrap" aria-labelledby="maistas-h">
   <div class="shead">

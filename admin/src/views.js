@@ -1,0 +1,209 @@
+// Panelės ir viešos formos puslapiai. Viskas, kas įterpiama per ${}, užkoduojama.
+import { html, raw } from '../../src/html.js';
+
+const S = '/valdymas/static';
+
+function shell({ title, body, bodyClass = '', turnstile = false }) {
+  return String(html`<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${title} · Jonavos gidas</title>
+<link rel="icon" href="${S}/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="${S}/panele.css">
+${turnstile ? raw('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>') : ''}
+<script src="${S}/panele.js" defer></script>
+</head>
+<body class="${bodyClass}">
+${body}
+</body>
+</html>`);
+}
+
+const csrfField = (csrf) => html`<input type="hidden" name="_csrf" value="${csrf}">`;
+const notice = (msg, kind = 'ok') => (msg ? html`<p class="notice notice--${kind}" role="${kind === 'error' ? 'alert' : 'status'}">${msg}</p>` : '');
+const themeOptions = (themes, selected) => themes.map((t) => html`<option value="${t.id}"${String(t.id) === String(selected) ? raw(' selected') : ''}>${t.pavadinimas}</option>`);
+
+// ---------- Panelė ----------
+const NAV = [
+  ['/valdymas/', 'Nuotraukos'],
+  ['/valdymas/ikelti', 'Įkelti'],
+  ['/valdymas/temos', 'Temos'],
+  ['/valdymas/vartotojai', 'Vartotojai', 'savininkas'],
+  ['/valdymas/slaptazodis', 'Slaptažodis'],
+];
+
+export function panel({ title, user, path, body, ok, error }) {
+  return shell({
+    title,
+    bodyClass: 'panel',
+    body: html`<header class="bar">
+  <a class="bar__brand" href="/valdymas/">Jonavos gidas <span>valdymas</span></a>
+  <nav aria-label="Valdymo meniu"><ul>${NAV.filter(([, , role]) => !role || user.role === role).map(([href, label]) => html`<li><a href="${href}"${path === href ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
+  <form method="post" action="/valdymas/atsijungti" class="bar__out">${csrfField(user.csrf)}<span>${user.vardas}</span><button class="link" type="submit">Atsijungti</button></form>
+</header>
+<main class="main">
+  <h1>${title}</h1>
+  ${notice(ok)}${notice(error, 'error')}
+  ${body}
+</main>`,
+  });
+}
+
+export function login({ error, production, insecure }) {
+  return shell({
+    title: 'Prisijungti',
+    bodyClass: 'center',
+    body: html`<main class="card card--narrow">
+  <h1>Prisijungti</h1>
+  ${insecure ? notice('Prisijungti galima tik per saugų ryšį (https://). Atidarykite panelę adresu, kuris prasideda https://.', 'error') : notice(error, 'error')}
+  <form method="post" action="/valdymas/prisijungti" class="form">
+    <label>Prisijungimo vardas<input name="prisijungimas" autocomplete="username" required autofocus></label>
+    <label>Slaptažodis<input name="slaptazodis" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit"${insecure && production ? raw(' disabled') : ''}>Prisijungti</button>
+  </form>
+</main>`,
+  });
+}
+
+const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
+
+export function photos({ user, pending, shown, themes, pendingUrl, shownUrl, ok, error }) {
+  const body = html`
+<section class="block" aria-labelledby="laukia-h">
+  <h2 id="laukia-h">Laukia patvirtinimo <span class="count">${pending.length}</span></h2>
+  ${pending.length ? html`<ul class="grid">${pending.map((p) => html`<li class="ph">
+    <a href="${pendingUrl(p.raktas)}" target="_blank" rel="noopener"><img src="${pendingUrl(`${p.raktas}-maza`)}" alt="${p.aprasymas || `Nuotrauka, autorius ${p.autorius}`}" width="${p.plotis}" height="${p.aukstis}" loading="lazy"></a>
+    <div class="ph__body">
+      <p class="ph__who">${p.autorius} <span>${p.sukurta.slice(0, 10)}</span></p>
+      ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
+      <p class="ph__meta">${facesNote(p.veidai)}</p>
+      <form method="post" action="/valdymas/nuotraukos/${p.id}/rodyti" class="ph__form">${csrfField(user.csrf)}
+        <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
+        <div class="row"><button class="btn" type="submit">Rodyti svetainėje</button>
+        <button class="btn btn--ghost" type="submit" formaction="/valdymas/nuotraukos/${p.id}/atmesti" data-confirm="Atmesti šią nuotrauką? Ji bus ištrinta.">Atmesti</button></div>
+      </form>
+    </div>
+  </li>`)}</ul>` : html`<p class="empty">Naujų nuotraukų nėra.</p>`}
+</section>
+<section class="block" aria-labelledby="rodoma-h">
+  <h2 id="rodoma-h">Rodomos svetainėje <span class="count">${shown.length}</span></h2>
+  ${shown.length ? html`<ul class="grid grid--small">${shown.map((p) => html`<li class="ph">
+    <a href="${shownUrl(p.raktas)}" target="_blank" rel="noopener"><img src="${shownUrl(`${p.raktas}-maza`)}" alt="${p.aprasymas || `Nuotrauka, autorius ${p.autorius}`}" width="${p.plotis}" height="${p.aukstis}" loading="lazy"></a>
+    <div class="ph__body">
+      <p class="ph__who">${p.autorius} <span>${p.tema}</span></p>
+      <form method="post" action="/valdymas/nuotraukos/${p.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti nuotrauką iš svetainės?">Ištrinti</button></form>
+    </div>
+  </li>`)}</ul>` : html`<p class="empty">Kol kas nėra. <a href="/valdymas/ikelti">Įkelkite pirmą nuotrauką</a>.</p>`}
+</section>`;
+  return panel({ title: 'Nuotraukos', user, path: '/valdymas/', body, ok, error });
+}
+
+export function upload({ user, themes, ok, error, values = {} }) {
+  const body = html`<form method="post" action="/valdymas/ikelti" enctype="multipart/form-data" class="form card" data-busy="Apdorojama… Veidų liejimas gali užtrukti kelias sekundes kiekvienai nuotraukai.">
+  ${csrfField(user.csrf)}
+  <label>Nuotraukos<input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required>
+    <small>JPG, PNG arba WebP, iki 15 MB. Galima pasirinkti iki 10 iš karto. Veidai bus sulieti automatiškai.</small></label>
+  <label>Tema<select name="tema_id" required><option value="">Pasirinkite temą</option>${themeOptions(themes, values.tema_id)}</select></label>
+  <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? user.vardas}"></label>
+  <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}"></label>
+  <button class="btn" type="submit">Įkelti</button>
+</form>`;
+  return panel({ title: 'Įkelti nuotraukas', user, path: '/valdymas/ikelti', body, ok, error });
+}
+
+export function themesView({ user, themes, ok, error }) {
+  const body = html`<p class="hint">Eilė nurodo, kokia tvarka temos rodomos svetainėje: mažesnis skaičius – pirmiau. Ištrinti galima tik temą be nuotraukų.</p>
+<ul class="rows">${themes.map((t) => html`<li class="rows__item">
+  <form method="post" action="/valdymas/temos/${t.id}" class="inline">${csrfField(user.csrf)}
+    <label class="grow">Pavadinimas<input name="pavadinimas" value="${t.pavadinimas}" maxlength="40" required></label>
+    <label class="narrow">Eilė<input name="eile" type="number" value="${t.eile}" step="1"></label>
+    <button class="btn btn--ghost" type="submit">Išsaugoti</button>
+  </form>
+  <span class="rows__count">${t.kiek} nuotr.</span>
+  ${t.kiek ? html`<span class="rows__del"></span>` : html`<form class="rows__del" method="post" action="/valdymas/temos/${t.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti temą „${t.pavadinimas}“?">Ištrinti</button></form>`}
+</li>`)}</ul>
+<form method="post" action="/valdymas/temos" class="inline card">${csrfField(user.csrf)}
+  <label class="grow">Nauja tema<input name="pavadinimas" maxlength="40" required placeholder="Pvz. Sportas"></label>
+  <button class="btn" type="submit">Pridėti</button>
+</form>`;
+  return panel({ title: 'Temos', user, path: '/valdymas/temos', body, ok, error });
+}
+
+const ROLES = { savininkas: 'Savininkas', redaktorius: 'Redaktorius' };
+
+export function usersView({ user, users, ok, error, password }) {
+  const body = html`${password ? html`<div class="notice notice--ok" role="status"><p>Slaptažodis vartotojui <strong>${password.login}</strong>: <code class="secret">${password.value}</code></p><p>Nukopijuokite ir perduokite jį dabar – daugiau jis nebus parodytas. Prisijungęs žmogus gali jį pasikeisti.</p></div>` : ''}
+<p class="hint">Savininkas tvarko viską, taip pat temas ir vartotojus. Redaktorius kelia, tvirtina ir trina nuotraukas.</p>
+<ul class="rows">${users.map((x) => html`<li class="rows__item">
+  <span class="grow"><strong>${x.vardas}</strong> <span class="muted">${x.prisijungimas} · ${ROLES[x.role]}</span></span>
+  ${x.id === user.id ? html`<span class="muted">tai jūs</span>` : html`
+  <form method="post" action="/valdymas/vartotojai/${x.id}/slaptazodis">${csrfField(user.csrf)}<button class="link" type="submit" data-confirm="Sukurti naują slaptažodį vartotojui ${x.vardas}? Senasis nebetiks.">Sukurti naują slaptažodį</button></form>
+  <form method="post" action="/valdymas/vartotojai/${x.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti vartotoją ${x.vardas}?">Ištrinti</button></form>`}
+</li>`)}</ul>
+<form method="post" action="/valdymas/vartotojai" class="form card">${csrfField(user.csrf)}
+  <h2>Naujas vartotojas</h2>
+  <label>Vardas<input name="vardas" maxlength="60" required placeholder="Pvz. Rūta"></label>
+  <label>Prisijungimo vardas<input name="prisijungimas" maxlength="40" required pattern="[a-z0-9._\\-]{3,40}" placeholder="pvz. ruta">
+    <small>Mažosios raidės be lietuviškų, skaičiai, taškas, brūkšnelis.</small></label>
+  <label>Rolė<select name="role"><option value="redaktorius">Redaktorius</option><option value="savininkas">Savininkas</option></select></label>
+  <button class="btn" type="submit">Sukurti</button>
+</form>`;
+  return panel({ title: 'Vartotojai', user, path: '/valdymas/vartotojai', body, ok, error });
+}
+
+export function passwordView({ user, ok, error }) {
+  const body = html`<form method="post" action="/valdymas/slaptazodis" class="form card card--narrow">${csrfField(user.csrf)}
+  <label>Dabartinis slaptažodis<input name="dabartinis" type="password" autocomplete="current-password" required></label>
+  <label>Naujas slaptažodis<input name="naujas" type="password" autocomplete="new-password" minlength="10" required><small>Bent 10 ženklų.</small></label>
+  <button class="btn" type="submit">Pakeisti</button>
+</form>`;
+  return panel({ title: 'Slaptažodis', user, path: '/valdymas/slaptazodis', body, ok, error });
+}
+
+// ---------- Vieša forma ----------
+export function submit({ themes, error, values = {}, turnstile, siteUrl }) {
+  return shell({
+    title: 'Atsiųskite nuotrauką',
+    bodyClass: 'public',
+    turnstile: Boolean(turnstile),
+    body: html`<main class="card card--public">
+  <a class="back" href="${siteUrl}/">← Jonavos gidas</a>
+  <h1>Atsiųskite nuotrauką</h1>
+  <p class="lead">Turite gražią Jonavos nuotrauką? Atsiųskite ją, ir po peržiūros ji atsiras svetainės galerijoje su jūsų vardu.</p>
+  ${notice(error, 'error')}
+  <form method="post" action="/siusti/" enctype="multipart/form-data" class="form" data-busy="Siunčiama… Tai gali užtrukti kelias sekundes.">
+    <label>Nuotrauka<input type="file" name="nuotrauka" accept="image/jpeg,image/png,image/webp" required>
+      <small>JPG, PNG arba WebP, iki 15 MB.</small></label>
+    <label>Tema<select name="tema_id" required><option value="">Pasirinkite temą</option>${themeOptions(themes, values.tema_id)}</select></label>
+    <label>Vardas arba slapyvardis<input name="autorius" maxlength="60" required value="${values.autorius ?? ''}" autocomplete="nickname">
+      <small>Bus parašytas po nuotrauka.</small></label>
+    <label><span>Trumpas aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}" placeholder="Pvz. Neris prie tilto, sausis"></label>
+    <label class="hp" aria-hidden="true">Svetainė<input name="svetaine" tabindex="-1" autocomplete="off"></label>
+    <label class="check"><input type="checkbox" name="sutikimas" value="1" required${values.sutikimas ? raw(' checked') : ''}>
+      <span>Nuotrauką padariau aš ir leidžiu ją rodyti Jonavos gido svetainėje.</span></label>
+    ${turnstile ? html`<div class="cf-turnstile" data-sitekey="${turnstile.siteKey}" data-language="lt"></div>` : ''}
+    <button class="btn" type="submit">Siųsti</button>
+  </form>
+  <p class="small">Žmonių veidai nuotraukose automatiškai sulieti, kad jų nebūtų galima atpažinti. Originalios nuotraukos nesaugome, el. pašto neklausiame.</p>
+</main>`,
+  });
+}
+
+export function thanks({ siteUrl }) {
+  return shell({
+    title: 'Ačiū',
+    bodyClass: 'public',
+    body: html`<main class="card card--public">
+  <h1>Ačiū!</h1>
+  <p class="lead">Nuotrauką gavome. Kai ją peržiūrėsime, ji atsiras svetainės galerijoje.</p>
+  <p class="row"><a class="btn" href="/siusti/">Siųsti dar vieną</a> <a class="btn btn--ghost" href="${siteUrl}/galerija/">Į galeriją</a></p>
+</main>`,
+  });
+}
+
+export function plain({ title, text }) {
+  return shell({ title, bodyClass: 'public', body: html`<main class="card card--public"><h1>${title}</h1><p class="lead">${text}</p></main>` });
+}

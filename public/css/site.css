@@ -382,3 +382,39 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .stat:first-child { grid-column: auto; padding-left: 0; border-right: 1px solid var(--line); }
   .stat:last-child { border-right: 0; padding-right: 0; }
 }
+
+/* ---------- Galerija ---------- */
+.btn--line { justify-self: start; border-color: var(--ink); color: var(--ink); }
+.btn--line:hover { background: var(--ink); color: var(--paper); }
+.gal { columns: 3 300px; column-gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.gal__item { break-inside: avoid; margin-bottom: 1.5rem; }
+.gal__item a { display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); }
+.gal__item img { width: 100%; transition: transform .6s var(--ease); }
+.gal__item a:hover img { transform: scale(1.03); }
+.gal__cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; margin: .55rem .15rem 0; font-size: .92rem; }
+.gal__by { color: var(--ink-2); font-size: .85rem; }
+.gal--band { columns: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+@media (min-width: 800px) { .gal--band { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; } }
+.gal--band .gal__item { margin: 0; }
+.gal--band .gal__item a { aspect-ratio: 4 / 3; }
+.gal--band .gal__item img { height: 100%; object-fit: cover; }
+.gal--band .gal__cap span:not(.gal__by) { display: none; }
+.gal__links { display: flex; flex-wrap: wrap; gap: 0 2rem; }
+
+.lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(6 18 20 / .97); color: #eef2ec; }
+.lb::backdrop { background: transparent; }
+.lb[open] { display: grid; place-items: center; }
+.lb__fig { margin: 0; display: grid; gap: .75rem; justify-items: center; padding: 4.5rem 1rem 1.5rem; }
+.lb__img { max-width: min(92vw, 1600px); max-height: calc(100dvh - 9rem); width: auto; height: auto; border-radius: 6px; }
+.lb__cap { font-size: .95rem; text-align: center; color: #c9d6d3; }
+.lb__btn { position: fixed; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 99px; background: rgb(255 255 255 / .1); color: #fff; cursor: pointer; }
+.lb__btn:hover { background: rgb(255 255 255 / .2); }
+.lb__btn .icon { width: 22px; height: 22px; }
+.lb__close { top: 1rem; right: 1rem; }
+.lb__prev { left: 1rem; top: 50%; translate: 0 -50%; }
+.lb__next { right: 1rem; top: 50%; translate: 0 -50%; }
+.lb__flip { transform: scaleX(-1); }
+@media (max-width: 640px) {
+  .lb__prev, .lb__next { top: auto; bottom: 1rem; translate: none; }
+  .lb__fig { padding-bottom: 5rem; }
+}

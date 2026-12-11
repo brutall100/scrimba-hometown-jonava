@@ -7,7 +7,7 @@
     "update": "node src/update.js && node src/build.js",
     "fetch": "node src/update.js",
     "build": "node src/build.js",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "dev": "node src/build.js && python3 -m http.server 8000 -d dist"
   }
 }

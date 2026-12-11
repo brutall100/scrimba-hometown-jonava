@@ -1,0 +1,21 @@
+// Patvirtintos nuotraukos iš valdymo panelės (galerija.json Cloudflare R2 saugykloje).
+import { get } from '../util.js';
+
+const URL_OK = /^https?:\/\/[^\s"'<>]+$/i;
+const str = (s, max) => (typeof s === 'string' ? s.slice(0, max) : '');
+
+export function parse(json) {
+  if (!json || !Array.isArray(json.photos) || !Array.isArray(json.themes)) throw new Error('netinkamas galerija.json');
+  const themes = json.themes.filter((t) => typeof t?.slug === 'string' && typeof t?.name === 'string').map((t) => ({ slug: t.slug, name: str(t.name, 40) }));
+  const known = new Set(themes.map((t) => t.slug));
+  const photos = json.photos.filter((p) => p && known.has(p.theme) && URL_OK.test(p.src) && URL_OK.test(p.thumb) && Number.isInteger(p.w) && Number.isInteger(p.h) && p.w > 0 && p.h > 0)
+    .map((p) => ({ id: p.id, theme: p.theme, author: str(p.author, 60), caption: str(p.caption, 140), w: p.w, h: p.h, src: p.src, thumb: p.thumb, date: str(p.date, 10) }));
+  const used = new Set(photos.map((p) => p.theme));
+  return { themes: themes.filter((t) => used.has(t.slug)), photos };
+}
+
+export async function fetchData() {
+  const url = process.env.GALLERY_URL;
+  // ?v= apeina talpyklas, kad naujos nuotraukos atsirastų greitai
+  return parse(await get(`${url}${url.includes('?') ? '&' : '?'}v=${Date.now()}`, { type: 'json' }));
+}

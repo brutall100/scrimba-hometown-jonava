@@ -111,3 +111,37 @@ if (maps.length) {
   }, { rootMargin: '200px' });
   maps.forEach((m) => io.observe(m));
 }
+
+// Galerija: didelė nuotrauka lange, rodyklės ir klavišai ← →
+const lb = $('.lb');
+if (lb) {
+  const img = $('.lb__img', lb);
+  const cap = $('.lb__cap', lb);
+  let items = [];
+  let at = 0;
+  const show = (i) => {
+    at = (i + items.length) % items.length;
+    const a = $('a', items[at]);
+    img.src = a.dataset.full;
+    img.width = a.dataset.w;
+    img.height = a.dataset.h;
+    img.alt = $('img', a).alt;
+    cap.textContent = $('.gal__cap', items[at]).textContent.trim().replace(/\s+/g, ' ');
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('.gal__item a');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    items = $$('.gal__item', a.closest('.gal')).filter((li) => !li.hidden);
+    show(items.indexOf(a.parentElement));
+    lb.showModal();
+  });
+  $('.lb__prev', lb).addEventListener('click', () => show(at - 1));
+  $('.lb__next', lb).addEventListener('click', () => show(at + 1));
+  $('.lb__close', lb).addEventListener('click', () => lb.close());
+  lb.addEventListener('click', (e) => { if (e.target === lb || e.target.classList.contains('lb__fig')) lb.close(); });
+  lb.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(at - 1);
+    if (e.key === 'ArrowRight') show(at + 1);
+  });
+}

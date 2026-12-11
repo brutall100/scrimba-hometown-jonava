@@ -84,6 +84,148 @@ Ar viskas veikia, matysite faile `/home/jonava/atnaujinimas.log`: ✓ reiškia g
 4. Cron eilutėje pakeiskite `SITE_URL=http://JŪSŲ_IP` į `SITE_URL=https://jonavosgidas.lt`.
 5. Užregistruokite svetainę [Google Search Console](https://search.google.com/search-console) ir pateikite `https://jonavosgidas.lt/sitemap.xml`.
 
+## 7. Nuotraukų panelė ir Cloudflare R2
+
+Panelei būtinas domenas arba nemokamas antrinis adresas. Be jo nebus saugaus ryšio (HTTPS), o be HTTPS panelė prisijungti neleis.
+Nemokamą adresą galite gauti [duckdns.org](https://www.duckdns.org): prisijunkite, sukurkite pvz. `jonava` ir įrašykite serverio IP.
+Gausite `jonava.duckdns.org`. Toliau rašome šį adresą, o jūs įrašykite savo.
+
+### 7.1. Cloudflare R2 (nuotraukų saugykla, nemokama iki 10 GB)
+
+1. Susikurkite paskyrą [dash.cloudflare.com](https://dash.cloudflare.com). R2 įjungti Cloudflare prašo banko kortelės,
+   bet iki 10 GB ir milijono įkėlimų per mėnesį mokėti nereikia.
+2. **R2 → Create bucket**, pavadinimas `jonava-nuotraukos`.
+3. Saugyklos **Settings → Public access → R2.dev subdomain → Allow**. Gausite adresą, pvz. `https://pub-abc123.r2.dev`.
+4. **R2 → Manage R2 API Tokens → Create API token**: teisės *Object Read & Write*, tik saugyklai `jonava-nuotraukos`.
+   Užsirašykite *Access Key ID* ir *Secret Access Key*. *Account ID* matysite R2 puslapio dešinėje.
+
+### 7.2. Robotų patikra viešai formai (Turnstile, nemokama)
+
+Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jonava.duckdns.org`, režimas *Managed*.
+Gausite *Site Key* ir *Secret Key*.
+
+### 7.3. Panelės diegimas serveryje
+
+```bash
+cd /var/www/jonava/admin
+sudo -u jonava npm ci --omit=dev
+```
+
+Veidų paieškos biblioteka užima apie 600 MB disko. Veikdama panelė naudoja apie 150–250 MB atminties.
+
+Raktai laikomi atskirame faile, kurį gali skaityti tik root ir programa:
+
+```bash
+cat > /etc/jonava-panele.env <<'EOF'
+NODE_ENV=production
+PORT=3100
+DATA_DIR=/var/www/jonava/admin/data
+PANEL_URL=https://jonava.duckdns.org
+SITE_URL=https://jonava.duckdns.org
+R2_ACCOUNT_ID=įrašykite
+R2_ACCESS_KEY_ID=įrašykite
+R2_SECRET_ACCESS_KEY=įrašykite
+R2_BUCKET=jonava-nuotraukos
+R2_PUBLIC_URL=https://pub-abc123.r2.dev
+GALLERY_URL=https://pub-abc123.r2.dev/galerija.json
+TURNSTILE_SITE_KEY=įrašykite
+TURNSTILE_SECRET=įrašykite
+REBUILD_CMD=npm run -s update
+MALLOC_ARENA_MAX=2
+EOF
+chown root:jonava /etc/jonava-panele.env && chmod 640 /etc/jonava-panele.env
+```
+
+`REBUILD_CMD` reiškia, kad po kiekvienos patvirtintos nuotraukos svetainė perkepama iš karto, o ne po valandos.
+
+Kad panelė pasileistų pati ir po serverio perkrovimo:
+
+```bash
+cat > /etc/systemd/system/jonava-panele.service <<'EOF'
+[Unit]
+Description=Jonavos gido nuotraukų panelė
+After=network.target
+
+[Service]
+User=jonava
+WorkingDirectory=/var/www/jonava/admin
+EnvironmentFile=/etc/jonava-panele.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server.js
+Restart=on-failure
+MemoryMax=600M
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now jonava-panele
+systemctl status jonava-panele   # turi rodyti „active (running)“
+```
+
+Sukurkite savo prisijungimą. Slaptažodis bus parodytas vieną kartą, užsirašykite jį:
+
+```bash
+cd /var/www/jonava/admin
+sudo -u jonava sh -c 'set -a; . /etc/jonava-panele.env; npm run -s vartotojas -- aldas "Aldas" savininkas'
+```
+
+Pagalbininkus vėliau pridėsite pačioje panelėje, skiltyje „Vartotojai“.
+
+### 7.4. Caddy: panelė ir svetainė viename adrese
+
+Pakeiskite `/etc/caddy/Caddyfile` (vietoj `:80` dabar – adresas, todėl Caddy pats gaus HTTPS):
+
+```bash
+cat > /etc/caddy/Caddyfile <<'EOF'
+jonava.duckdns.org {
+	encode zstd gzip
+	@panele path /valdymas /valdymas/* /siusti /siusti/*
+	handle @panele {
+		request_body {
+			max_size 160MB
+		}
+		reverse_proxy 127.0.0.1:3100
+	}
+	handle {
+		root * /var/www/jonava/dist
+		file_server
+		header /fonts/* Cache-Control "public, max-age=31536000, immutable"
+		header /img/* Cache-Control "public, max-age=604800"
+		handle_errors {
+			rewrite * /404.html
+			file_server
+		}
+	}
+}
+EOF
+systemctl reload caddy
+```
+
+Cron eilutėje (5 skyrius) pridėkite galerijos ir panelės adresus:
+
+```
+7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jonava.duckdns.org GALLERY_URL=https://pub-abc123.r2.dev/galerija.json PANEL_URL=https://jonava.duckdns.org npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
+```
+
+Panelė: `https://jonava.duckdns.org/valdymas/`. Vieša forma: `https://jonava.duckdns.org/siusti/`.
+
+### 7.5. Galerija GitHub Pages peržiūroje
+
+GitHub → repozitorija → **Settings → Secrets and variables → Actions → Variables → New repository variable**:
+
+- `GALLERY_URL` = `https://pub-abc123.r2.dev/galerija.json`
+- `PANEL_URL` = `https://jonava.duckdns.org`
+
+Kitą kartą sugeneruojant peržiūrą, joje atsiras galerija ir nuoroda „Atsiųskite savo nuotrauką“.
+
+### Panelės atsarginė kopija
+
+Svarbiausias failas – `/var/www/jonava/admin/data/panele.sqlite` (vartotojai, temos, nuotraukų sąrašas).
+Pačios nuotraukos jau saugomos Cloudflare. Kopiją pasidarykite, pvz., kartą per savaitę:
+
+```bash
+sqlite3 /var/www/jonava/admin/data/panele.sqlite ".backup /home/jonava/panele-$(date +%F).sqlite"
+```
+
 ## Kiek resursų reikia
 
 Labai mažai. Caddy naudoja ~20–40 MB atminties. Node veikia tik kelias sekundes kartą per valandą, kol atnaujina duomenis.
