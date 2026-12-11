@@ -11,7 +11,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
 - **Kur pavalgyti:** kavinės ir restoranai su darbo laiku ir ženkliuku „Dabar atidaryta“.
 - **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
-- **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…) iš valdymo panelės. Žmonių veidai sulieti automatiškai.
+- **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…). Pradinės nuotraukos yra pačioje svetainėje (`content/galerija.json`, failai `public/img/galerija/`), o naujos ateina iš valdymo panelės. Žmonių veidai sulieti automatiškai.
 - Šviesus ir tamsus režimai, pritaikyta telefonui, `sitemap.xml`.
 
 ## Kaip tai veikia
@@ -50,7 +50,7 @@ Vieša forma `/siusti/` jonaviečiams yra, bet numatytai išjungta (įjungiama `
 1. Kiekvienoje nuotraukoje kompiuteris suranda žmonių veidus ir juos sulieja (YuNet modelis).
 2. Nuotrauka paverčiama WebP, pašalinami EXIF duomenys (GPS, telefono modelis).
 3. Patvirtintos nuotraukos keliauja į Cloudflare R2, kartu atnaujinamas `galerija.json`.
-4. Svetainė pasiima `galerija.json` ir sugeneruoja puslapį `/galerija/`.
+4. Svetainė pasiima `galerija.json` ir sugeneruoja puslapį `/galerija/`: pirma panelės nuotraukos, po jų – svetainės pradinės.
 
 Temas ir vartotojus tvarko savininkas panelėje. Jei vieša forma įjungta, lankytojų nuotraukos laukia patvirtinimo.
 

@@ -247,9 +247,11 @@ function statsBand(st) {
 // ---------- Galerija ----------
 const themeName = (g, slug) => g.themes.find((t) => t.slug === slug)?.name ?? '';
 const photoAlt = (g, p) => p.caption || `${themeName(g, p.theme)}. Nuotraukos autorius ${p.author}`;
+// Svetainės nuotraukos turi kelią „/img/…“, panelės – pilną https adresą
+const photoUrl = (s) => (/^\/[^/]/.test(s) ? u(s) : safeUrl(s));
 const galleryItem = (g, p) => html`<li class="gal__item" data-theme="${p.theme}">
-  <a href="${safeUrl(p.src)}" data-full="${safeUrl(p.src)}" data-w="${p.w}" data-h="${p.h}">
-    <img src="${safeUrl(p.thumb)}" alt="${photoAlt(g, p)}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">
+  <a href="${photoUrl(p.src)}" data-full="${photoUrl(p.src)}" data-w="${p.w}" data-h="${p.h}">
+    <img src="${photoUrl(p.thumb)}" alt="${photoAlt(g, p)}" width="${p.w}" height="${p.h}" loading="lazy" decoding="async">
   </a>
   <p class="gal__cap">${p.caption ? html`<span>${p.caption}</span>` : ''}<span class="gal__by">Nuotr. ${p.author}</span></p>
 </li>`;

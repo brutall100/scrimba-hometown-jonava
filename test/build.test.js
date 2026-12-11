@@ -114,9 +114,29 @@ test('galerija: puslapis, juosta pradžioje ir meniu punktas, kai yra nuotraukų
   assert.doesNotMatch(g, /Atsiųskite savo nuotrauką|Atsiųsti savo gali/);
 });
 
+test('galerija: svetainės nuotraukos rodomos po panelės nuotraukų, su vietiniu keliu', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({
+    themes: [{ slug: 'ziema', name: 'Žiema' }],
+    photos: [{ id: 1, theme: 'ziema', author: 'Jonas', caption: 'Iš panelės', w: 2000, h: 1333, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-maza.webp', date: '' }],
+  }));
+  const local = join(data, 'vietines.json');
+  writeFileSync(local, JSON.stringify({
+    themes: [{ slug: 'ziema', name: 'Žiema' }, { slug: 'vasara', name: 'Vasara' }],
+    photos: [{ id: 'v1', theme: 'vasara', author: 'Aldas', caption: 'Iš svetainės', w: 2000, h: 1333, src: '/img/galerija/b.webp', thumb: '/img/galerija/b-maza.webp', date: '' }],
+  }));
+  await build({ dataDir: data, outDir: out, localGallery: local, now: new Date('2026-12-11T08:00:00Z') });
+  const g = page(out, 'galerija/index.html');
+  assert.match(g, /Iš panelės[\s\S]*Iš svetainės/);
+  assert.match(g, /src="\/img\/galerija\/b-maza\.webp"/);
+  assert.match(g, /data-full="\/img\/galerija\/b\.webp"/);
+  assert.equal(g.match(/data-value="ziema"/g).length, 1);
+  assert.match(g, /data-value="vasara">Vasara</);
+});
+
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
   const { data, out } = setup();
-  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  await build({ dataDir: data, outDir: out, localGallery: join(data, 'nera.json'), now: new Date('2026-12-11T08:00:00Z') });
   assert.ok(!existsSync(join(out, 'galerija/index.html')));
   assert.doesNotMatch(page(out, 'index.html'), /Galerija|Jonava nuotraukose/);
 });

@@ -10,7 +10,15 @@ const readJson = (file, fallback) => {
   try { return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback; } catch { return fallback; }
 };
 
-export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 'dist'), now = new Date() } = {}) {
+// Galerija: pirma nuotraukos iš panelės, po jų – svetainės pačios (content/galerija.json, failai public/img/galerija/).
+function mergeGallery(panel, local) {
+  const photos = [...(panel?.photos ?? []), ...(local?.photos ?? [])];
+  if (!photos.length) return null;
+  const themes = [...(panel?.themes ?? []), ...(local?.themes ?? [])].filter((t, i, all) => all.findIndex((x) => x.slug === t.slug) === i);
+  return { themes, photos };
+}
+
+export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 'dist'), localGallery = join(ROOT, 'content/galerija.json'), now = new Date() } = {}) {
   const d = (f, fb) => readJson(join(dataDir, f), fb);
   const today = ltDate(now);
   const status = d('status.json', {});
@@ -32,7 +40,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     food: d('maistas.json', null) ?? readJson(join(ROOT, 'content/maistas-atsarginis.json'), []),
     stats: d('statistika.json', null) ?? readJson(join(ROOT, 'content/statistika-atsarginis.json'), null),
     places: readJson(join(ROOT, 'content/vietos.json'), []),
-    gallery: d('galerija.json', null),
+    gallery: mergeGallery(d('galerija.json', null), readJson(localGallery, null)),
     status,
   };
   // Orų prognozė be praėjusių dienų

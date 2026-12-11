@@ -1,0 +1,272 @@
+{
+ "themes": [
+  {
+   "slug": "ziema",
+   "name": "Žiema"
+  },
+  {
+   "slug": "pavasaris",
+   "name": "Pavasaris"
+  },
+  {
+   "slug": "vasara",
+   "name": "Vasara"
+  },
+  {
+   "slug": "gamta-ir-neris",
+   "name": "Gamta ir Neris"
+  },
+  {
+   "slug": "miestas-ir-architektura",
+   "name": "Miestas ir architektūra"
+  },
+  {
+   "slug": "sventes-ir-renginiai",
+   "name": "Šventės ir renginiai"
+  }
+ ],
+ "photos": [
+  {
+   "id": "v1",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Kalėdų eglė po šviesų stogu",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/01-kaledu-egle-po-sviesu-stogu.webp",
+   "thumb": "/img/galerija/01-kaledu-egle-po-sviesu-stogu-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v2",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Šviesų tunelis ant tilto",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/02-sviesu-tunelis-ant-tilto.webp",
+   "thumb": "/img/galerija/02-sviesu-tunelis-ant-tilto-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v3",
+   "theme": "miestas-ir-architektura",
+   "author": "Aldas",
+   "caption": "Užrašas „Jonava“ su širdimi",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/03-uzrasas-jonava-su-sirdimi.webp",
+   "thumb": "/img/galerija/03-uzrasas-jonava-su-sirdimi-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v4",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Šerkšnu apaugęs lapas",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/04-serksnu-apauges-lapas.webp",
+   "thumb": "/img/galerija/04-serksnu-apauges-lapas-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v5",
+   "theme": "vasara",
+   "author": "Aldas",
+   "caption": "Sporto varžybos prie vandens",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/05-sporto-varzybos-prie-vandens.webp",
+   "thumb": "/img/galerija/05-sporto-varzybos-prie-vandens-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v6",
+   "theme": "miestas-ir-architektura",
+   "author": "Aldas",
+   "caption": "Žibintininko skulptūra Sodų gatvėje",
+   "w": 1333,
+   "h": 2000,
+   "src": "/img/galerija/06-zibintininko-skulptura-sodu-gatveje.webp",
+   "thumb": "/img/galerija/06-zibintininko-skulptura-sodu-gatveje-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v7",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Spiralinė Kalėdų eglė",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/07-spiraline-kaledu-egle.webp",
+   "thumb": "/img/galerija/07-spiraline-kaledu-egle-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v8",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Sniego patrankos naktį",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/08-sniego-patrankos-nakti.webp",
+   "thumb": "/img/galerija/08-sniego-patrankos-nakti-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v9",
+   "theme": "pavasaris",
+   "author": "Aldas",
+   "caption": "Jonavai – 275",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/09-jonavai-275.webp",
+   "thumb": "/img/galerija/09-jonavai-275-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v10",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Šventinė dekoracija su kėdute",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/10-sventine-dekoracija-su-kedute.webp",
+   "thumb": "/img/galerija/10-sventine-dekoracija-su-kedute-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v11",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Slidinėjimo trasa",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/11-slidinejimo-trasa.webp",
+   "thumb": "/img/galerija/11-slidinejimo-trasa-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v12",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Eglė su spalvotais burbulais",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/12-egle-su-spalvotais-burbulais.webp",
+   "thumb": "/img/galerija/12-egle-su-spalvotais-burbulais-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v13",
+   "theme": "gamta-ir-neris",
+   "author": "Aldas",
+   "caption": "Neries krantas pavasarį",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/13-neries-krantas-pavasari.webp",
+   "thumb": "/img/galerija/13-neries-krantas-pavasari-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v14",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Kaukė su cilindru",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/14-kauke-su-cilindru.webp",
+   "thumb": "/img/galerija/14-kauke-su-cilindru-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v15",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Žvejyba ant ledo",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/15-zvejyba-ant-ledo.webp",
+   "thumb": "/img/galerija/15-zvejyba-ant-ledo-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v16",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Šventinė aikštė su eglutėmis",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/16-sventine-aikste-su-eglutemis.webp",
+   "thumb": "/img/galerija/16-sventine-aikste-su-eglutemis-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v17",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Apšerkšnijęs miškas prie trasos",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/17-apserksnijes-miskas-prie-trasos.webp",
+   "thumb": "/img/galerija/17-apserksnijes-miskas-prie-trasos-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v18",
+   "theme": "pavasaris",
+   "author": "Aldas",
+   "caption": "Krepšinio aikštelėje",
+   "w": 1078,
+   "h": 1079,
+   "src": "/img/galerija/18-krepsinio-aiksteleje.webp",
+   "thumb": "/img/galerija/18-krepsinio-aiksteleje-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v19",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Šviečiantys eglės burbulai",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/19-svieciantys-egles-burbulai.webp",
+   "thumb": "/img/galerija/19-svieciantys-egles-burbulai-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v20",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Prie keltuvo",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/20-prie-keltuvo.webp",
+   "thumb": "/img/galerija/20-prie-keltuvo-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v21",
+   "theme": "sventes-ir-renginiai",
+   "author": "Aldas",
+   "caption": "Kaukėtas veikėjas sniege",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/21-kauketas-veikejas-sniege.webp",
+   "thumb": "/img/galerija/21-kauketas-veikejas-sniege-maza.webp",
+   "date": ""
+  },
+  {
+   "id": "v22",
+   "theme": "ziema",
+   "author": "Aldas",
+   "caption": "Rogutės ir slidės",
+   "w": 2000,
+   "h": 1333,
+   "src": "/img/galerija/22-rogutes-ir-slides.webp",
+   "thumb": "/img/galerija/22-rogutes-ir-slides-maza.webp",
+   "date": ""
+  }
+ ]
+}

@@ -126,7 +126,7 @@ if (lb) {
     img.width = a.dataset.w;
     img.height = a.dataset.h;
     img.alt = $('img', a).alt;
-    cap.textContent = $('.gal__cap', items[at]).textContent.trim().replace(/\s+/g, ' ');
+    cap.textContent = [...$('.gal__cap', items[at]).children].map((s) => s.textContent.trim()).join(' · ');
   };
   document.addEventListener('click', (e) => {
     const a = e.target.closest('.gal__item a');
