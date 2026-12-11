@@ -15,7 +15,7 @@ export default function config(over = {}) {
     production: env.NODE_ENV === 'production',
     dataDir,
     r2,
-    // Kur programa pasiekiama iš išorės (be „/“ gale), pvz. https://jonava.duckdns.org
+    // Kur programa pasiekiama iš išorės (be „/“ gale), pvz. https://jusu-domenas.lt
     publicUrl: (env.PANEL_URL ?? `http://localhost:${env.PORT ?? 3100}`).replace(/\/$/, ''),
     siteUrl: (env.SITE_URL ?? 'https://brutall100.github.io/scrimba-hometown-jonava').replace(/\/$/, ''),
     turnstile: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET ? { siteKey: env.TURNSTILE_SITE_KEY, secret: env.TURNSTILE_SECRET } : null,

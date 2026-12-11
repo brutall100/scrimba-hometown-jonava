@@ -79,16 +79,15 @@ Ar viskas veikia, matysite faile `/home/jonava/atnaujinimas.log`: ✓ reiškia g
 ## 6. Kai nupirksite domeną
 
 1. Domeno DNS nustatymuose sukurkite `A` įrašą, kuris rodo į serverio IP.
-2. Faile `/etc/caddy/Caddyfile` pakeiskite `:80` į savo domeną, pvz. `jonavosgidas.lt`.
+2. Faile `/etc/caddy/Caddyfile` pakeiskite `:80` į savo domeną, pvz. `jusu-domenas.lt`.
 3. `systemctl reload caddy`. Caddy pats gaus HTTPS sertifikatą.
-4. Cron eilutėje pakeiskite `SITE_URL=http://JŪSŲ_IP` į `SITE_URL=https://jonavosgidas.lt`.
-5. Užregistruokite svetainę [Google Search Console](https://search.google.com/search-console) ir pateikite `https://jonavosgidas.lt/sitemap.xml`.
+4. Cron eilutėje pakeiskite `SITE_URL=http://JŪSŲ_IP` į `SITE_URL=https://jusu-domenas.lt`.
+5. Užregistruokite svetainę [Google Search Console](https://search.google.com/search-console) ir pateikite `https://jusu-domenas.lt/sitemap.xml`.
 
 ## 7. Nuotraukų panelė ir Cloudflare R2
 
-Panelei būtinas domenas arba nemokamas antrinis adresas. Be jo nebus saugaus ryšio (HTTPS), o be HTTPS panelė prisijungti neleis.
-Nemokamą adresą galite gauti [duckdns.org](https://www.duckdns.org): prisijunkite, sukurkite pvz. `jonava` ir įrašykite serverio IP.
-Gausite `jonava.duckdns.org`. Toliau rašome šį adresą, o jūs įrašykite savo.
+Panelei reikia domeno (žr. 6 skyrių). Be jo nebus saugaus ryšio (HTTPS), o be HTTPS panelė prisijungti neleis.
+Toliau instrukcijoje rašome `jusu-domenas.lt`. Visur įrašykite savo domeną.
 
 ### 7.1. Cloudflare R2 (nuotraukų saugykla, nemokama iki 10 GB)
 
@@ -101,7 +100,7 @@ Gausite `jonava.duckdns.org`. Toliau rašome šį adresą, o jūs įrašykite sa
 
 ### 7.2. Robotų patikra viešai formai (Turnstile, nemokama)
 
-Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jonava.duckdns.org`, režimas *Managed*.
+Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jusu-domenas.lt`, režimas *Managed*.
 Gausite *Site Key* ir *Secret Key*.
 
 ### 7.3. Panelės diegimas serveryje
@@ -120,8 +119,8 @@ cat > /etc/jonava-panele.env <<'EOF'
 NODE_ENV=production
 PORT=3100
 DATA_DIR=/var/www/jonava/admin/data
-PANEL_URL=https://jonava.duckdns.org
-SITE_URL=https://jonava.duckdns.org
+PANEL_URL=https://jusu-domenas.lt
+SITE_URL=https://jusu-domenas.lt
 R2_ACCOUNT_ID=įrašykite
 R2_ACCESS_KEY_ID=įrašykite
 R2_SECRET_ACCESS_KEY=įrašykite
@@ -176,7 +175,7 @@ Pakeiskite `/etc/caddy/Caddyfile` (vietoj `:80` dabar – adresas, todėl Caddy 
 
 ```bash
 cat > /etc/caddy/Caddyfile <<'EOF'
-jonava.duckdns.org {
+jusu-domenas.lt {
 	encode zstd gzip
 	@panele path /valdymas /valdymas/* /siusti /siusti/*
 	handle @panele {
@@ -203,17 +202,17 @@ systemctl reload caddy
 Cron eilutėje (5 skyrius) pridėkite galerijos ir panelės adresus:
 
 ```
-7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jonava.duckdns.org GALLERY_URL=https://pub-abc123.r2.dev/galerija.json PANEL_URL=https://jonava.duckdns.org npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
+7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jusu-domenas.lt GALLERY_URL=https://pub-abc123.r2.dev/galerija.json PANEL_URL=https://jusu-domenas.lt npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
 ```
 
-Panelė: `https://jonava.duckdns.org/valdymas/`. Vieša forma: `https://jonava.duckdns.org/siusti/`.
+Panelė: `https://jusu-domenas.lt/valdymas/`. Vieša forma: `https://jusu-domenas.lt/siusti/`.
 
 ### 7.5. Galerija GitHub Pages peržiūroje
 
 GitHub → repozitorija → **Settings → Secrets and variables → Actions → Variables → New repository variable**:
 
 - `GALLERY_URL` = `https://pub-abc123.r2.dev/galerija.json`
-- `PANEL_URL` = `https://jonava.duckdns.org`
+- `PANEL_URL` = `https://jusu-domenas.lt`
 
 Kitą kartą sugeneruojant peržiūrą, joje atsiras galerija ir nuoroda „Atsiųskite savo nuotrauką“.
 
