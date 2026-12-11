@@ -38,6 +38,7 @@ jobs:
           # Nustatoma Settings → Secrets and variables → Actions → Variables (žr. docs/diegimas.md, 7.5)
           GALLERY_URL: ${{ vars.GALLERY_URL }}
           PANEL_URL: ${{ vars.PANEL_URL }}
+          PUBLIC_FORM: ${{ vars.PUBLIC_FORM }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

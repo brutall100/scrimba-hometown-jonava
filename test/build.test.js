@@ -110,6 +110,8 @@ test('galerija: puslapis, juosta pradžioje ir meniu punktas, kai yra nuotraukų
   assert.match(home, /Jonava nuotraukose/);
   assert.match(home, /href="\/galerija\/">Galerija</);
   assert.match(page(out, 'sitemap.xml'), /\/galerija\//);
+  // Vieša forma numatytai išjungta: kvietimo siųsti nėra
+  assert.doesNotMatch(g, /Atsiųskite savo nuotrauką|Atsiųsti savo gali/);
 });
 
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {

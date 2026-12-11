@@ -98,12 +98,7 @@ Toliau instrukcijoje rašome `jusu-domenas.lt`. Visur įrašykite savo domeną.
 4. **R2 → Manage R2 API Tokens → Create API token**: teisės *Object Read & Write*, tik saugyklai `jonava-nuotraukos`.
    Užsirašykite *Access Key ID* ir *Secret Access Key*. *Account ID* matysite R2 puslapio dešinėje.
 
-### 7.2. Robotų patikra viešai formai (Turnstile, nemokama)
-
-Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jusu-domenas.lt`, režimas *Managed*.
-Gausite *Site Key* ir *Secret Key*.
-
-### 7.3. Panelės diegimas serveryje
+### 7.2. Panelės diegimas serveryje
 
 ```bash
 cd /var/www/jonava/admin
@@ -127,15 +122,13 @@ R2_SECRET_ACCESS_KEY=įrašykite
 R2_BUCKET=jonava-nuotraukos
 R2_PUBLIC_URL=https://pub-abc123.r2.dev
 GALLERY_URL=https://pub-abc123.r2.dev/galerija.json
-TURNSTILE_SITE_KEY=įrašykite
-TURNSTILE_SECRET=įrašykite
 REBUILD_CMD=npm run -s update
 MALLOC_ARENA_MAX=2
 EOF
 chown root:jonava /etc/jonava-panele.env && chmod 640 /etc/jonava-panele.env
 ```
 
-`REBUILD_CMD` reiškia, kad po kiekvienos patvirtintos nuotraukos svetainė perkepama iš karto, o ne po valandos.
+`REBUILD_CMD` reiškia, kad po kiekvieno įkėlimo svetainė perkepama iš karto, o ne po valandos.
 
 Kad panelė pasileistų pati ir po serverio perkrovimo:
 
@@ -169,7 +162,7 @@ sudo -u jonava sh -c 'set -a; . /etc/jonava-panele.env; npm run -s vartotojas --
 
 Pagalbininkus vėliau pridėsite pačioje panelėje, skiltyje „Vartotojai“.
 
-### 7.4. Caddy: panelė ir svetainė viename adrese
+### 7.3. Caddy: panelė ir svetainė viename adrese
 
 Pakeiskite `/etc/caddy/Caddyfile` (vietoj `:80` dabar – adresas, todėl Caddy pats gaus HTTPS):
 
@@ -199,22 +192,38 @@ EOF
 systemctl reload caddy
 ```
 
-Cron eilutėje (5 skyrius) pridėkite galerijos ir panelės adresus:
+Cron eilutėje (5 skyrius) pridėkite galerijos adresą:
 
 ```
-7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jusu-domenas.lt GALLERY_URL=https://pub-abc123.r2.dev/galerija.json PANEL_URL=https://jusu-domenas.lt npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
+7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jusu-domenas.lt GALLERY_URL=https://pub-abc123.r2.dev/galerija.json npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
 ```
 
-Panelė: `https://jusu-domenas.lt/valdymas/`. Vieša forma: `https://jusu-domenas.lt/siusti/`.
+Valdymo skydas: `https://jusu-domenas.lt/valdymas/`.
 
-### 7.5. Galerija GitHub Pages peržiūroje
+### 7.4. Galerija GitHub Pages peržiūroje
 
 GitHub → repozitorija → **Settings → Secrets and variables → Actions → Variables → New repository variable**:
+`GALLERY_URL` = `https://pub-abc123.r2.dev/galerija.json`.
 
-- `GALLERY_URL` = `https://pub-abc123.r2.dev/galerija.json`
-- `PANEL_URL` = `https://jusu-domenas.lt`
+Kitą kartą sugeneruojant peržiūrą, joje atsiras galerija.
 
-Kitą kartą sugeneruojant peržiūrą, joje atsiras galerija ir nuoroda „Atsiųskite savo nuotrauką“.
+### 7.5. Nebūtina: vieša forma „Atsiųskite nuotrauką“
+
+Numatytai forma išjungta: nuotraukas kelia tik prisijungę žmonės. Jei norėsite, kad jonaviečiai galėtų siųsti savo nuotraukas:
+
+1. Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jusu-domenas.lt`, režimas *Managed*.
+   Gausite *Site Key* ir *Secret Key*. Tai robotų patikra, kad forma nebūtų užversta šlamštu.
+2. Faile `/etc/jonava-panele.env` pridėkite:
+   ```
+   PUBLIC_FORM=1
+   TURNSTILE_SITE_KEY=įrašykite
+   TURNSTILE_SECRET=įrašykite
+   ```
+3. Cron eilutėje prieš `npm run` pridėkite `PUBLIC_FORM=1 PANEL_URL=https://jusu-domenas.lt`.
+   Tada svetainės galerijoje atsiras mygtukas „Atsiųskite savo nuotrauką“.
+4. `systemctl restart jonava-panele`.
+
+Forma: `https://jusu-domenas.lt/siusti/`. Atsiųstos nuotraukos laukia jūsų patvirtinimo panelėje.
 
 ### Panelės atsarginė kopija
 
@@ -222,6 +231,7 @@ Svarbiausias failas – `/var/www/jonava/admin/data/panele.sqlite` (vartotojai, 
 Pačios nuotraukos jau saugomos Cloudflare. Kopiją pasidarykite, pvz., kartą per savaitę:
 
 ```bash
+apt install -y sqlite3   # tik pirmą kartą
 sqlite3 /var/www/jonava/admin/data/panele.sqlite ".backup /home/jonava/panele-$(date +%F).sqlite"
 ```
 

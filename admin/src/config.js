@@ -18,6 +18,8 @@ export default function config(over = {}) {
     // Kur programa pasiekiama iš išorės (be „/“ gale), pvz. https://jusu-domenas.lt
     publicUrl: (env.PANEL_URL ?? `http://localhost:${env.PORT ?? 3100}`).replace(/\/$/, ''),
     siteUrl: (env.SITE_URL ?? 'https://brutall100.github.io/scrimba-hometown-jonava').replace(/\/$/, ''),
+    // Vieša forma „Atsiųskite nuotrauką“ (/siusti/). Numatytai išjungta; įjungiama PUBLIC_FORM=1.
+    publicForm: env.PUBLIC_FORM === '1',
     turnstile: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET ? { siteKey: env.TURNSTILE_SITE_KEY, secret: env.TURNSTILE_SECRET } : null,
     rebuildCmd: env.REBUILD_CMD ?? '',
     rebuildCwd: env.REBUILD_CWD ?? join(ROOT, '..'),

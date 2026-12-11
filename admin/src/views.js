@@ -70,9 +70,10 @@ export function login({ error, production, insecure }) {
 
 const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
 
-export function photos({ user, pending, shown, themes, pendingUrl, shownUrl, ok, error }) {
+export function photos({ publicForm, user, pending, shown, themes, pendingUrl, shownUrl, ok, error }) {
+  // Be viešos formos laukiančių nebūna, todėl skiltis rodoma tik kai forma įjungta (arba dar liko laukiančių)
   const body = html`
-<section class="block" aria-labelledby="laukia-h">
+${publicForm || pending.length ? html`<section class="block" aria-labelledby="laukia-h">
   <h2 id="laukia-h">Laukia patvirtinimo <span class="count">${pending.length}</span></h2>
   ${pending.length ? html`<ul class="grid">${pending.map((p) => html`<li class="ph">
     <a href="${pendingUrl(p.raktas)}" target="_blank" rel="noopener"><img src="${pendingUrl(`${p.raktas}-maza`)}" alt="${p.aprasymas || `Nuotrauka, autorius ${p.autorius}`}" width="${p.plotis}" height="${p.aukstis}" loading="lazy"></a>
@@ -87,7 +88,7 @@ export function photos({ user, pending, shown, themes, pendingUrl, shownUrl, ok,
       </form>
     </div>
   </li>`)}</ul>` : html`<p class="empty">Naujų nuotraukų nėra.</p>`}
-</section>
+</section>` : ''}
 <section class="block" aria-labelledby="rodoma-h">
   <h2 id="rodoma-h">Rodomos svetainėje <span class="count">${shown.length}</span></h2>
   ${shown.length ? html`<ul class="grid grid--small">${shown.map((p) => html`<li class="ph">

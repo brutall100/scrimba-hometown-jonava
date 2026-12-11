@@ -253,7 +253,7 @@ const galleryItem = (g, p) => html`<li class="gal__item" data-theme="${p.theme}"
   </a>
   <p class="gal__cap">${p.caption ? html`<span>${p.caption}</span>` : ''}<span class="gal__by">Nuotr. ${p.author}</span></p>
 </li>`;
-const sendLink = (cls = 'btn btn--line') => (cfg.panelUrl ? html`<a class="${cls}" href="${cfg.panelUrl}/siusti/" rel="noopener">Atsiųskite savo nuotrauką</a>` : '');
+const sendLink = (cls = 'btn btn--line') => (cfg.submitUrl ? html`<a class="${cls}" href="${cfg.submitUrl}" rel="noopener">Atsiųskite savo nuotrauką</a>` : '');
 const lightbox = html`<dialog class="lb" aria-label="Nuotrauka">
   <figure class="lb__fig"><img class="lb__img" alt=""><figcaption class="lb__cap"></figcaption></figure>
   <button class="lb__btn lb__prev" type="button" aria-label="Ankstesnė nuotrauka">${icon('i-arrow', 'icon lb__flip')}</button>
@@ -267,7 +267,7 @@ function galleryBand(ctx) {
   return html`<section class="section wrap" aria-labelledby="galerija-h">
   <div class="shead">
     <h2 class="h2" id="galerija-h">Jonava nuotraukose</h2>
-    <p class="lead">Jonaviečių ir svečių nuotraukos: metų laikai, Neris, miestas ir šventės.</p>
+    <p class="lead">Nuotraukos pagal temas: metų laikai, Neris, miestas ir šventės.</p>
   </div>
   <ul class="gal gal--band">${g.photos.slice(0, 6).map((p) => galleryItem(g, p))}</ul>
   <div class="gal__links">
@@ -281,7 +281,7 @@ function galleryBand(ctx) {
 export function galleryPage(ctx) {
   const g = ctx.gallery;
   const body = html`
-${pageHead('Jonava nuotraukose', 'Jonavos ir apylinkių nuotraukos pagal temas. Atsiųsti savo gali kiekvienas, o žmonių veidai sulieti automatiškai.', sendLink())}
+${pageHead('Jonava nuotraukose', cfg.submitUrl ? 'Jonavos ir apylinkių nuotraukos pagal temas. Atsiųsti savo gali kiekvienas, o žmonių veidai sulieti automatiškai.' : 'Jonavos ir apylinkių nuotraukos pagal temas: metų laikai, Neris, miestas ir šventės.', sendLink())}
 <div class="wrap">
   <div class="filters" role="group" aria-label="Rodyti pagal temą" data-filter-for="#galerija">
     <button type="button" class="chip" aria-pressed="true" data-value="">Visos</button>

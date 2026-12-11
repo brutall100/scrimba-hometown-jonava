@@ -44,14 +44,15 @@ npm test         # testai
 
 ## Nuotraukų valdymo panelė (`admin/`)
 
-Atskira Node programa serveryje. Per ją jūs ir pagalbininkai keliate nuotraukas, o jonaviečiai jas siunčia per viešą formą `/siusti/`.
+Atskira Node programa serveryje. Per ją jūs ir pagalbininkai keliate nuotraukas.
+Vieša forma `/siusti/` jonaviečiams yra, bet numatytai išjungta (įjungiama `PUBLIC_FORM=1`).
 
 1. Kiekvienoje nuotraukoje kompiuteris suranda žmonių veidus ir juos sulieja (YuNet modelis).
 2. Nuotrauka paverčiama WebP, pašalinami EXIF duomenys (GPS, telefono modelis).
 3. Patvirtintos nuotraukos keliauja į Cloudflare R2, kartu atnaujinamas `galerija.json`.
 4. Svetainė pasiima `galerija.json` ir sugeneruoja puslapį `/galerija/`.
 
-Lankytojų nuotraukos laukia patvirtinimo. Temas ir vartotojus tvarko savininkas panelėje.
+Temas ir vartotojus tvarko savininkas panelėje. Jei vieša forma įjungta, lankytojų nuotraukos laukia patvirtinimo.
 
 ```bash
 cd admin

@@ -76,40 +76,43 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
   // ---------- Vieša forma ----------
   const submitLimit = limiter(5, 3600e3);
   const siteUrl = cfg.siteUrl;
-  app.get('/', (req, res) => res.redirect('/siusti/'));
-  app.get('/siusti', (req, res, next) => (req.originalUrl === '/siusti' ? res.redirect(301, '/siusti/') : next()));
-  app.get('/siusti/', (req, res) => html(res, v.submit({ themes: themes(), turnstile: cfg.turnstile, siteUrl })));
-  app.get('/siusti/aciu', (req, res) => html(res, v.thanks({ siteUrl })));
-  app.post('/siusti/', (req, res, next) => {
-    upload('nuotrauka', 1)(req, res, async (err) => {
-      const values = req.body ?? {};
-      const fail = (msg, status = 400) => html(res, v.submit({ themes: themes(), turnstile: cfg.turnstile, siteUrl, error: msg, values }), status);
-      try {
-        if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failo. Bandykite dar kartą.');
-        if (values.svetaine) return res.redirect(303, '/siusti/aciu'); // robotas užpildė paslėptą lauką
-        if (!submitLimit.ok(ip(req))) return fail('Per daug nuotraukų per trumpą laiką. Pabandykite po valandos.', 429);
-        if (cfg.turnstile && !(await verifyTurnstile(cfg.turnstile.secret, values['cf-turnstile-response'], ip(req)))) return fail('Nepavyko patvirtinti, kad esate žmogus. Pažymėkite patikrą ir siųskite dar kartą.');
-        const file = req.files?.[0];
-        if (!file) return fail('Pasirinkite nuotrauką.');
-        const theme = themeById(values.tema_id);
-        if (!theme) return fail('Pasirinkite temą.');
-        const author = clean(values.autorius, 60);
-        if (!author) return fail('Įrašykite vardą arba slapyvardį.');
-        if (values.sutikimas !== '1') return fail('Pažymėkite, kad nuotrauka jūsų ir leidžiate ją rodyti.');
-        submitLimit.hit(ip(req));
-        const p = await processPhoto(file.buffer);
-        const key = newKey();
-        writeFileSync(join(pendingDir, `${key}.webp`), p.full);
-        writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
-        db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-          VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, clean(values.aprasymas, 140), key, p.width, p.height, p.faces);
-        res.redirect(303, '/siusti/aciu');
-      } catch (e) {
-        if (e instanceof PhotoError) return fail(e.message);
-        next(e);
-      }
+  app.get('/', (req, res) => res.redirect(cfg.publicForm ? '/siusti/' : '/valdymas/'));
+  // Vieša forma veikia tik su PUBLIC_FORM=1; kitaip /siusti/ – „Puslapis nerastas“
+  if (cfg.publicForm) {
+    app.get('/siusti', (req, res, next) => (req.originalUrl === '/siusti' ? res.redirect(301, '/siusti/') : next()));
+    app.get('/siusti/', (req, res) => html(res, v.submit({ themes: themes(), turnstile: cfg.turnstile, siteUrl })));
+    app.get('/siusti/aciu', (req, res) => html(res, v.thanks({ siteUrl })));
+    app.post('/siusti/', (req, res, next) => {
+      upload('nuotrauka', 1)(req, res, async (err) => {
+        const values = req.body ?? {};
+        const fail = (msg, status = 400) => html(res, v.submit({ themes: themes(), turnstile: cfg.turnstile, siteUrl, error: msg, values }), status);
+        try {
+          if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failo. Bandykite dar kartą.');
+          if (values.svetaine) return res.redirect(303, '/siusti/aciu'); // robotas užpildė paslėptą lauką
+          if (!submitLimit.ok(ip(req))) return fail('Per daug nuotraukų per trumpą laiką. Pabandykite po valandos.', 429);
+          if (cfg.turnstile && !(await verifyTurnstile(cfg.turnstile.secret, values['cf-turnstile-response'], ip(req)))) return fail('Nepavyko patvirtinti, kad esate žmogus. Pažymėkite patikrą ir siųskite dar kartą.');
+          const file = req.files?.[0];
+          if (!file) return fail('Pasirinkite nuotrauką.');
+          const theme = themeById(values.tema_id);
+          if (!theme) return fail('Pasirinkite temą.');
+          const author = clean(values.autorius, 60);
+          if (!author) return fail('Įrašykite vardą arba slapyvardį.');
+          if (values.sutikimas !== '1') return fail('Pažymėkite, kad nuotrauka jūsų ir leidžiate ją rodyti.');
+          submitLimit.hit(ip(req));
+          const p = await processPhoto(file.buffer);
+          const key = newKey();
+          writeFileSync(join(pendingDir, `${key}.webp`), p.full);
+          writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
+          db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
+            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, clean(values.aprasymas, 140), key, p.width, p.height, p.faces);
+          res.redirect(303, '/siusti/aciu');
+        } catch (e) {
+          if (e instanceof PhotoError) return fail(e.message);
+          next(e);
+        }
+      });
     });
-  });
+  }
 
   // ---------- Prisijungimas ----------
   const loginLimit = limiter(10, 15 * 60e3);
@@ -166,6 +169,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
   app.get('/valdymas/', (req, res) => {
     const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? ORDER BY n.sukurta DESC, n.id DESC`).all(status);
     html(res, v.photos({
+      publicForm: cfg.publicForm,
       user: req.user, pending: list('laukia'), shown: list('rodoma'), themes: themes(), ok: ok(req), error: ERR[req.query.klaida],
       pendingUrl: (k) => `/valdymas/laukia/${k}.webp`, shownUrl: (k) => storage.url(`nuotraukos/${k}.webp`),
     }));

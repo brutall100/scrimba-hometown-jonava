@@ -13,6 +13,10 @@ Data: 2026-12-11
 - Žmonių veidai suliejami automatiškai, be rankinės peržiūros. Originalas su veidais niekur nesaugomas.
 - Siuntėjas nurodo: nuotrauką, temą, vardą arba slapyvardį, nebūtiną trumpą aprašymą, sutikimą. El. pašto neprašoma.
 
+**Pakeitimas (2026-12-11):** vieša forma numatytai išjungta. Ją įjungia `PUBLIC_FORM=1` (panelėje ir svetainės
+kepykloje). Kai išjungta, `/siusti/` grąžina „Puslapis nerastas“, panelėje nerodoma skiltis „Laukia patvirtinimo“,
+o svetainėje nėra mygtuko „Atsiųskite savo nuotrauką“. Turnstile reikalingas tik su įjungta forma.
+
 ## Architektūra
 
 ```

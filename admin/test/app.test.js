@@ -12,7 +12,7 @@ let server, base, db, dataDir, turnstileAnswer = true;
 
 before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'panele-'));
-  const made = createApp({ dataDir, publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', turnstile: { siteKey: 'raktas', secret: 'paslaptis' } },
+  const made = createApp({ dataDir, publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', publicForm: true, turnstile: { siteKey: 'raktas', secret: 'paslaptis' } },
     { verifyTurnstile: async () => turnstileAnswer });
   db = made.db;
   const add = db.prepare('INSERT INTO vartotojai (prisijungimas, vardas, slaptazodis, role) VALUES (?, ?, ?, ?)');
@@ -214,4 +214,24 @@ test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));
   assert.equal(res.status, 429);
+});
+
+test('vieša forma numatytai išjungta: /siusti/ nerandama, panelėje nėra laukiančiųjų skilties', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'panele-'));
+  const made = createApp({ dataDir: dir, publicUrl: 'http://x', siteUrl: 'http://y', production: false });
+  made.db.prepare('INSERT INTO vartotojai (prisijungimas, vardas, slaptazodis, role) VALUES (?, ?, ?, ?)').run('a', 'A', hashPassword('slaptazodis-1'), 'savininkas');
+  const s = made.app.listen(0);
+  const b = `http://127.0.0.1:${s.address().port}`;
+  try {
+    assert.equal((await fetch(`${b}/siusti/`)).status, 404);
+    assert.equal((await fetch(`${b}/siusti/`, { method: 'POST', body: new FormData() })).status, 404);
+    assert.equal((await fetch(`${b}/`, { redirect: 'manual' })).headers.get('location'), '/valdymas/');
+    const login = await fetch(`${b}/valdymas/prisijungti`, { method: 'POST', body: new URLSearchParams({ prisijungimas: 'a', slaptazodis: 'slaptazodis-1' }), redirect: 'manual' });
+    const page = await (await fetch(`${b}/valdymas/`, { headers: { cookie: login.headers.get('set-cookie').split(';')[0] } })).text();
+    assert.doesNotMatch(page, /Laukia patvirtinimo/);
+    assert.match(page, /Rodomos svetainėje/);
+  } finally {
+    s.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
