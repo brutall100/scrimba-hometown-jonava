@@ -115,6 +115,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; margin-right: auto; color: var(--ink); text-decoration: none; }
 .brand__mark { width: 40px; height: 40px; flex: none; }
 .heart { display: inline-block; width: .62em; height: .62em; margin: 0 .02em; fill: #e39a2b; vertical-align: -.02em; }
+/* Didžiajame užraše širdelė plaka kartu su „miesto pulsu“ */
+.hero__title .heart { width: .64em; height: .64em; margin: 0 -.035em 0 .05em; filter: drop-shadow(0 2px 14px rgb(0 0 0 / .3)); transform-origin: 50% 60%; animation: heartbeat var(--beat, .8s) ease-out infinite; }
+@keyframes heartbeat { 0%, 45%, 100% { transform: scale(1); } 10% { transform: scale(1.12); } 25% { transform: scale(1); } 32% { transform: scale(1.07); } }
 .brand__word { font: 700 1.5rem/1 var(--display); letter-spacing: -.02em; font-variation-settings: 'opsz' 48; }
 .nav ul { display: flex; gap: .25rem; }
 .nav a { display: block; padding: .55rem .85rem; border-radius: 99px; color: var(--ink); font-weight: 600; font-size: .98rem; text-decoration: none; transition: background-color .2s; }

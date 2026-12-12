@@ -202,6 +202,14 @@ test('pradžia: gyva svetainė – „Jonava dabar“, bėganti juosta, pulsas, 
   assert.equal(typeof d.updated, 'string');
 });
 
+test('logotipo širdelė: viršuje, didžiajame užraše ir apačioje, o ekrano skaitytuvui – „Jonava“', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /<h1 class="hero__title"><span class="sr-only">Jonava<\/span><span aria-hidden="true">J<svg class="heart[^"]*"/);
+  assert.equal(home.match(/<svg class="heart/g).length, 3);
+});
+
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, localGallery: join(data, 'nera.json'), now: new Date('2026-12-11T08:00:00Z') });
