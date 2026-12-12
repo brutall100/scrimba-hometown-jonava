@@ -1,7 +1,7 @@
 import cfg from './site.config.js';
 import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
-import { effect } from './fetch/orai.js';
+import { effect, FROST } from './fetch/orai.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -317,7 +317,7 @@ export function home(ctx) {
   const [fx, power] = w ? effect(w.now.code) : ['', 1];
 
   const body = html`
-<section class="hero" data-fx="${fx}" data-fx-power="${power}">
+<section class="hero" data-fx="${fx}" data-fx-power="${power}" data-frost="${w && w.now.temp <= FROST ? 1 : 0}" data-wind="${w ? Math.round(w.now.wind) : 0}">
   <div class="hero__media">${h
     ? html`<img src="${safeUrl(h.src)}" alt="${h.caption || `Jonava, nuotraukos autorius ${h.author}`}" width="${h.w}" height="${h.h}" fetchpriority="high">`
     : html`<img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high">`}</div>
@@ -340,7 +340,7 @@ export function home(ctx) {
     </div>
     <ol class="wx__days">${w.days.slice(1, 5).map((d) => {
       const [dfx, dpower] = effect(d.code);
-      return html`<li><button type="button" class="wx__day" data-fx="${dfx}" data-fx-power="${dpower}" data-date="${capitalize(day.weekday(d.date))}, ${day.long(d.date)}" data-temp="${fmtTemp(d.max)}" data-text="${d.text}" data-sub="Naktį ${fmtTemp(d.min)}" aria-pressed="false"><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></button></li>`;
+      return html`<li><button type="button" class="wx__day" data-fx="${dfx}" data-fx-power="${dpower}" data-frost="${d.max <= FROST ? 1 : 0}" data-date="${capitalize(day.weekday(d.date))}, ${day.long(d.date)}" data-temp="${fmtTemp(d.max)}" data-text="${d.text}" data-sub="Naktį ${fmtTemp(d.min)}" aria-pressed="false"><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></button></li>`;
     })}</ol>
     ${fx ? raw('<button type="button" class="wx__toggle" hidden>Išjungti oro efektą</button>') : ''}
   </aside>` : ''}

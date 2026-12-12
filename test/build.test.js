@@ -155,13 +155,25 @@ test('pradžia: oro efektas fone ir spaudžiamos dienos orų kortelėje', async 
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
   const home = page(out, 'index.html');
-  assert.match(home, /<section class="hero" data-fx="cloud" data-fx-power="1">/);
+  assert.match(home, /<section class="hero" data-fx="partly" data-fx-power="1" data-frost="0" data-wind="2">/);
   assert.match(home, /<canvas class="hero__fx" aria-hidden="true"><\/canvas>/);
   const days = home.match(/<button type="button" class="wx__day"[^>]*>/g);
   assert.equal(days.length, 4);
   assert.match(days[1], /data-fx="snow" data-fx-power="1.6"/);
   assert.match(days[1], /aria-pressed="false"/);
   assert.match(home, /class="wx__toggle"/);
+});
+
+test('pradžia: šaltis (−5° ir šalčiau) ir vėjas perduodami fono efektui, šalta diena pažymima', async () => {
+  const { data, out } = setup();
+  const w = JSON.parse(readFileSync(join(data, 'orai.json'), 'utf8'));
+  w.now = { ...w.now, temp: -9.2, wind: 12 };
+  w.days[1] = { ...w.days[1], max: -6, min: -14 };
+  writeFileSync(join(data, 'orai.json'), JSON.stringify(w));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /data-frost="1" data-wind="12"/);
+  assert.match(home.match(/<button type="button" class="wx__day"[^>]*>/)[0], /data-frost="1"/);
 });
 
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {

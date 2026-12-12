@@ -7,6 +7,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 ## Kas yra svetainėje
 
 - **Pradžia:** dabartiniai orai ir prognozė, šios savaitės renginiai, lankytinos vietos, kavinės, naujienos, žemėlapis.
+- **Oras fone:** pradžios ekrane pagal LHMT orus krenta sniegas, lyja, dulksnoja, kruša, perkūnija, rūkas, šviečia saulė (naktį – žvaigždės); šaltyje (−5° ir žemiau) kampuose ledo raštai, stipriai pučiant – vėjas. Peržiūra bet kada: `/?oras=kruša`, `/?oras=sniegas+šaltis+vėjas` (žodžiai: sniegas, lietus, dulksna, šlapdriba, kruša, lijundra, perkūnija, rūkas, saulė, mažai-debesuota, debesys, naktis, pūga, šaltis, vėjas).
 - **Renginiai:** visi artimiausi Jonavos kultūros centro renginiai pagal dienas (su schema.org žymomis Google'ui).
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
 - **Kur pavalgyti:** kavinės ir restoranai su darbo laiku ir ženkliuku „Dabar atidaryta“.

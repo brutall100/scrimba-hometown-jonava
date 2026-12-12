@@ -197,6 +197,20 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero[data-fx-now="sun"] .hero__media img { filter: saturate(1.1) brightness(1.04); }
 .hero[data-fx-now="stars"] .hero__fx { background-color: rgb(6 16 34 / .38); }
 .hero[data-fx-now="stars"] .hero__media img { filter: saturate(.7) brightness(.75); }
+.hero[data-fx-now="drizzle"] .hero__fx { background-color: rgb(150 165 175 / .2); }
+.hero[data-fx-now="drizzle"] .hero__media img { filter: saturate(.7) brightness(.95) contrast(.92); }
+.hero:is([data-fx-now="sleet"], [data-fx-now="freezing"]) .hero__fx { background-color: rgb(40 60 75 / .24); }
+.hero:is([data-fx-now="sleet"], [data-fx-now="freezing"]) .hero__media img { filter: saturate(.6) brightness(.9); }
+.hero[data-fx-now="hail"] .hero__fx { background-color: rgb(30 45 55 / .26); }
+.hero[data-fx-now="hail"] .hero__media img { filter: saturate(.6) brightness(.88); }
+.hero[data-fx-now="storm"] .hero__fx { background-color: rgb(14 22 38 / .38); }
+.hero[data-fx-now="storm"] .hero__media img { filter: saturate(.55) brightness(.75) contrast(1.05); }
+.hero[data-fx-now="fog"] .hero__fx { background-color: rgb(215 222 226 / .1); }
+.hero[data-fx-now="fog"] .hero__media img { filter: saturate(.55) contrast(.85) blur(1px); }
+.hero[data-fx-now="partly"] .hero__media img { filter: saturate(1.05); }
+/* Šaltis: papildomai mėlynesnė, šaltesnė nuotrauka */
+.hero[data-fx-frost="1"] .hero__media img { filter: saturate(.6) brightness(1.02) hue-rotate(-8deg); }
+.wx__preview { justify-self: start; padding: .15rem .6rem; border-radius: 99px; background: var(--amber); color: var(--amber-ink); font-size: .78rem; font-weight: 700; }
 @media (min-width: 900px) {
   .hero__inner { padding-block: 8rem 5rem; }
   .wx { position: absolute; right: max(1.25rem, calc((100vw - var(--wrap)) / 2)); bottom: 5rem; width: 340px; margin: 0; }

@@ -25,13 +25,15 @@ export const CONDITIONS = {
 };
 const describe = (code) => CONDITIONS[code] ?? ['', 'cloud'];
 
-// Fono efektas pradžios ekrane: [rūšis, stiprumas]. Šlapdriba ir kruša rodomos kaip lietus.
+// Fono efektas pradžios ekrane: [rūšis, stiprumas]. Šaltis ir vėjas pridedami atskirai (pagal temperatūrą ir vėją).
 const EFFECTS = {
-  clear: 'sun', 'partly-cloudy': 'sun', 'cloudy-with-sunny-intervals': 'cloud', cloudy: 'cloud', fog: 'cloud',
-  'light-rain': 'rain .6', rain: 'rain', 'heavy-rain': 'rain 1.6', 'freezing-rain': 'rain', 'light-sleet': 'rain .6', sleet: 'rain', hail: 'rain',
-  thunder: 'rain', 'isolated-thunderstorms': 'rain', thunderstorms: 'rain 1.6', 'heavy-rain-with-thunderstorms': 'rain 1.6',
+  clear: 'sun', 'partly-cloudy': 'partly', 'cloudy-with-sunny-intervals': 'partly', cloudy: 'cloud', fog: 'fog',
+  'light-rain': 'drizzle', rain: 'rain', 'heavy-rain': 'rain 1.6', 'freezing-rain': 'freezing',
+  'light-sleet': 'sleet .6', sleet: 'sleet', hail: 'hail',
+  thunder: 'storm .6', 'isolated-thunderstorms': 'storm', thunderstorms: 'storm', 'heavy-rain-with-thunderstorms': 'storm 1.6',
   'light-snow': 'snow .6', snow: 'snow', 'heavy-snow': 'snow 1.6',
 };
+export const FROST = -5; // nuo kiek laipsnių rodomi ledo raštai
 export const effect = (code) => { const [kind = '', power = '1'] = (EFFECTS[code] ?? '').split(' '); return [kind, Number(power)]; };
 
 // LHMT laikas – UTC; dieną skaičiuojam pagal Lietuvos laiką
