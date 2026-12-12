@@ -132,7 +132,7 @@ R2_SECRET_ACCESS_KEY=įrašykite
 R2_BUCKET=jonava-nuotraukos
 R2_PUBLIC_URL=https://pub-abc123.r2.dev
 GALLERY_URL=https://pub-abc123.r2.dev/galerija.json
-REBUILD_CMD=npm run -s update
+REBUILD_CMD="npm run -s update"
 MALLOC_ARENA_MAX=2
 EOF
 chown root:jonava /etc/jonava-panele.env && chmod 640 /etc/jonava-panele.env

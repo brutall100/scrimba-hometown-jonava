@@ -26,8 +26,11 @@ export function rebuilder(cmd, cwd, wait = 20e3) {
   let timer;
   return () => {
     clearTimeout(timer);
-    timer = setTimeout(() => exec(cmd, { cwd, timeout: 5 * 60e3 }, (err) => {
+    // DATA_DIR – panelės aplankas. Svetainės atnaujinimas turi naudoti savo data/, todėl jį išmetam.
+    const { DATA_DIR, ...env } = process.env;
+    timer = setTimeout(() => exec(cmd, { cwd, env, timeout: 5 * 60e3 }, (err) => {
       if (err) console.warn(`Svetainės perkepti nepavyko: ${err.message}`);
+      else console.log('Svetainė perkepta.');
     }), wait);
     timer.unref?.();
   };
