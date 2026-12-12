@@ -10,4 +10,6 @@ export default {
   // Nuoroda „Atsiųskite savo nuotrauką“ – tik kai panelėje įjungta vieša forma (PUBLIC_FORM=1) ir žinomas panelės adresas.
   submitUrl: process.env.PUBLIC_FORM === '1' && process.env.PANEL_URL ? `${process.env.PANEL_URL.replace(/\/$/, '')}/siusti/` : '',
   center: [55.0737, 24.2757],
+  // Gyva viktorina, į kurią kviečiama po „Ar pažįsti Jonavą?“ (tuščia – mygtuko nėra)
+  quizLiveUrl: (process.env.QUIZ_LIVE_URL ?? 'https://viktorina.live').replace(/\/$/, ''),
 };

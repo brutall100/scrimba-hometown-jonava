@@ -406,3 +406,19 @@ test('maršrutai: sąrašas, kiekvieno puslapis su žemėlapiu, sustojimais ir G
   assert.match(page(out, 'lankytinos-vietos/index.html'), /href="\/marsrutai\/senoji-jonava\/"/);
   assert.match(page(out, 'sitemap.xml'), /\/marsrutai\/senoji-jonava\//);
 });
+
+test('viktorina: puslapis su duomenimis naršyklei, nuoroda į viktorina.live, kvietimas pradžioje ir apačioje', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const v = page(out, 'viktorina/index.html');
+  assert.match(v, /<h1 class="phead__title">Ar pažįsti Jonavą\?<\/h1>/);
+  assert.match(v, /<button[^>]*id="quiz-go"[^>]*>Pradėti</);
+  const json = JSON.parse(v.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/)[1]);
+  assert.ok(json.facts.length >= 10 && json.places.some((p) => p.img));
+  assert.ok(json.facts.every((f) => f.href.startsWith('/lankytinos-vietos/') && f.pn));
+  assert.match(v, /href="https:\/\/viktorina\.live"[^>]*target="_blank"/);
+  assert.ok(existsSync(join(out, 'js/viktorina.js')));
+  assert.match(page(out, 'index.html'), /href="\/viktorina\/"/);
+  assert.match(page(out, 'renginiai/index.html'), /href="\/viktorina\/"/); // poraštėje
+  assert.match(page(out, 'sitemap.xml'), /\/viktorina\//);
+});

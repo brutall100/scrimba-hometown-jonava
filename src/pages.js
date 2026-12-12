@@ -108,7 +108,9 @@ ${body}
     </div>
     <nav class="foot__col" aria-label="Puslapiai">
       <h2>Puslapiai</h2>
-      <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}">${label}</a></li>`)}</ul>
+      <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}">${label}</a></li>`)}
+        <li><a href="${u('/marsrutai/')}">Pasivaikščiojimo maršrutai</a></li>
+        <li><a href="${u('/viktorina/')}">Viktorina „Ar pažįsti Jonavą?“</a></li></ul>
     </nav>
     <div class="foot__col">
       <h2>Iš kur informacija</h2>
@@ -412,6 +414,17 @@ ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
 
 ${planSection(ctx)}
 
+<section class="section quizband" aria-labelledby="quiz-h">
+  <div class="wrap quizband__inner">
+    <div>
+      <h2 class="h2" id="quiz-h">Ar pažįsti Jonavą?</h2>
+      <p class="lead">10 klausimų apie miestą: atpažinkite vietas iš nuotraukų ir pasitikrinkite, ką žinote apie Jonavos istoriją.</p>
+    </div>
+    <p class="quizband__btns"><a class="btn btn--primary" href="${u('/viktorina/')}">Pradėti viktoriną ${icon('i-arrow')}</a>
+    ${cfg.quizLiveUrl ? html`<a class="btn btn--line" href="${cfg.quizLiveUrl}"${NEW_TAB}>Žaisti gyvai – ${cfg.quizLiveUrl.replace(/^https?:\/\//, '')} ${icon('i-ext')}</a>` : ''}</p>
+  </div>
+</section>
+
 ${ctx.stats ? statsBand(ctx.stats) : ''}
 
 <section class="section section--tint" aria-labelledby="vietos-h">
@@ -683,6 +696,29 @@ const routeCard = (r) => html`<a class="route" href="${routeHref(r)}">
     <span class="route__lead">${r.lead}</span>
   </span>
 </a>`;
+
+// ---------- Viktorina „Ar pažįsti Jonavą?“ ----------
+export function quizPage(ctx) {
+  const name = new Map(ctx.places.map((p) => [p.slug, p.name]));
+  const data = {
+    facts: ctx.facts.map((f) => ({ ...f, href: u(`/lankytinos-vietos/${f.place}/`), pn: name.get(f.place) ?? '' })),
+    places: ctx.places.map((p) => ({ n: p.name, img: p.image ? u(`/img/vietos/${p.image.file}`) : '', href: u(`/lankytinos-vietos/${p.slug}/`), lead: p.lead })),
+    people: ctx.stats?.gyventojaiMieste ? { year: ctx.stats.gyventojaiMieste.year, value: ctx.stats.gyventojaiMieste.value } : null,
+  };
+  const live = cfg.quizLiveUrl;
+  const body = html`
+${pageHead('Ar pažįsti Jonavą?', '10 klausimų apie miestą: atpažinkite vietas iš nuotraukų ir pasitikrinkite, ką žinote apie Jonavos istoriją. Klausimai kaskart kiti.')}
+<div class="wrap quiz" id="quiz" data-live="${live}">
+  <div class="quiz__start">
+    <button class="btn btn--primary" type="button" id="quiz-go">Pradėti</button>
+    ${live ? html`<a class="btn btn--line" href="${live}"${NEW_TAB}>Žaisti gyvai su draugais – ${live.replace(/^https?:\/\//, '')} ${icon('i-ext')}</a>` : ''}
+  </div>
+  <noscript><p class="note">Viktorinai reikia JavaScript.</p></noscript>
+  <div class="quiz__box" id="quiz-box" aria-live="polite"></div>
+  <script type="application/json" id="quiz-data">${raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>
+</div>`;
+  return layout({ path: '/viktorina/', title: 'Ar pažįsti Jonavą? Viktorina', description: 'Viktorina apie Jonavą: 10 klausimų su nuotraukomis apie miesto vietas ir istoriją.', body, ctx });
+}
 
 export function routesPage(ctx) {
   const body = html`

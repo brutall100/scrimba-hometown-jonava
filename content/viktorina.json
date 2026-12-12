@@ -1,0 +1,18 @@
+[
+  { "q": "Kokiais metais pastatyta Šv. apaštalo Jokūbo bažnyčia?", "a": "1791 m.", "wrong": ["1691 m.", "1891 m.", "1931 m."], "place": "sv-jokubo-baznycia" },
+  { "q": "Kas stovi Šviesos bokšto viršuje?", "a": "Jonas su skydu ir ietimi", "wrong": ["Angelas su trimitu", "Raitelis ant žirgo", "Gandras lizde"], "place": "sviesos-bokstas" },
+  { "q": "Kaip žmonės vadina Laukagalių piliakalnį?", "a": "Milžinų kalnu", "wrong": ["Raganų kalnu", "Saulės kalnu", "Karalienės kalnu"], "place": "laukagaliu-piliakalnis" },
+  { "q": "Kokiame pastate įsikūręs Jonavos krašto muziejus?", "a": "XIX a. arklių pašto stotyje", "wrong": ["Buvusiame dvaro rūmų pastate", "Senojoje mokykloje", "Buvusiame malūne"], "place": "krasto-muziejus" },
+  { "q": "Kaip tarpukariu dėl gausių prekybininkų buvo vadinama Jonava?", "a": "Lietuvos Jeruzale", "wrong": ["Lietuvos Venecija", "Mažąja Varšuva", "Neries Paryžiumi"], "place": "kauno-gatve" },
+  { "q": "Kodėl Baltoji sinagoga taip vadinama?", "a": "Dėl balto tinko", "wrong": ["Dėl baltų marmuro kolonų", "Ją pastatė baltų kilmės meistrai", "Dėl baltos stogo dangos"], "place": "baltoji-sinagoga" },
+  { "q": "Kas sovietmečiu buvo įrengta Baltosios sinagogos pastate?", "a": "Kepykla", "wrong": ["Kino teatras", "Sporto salė", "Biblioteka"], "place": "baltoji-sinagoga" },
+  { "q": "Kada atidarytas Jonavos baseinas?", "a": "2022 m. gruodį", "wrong": ["2012 m. rugsėjį", "2018 m. birželį", "2024 m. kovą"], "place": "jonavos-baseinas" },
+  { "q": "Kokio ilgio ilgiausia Joninių slėnio slidinėjimo trasa?", "a": "200 metrų", "wrong": ["50 metrų", "500 metrų", "1 kilometro"], "place": "joniniu-slenis" },
+  { "q": "Kokiais metais per Nerį Jonavoje pastatytas pirmasis tiltas – medinis geležinkelio?", "a": "1871 m.", "wrong": ["1771 m.", "1921 m.", "1957 m."], "place": "neries-pakrante" },
+  { "q": "Kas gruodį įsikuria Ramybės skvere?", "a": "Kalėdinių eglučių miestelis", "wrong": ["Ledo čiuožykla", "Sniego skulptūrų paroda", "Kalėdų senelio paštas"], "place": "ramybes-skveras" },
+  { "q": "Kokia atodanga susidarė prie Mažųjų Žinėnų piliakalnio, kur Neris plauna šlaitą?", "a": "Andruškonių atodanga", "wrong": ["Pūčkorių atodanga", "Žinėnų skardis", "Varnutės atodanga"], "place": "maziuju-zinenu-piliakalnis" },
+  { "q": "Kiek sėdimų vietų turi Joninių slėnio amfiteatras?", "a": "600–800", "wrong": ["100–200", "2000–3000", "Apie 5000"], "place": "joniniu-slenis" },
+  { "q": "Kokia šventė Jonavoje svarbiausia – ją švenčia jau daugiau nei 30 metų?", "a": "Joninės", "wrong": ["Užgavėnės", "Miesto gimtadienis rudenį", "Neries diena"], "place": "joniniu-slenis" },
+  { "q": "Iš ko pastatytas Šviesos bokštas?", "a": "Iš nerūdijančio plieno", "wrong": ["Iš raudonų plytų", "Iš medžio", "Iš stiklo"], "place": "sviesos-bokstas" },
+  { "q": "Kokiu stiliumi pastatyta Šv. apaštalo Jokūbo bažnyčia?", "a": "Ankstyvojo klasicizmo", "wrong": ["Gotikos", "Baroko", "Modernizmo"], "place": "sv-jokubo-baznycia" }
+]
