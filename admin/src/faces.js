@@ -94,25 +94,26 @@ export async function detectFaces(input) {
   }).filter((f) => f.w > 2 && f.h > 2);
 }
 
-// Sulieja veidus: sritis praplečiama (plaukai, ausys, smakras), sumažinama iki kelių taškų ir išliejama,
-// tada uždedama elipse. Detalių atkurti neįmanoma.
+// Sulieja veidus švelniai: liejamas tik veidas (šiek tiek praplėstas), plaukai ir galvos forma lieka.
+// Kraštai minkšti, todėl nesimato „kiaušinio“. Liejimo stiprumas pagal veido dydį – akių, nosies ir burnos neatskirsi.
 export async function blurFaces(input, faces) {
   if (!faces.length) return sharp(input).toBuffer();
   const meta = await sharp(input).metadata();
   const layers = [];
   for (const f of faces) {
-    const grow = 0.35;
+    const grow = 0.15;
     const left = Math.max(0, Math.floor(f.x - f.w * grow));
     const top = Math.max(0, Math.floor(f.y - f.h * grow * 1.2));
     const width = Math.min(meta.width - left, Math.ceil(f.w * (1 + 2 * grow)));
     const height = Math.min(meta.height - top, Math.ceil(f.h * (1 + 2.2 * grow)));
     if (width < 2 || height < 2) continue;
-    const tiny = await sharp(input).extract({ left, top, width, height }).resize(6, 6, { fit: 'fill' }).toBuffer();
-    const sigma = Math.max(2, Math.min(width, height) / 8);
-    const mask = Buffer.from(`<svg width="${width}" height="${height}"><ellipse cx="${width / 2}" cy="${height / 2}" rx="${width / 2}" ry="${height / 2}" fill="#fff"/></svg>`);
-    const patch = await sharp(tiny).resize(width, height, { fit: 'fill', kernel: 'cubic' }).blur(sigma).ensureAlpha()
+    const feather = Math.max(1, Math.round(width * 0.08));
+    const mask = await sharp(Buffer.from(`<svg width="${width}" height="${height}"><ellipse cx="${width / 2}" cy="${height / 2}" rx="${Math.max(1, width / 2 - feather)}" ry="${Math.max(1, height / 2 - feather)}" fill="#fff"/></svg>`))
+      .blur(Math.max(0.3, feather / 2)).png().toBuffer();
+    const patch = await sharp(input).extract({ left, top, width, height }).blur(Math.max(2, width / 9)).ensureAlpha()
       .composite([{ input: mask, blend: 'dest-in' }]).png().toBuffer();
     layers.push({ input: patch, left, top });
   }
-  return sharp(input).composite(layers).toBuffer();
+  const out = sharp(input).composite(layers);
+  return (meta.hasAlpha ? out : out.removeAlpha()).toBuffer();
 }

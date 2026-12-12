@@ -43,6 +43,15 @@ test('suliejus veido vietoje detalių beveik nelieka', async () => {
   assert.ok(after < before / 3, `prieš ${before.toFixed(1)}, po ${after.toFixed(1)}`);
 });
 
+test('švelnus liejimas: šalia veido (plaukai, ausys) vaizdas nepakinta', async () => {
+  const buf = await png(CREW);
+  const [f] = await detectFaces(buf);
+  const side = { x: f.x - f.w * 0.3, y: f.y + f.h * 0.3, w: f.w * 0.1, h: f.h * 0.4 }; // juostelė kairiau veido
+  const before = await sharp(buf).extract({ left: Math.round(side.x), top: Math.round(side.y), width: Math.round(side.w), height: Math.round(side.h) }).raw().toBuffer();
+  const after = await sharp(await blurFaces(buf, [f])).extract({ left: Math.round(side.x), top: Math.round(side.y), width: Math.round(side.w), height: Math.round(side.h) }).raw().toBuffer();
+  assert.ok(before.equals(after));
+});
+
 test('processPhoto: WebP, be EXIF, sumažinta, veidai suskaičiuoti', async () => {
   const withExif = await sharp(CREW).withExif({ IFD0: { Make: 'Telefonas', Model: 'Slaptas modelis' } }).jpeg().toBuffer();
   const p = await processPhoto(withExif);
