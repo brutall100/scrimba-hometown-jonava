@@ -116,9 +116,17 @@ if (maps.length) {
       if (p.food) link.rel = 'noopener';
       return L.marker([p.lat, p.lon], {
         title: p.n,
-        icon: L.divIcon({ className: '', html: `<div class="pin${p.food ? ' pin--food' : ''}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }),
+        icon: p.i
+          ? L.divIcon({ className: '', html: `<div class="pin pin--num">${p.i}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] })
+          : L.divIcon({ className: '', html: `<div class="pin${p.food ? ' pin--food' : ''}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }),
       }).bindPopup(link).addTo(map);
     });
+    // Maršrutas: punktyrinė linija per vietas iš eilės, matosi visas
+    if ('route' in el.dataset) {
+      L.polyline(points.map((p) => [p.lat, p.lon]), { color: '#e39a2b', weight: 4, opacity: 0.9, dashArray: '2 9', lineCap: 'round' }).addTo(map);
+      map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [40, 40], maxZoom: 16 });
+      return;
+    }
     // Apžvalgai rodom miestą: tolimos vietos (pvz. už 12 km) lieka žemėlapyje, bet nepriartina vaizdo
     const near = markers.filter((m) => map.distance(m.getLatLng(), CENTER) < 5000);
     if (points.length === 1) map.setView([points[0].lat, points[0].lon], 15);

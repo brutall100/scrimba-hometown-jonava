@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "senoji-jonava",
+    "name": "Senoji Jonava",
+    "lead": "Ratas po miesto centrą: nuo Sąjūdžio aikštės per muziejų ir senąją Kauno gatvę iki bažnyčios ir Neries kranto.",
+    "stops": ["sajudzio-aikste", "sviesos-bokstas", "krasto-muziejus", "kauno-gatve", "baltoji-sinagoga", "sv-jokubo-baznycia", "neries-pakrante"]
+  },
+  {
+    "slug": "joniniu-slenis",
+    "name": "Pro kultūros centrą į Joninių slėnį",
+    "lead": "Trumpas pasivaikščiojimas iš centro pro Ramybės skverą ir kultūros centrą iki Joninių slėnio, kur vyksta didžiausios miesto šventės.",
+    "stops": ["sviesos-bokstas", "ramybes-skveras", "kulturos-centras", "joniniu-slenis"]
+  },
+  {
+    "slug": "rytu-jonava",
+    "name": "Rytų Jonava: parkas, piliakalnis ir Skaruliai",
+    "lead": "Ilgesnis maršrutas pėsčiomis ar dviračiu: nuo Neries kranto per Taurostos parką iki Laukagalių piliakalnio ir Skarulių bažnyčios.",
+    "stops": ["neries-pakrante", "taurostos-parkas", "laukagaliu-piliakalnis", "skaruliu-baznycia"]
+  }
+]

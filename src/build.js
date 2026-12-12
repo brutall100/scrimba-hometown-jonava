@@ -4,6 +4,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import cfg from './site.config.js';
 import { ltDate, ltTime } from './html.js';
 import * as pages from './pages.js';
+import { routes } from './marsrutai.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file, fallback) => {
@@ -52,6 +53,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     used.add(slug);
     return { ...e, slug };
   });
+  ctx.routes = routes(readJson(join(ROOT, 'content/marsrutai.json'), []), ctx.places);
   // Orų prognozė be praėjusių dienų
   if (ctx.weather) ctx.weather = { ...ctx.weather, days: ctx.weather.days.filter((x) => x.date >= today) };
 
@@ -77,6 +79,8 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     write(`renginiai/${e.slug}/renginys.ics`, pages.eventIcs(e, ctx));
   }
   write('lankytinos-vietos/index.html', pages.placesPage(ctx));
+  if (ctx.routes.length) write('marsrutai/index.html', pages.routesPage(ctx));
+  for (const r of ctx.routes) write(`marsrutai/${r.slug}/index.html`, pages.routePage(r, ctx));
   for (const p of ctx.places) write(`lankytinos-vietos/${p.slug}/index.html`, pages.placePage(p, ctx));
   write('kur-pavalgyti/index.html', pages.foodPage(ctx));
   write('naujienos/index.html', pages.newsPage(ctx));
@@ -84,7 +88,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   if (hasGallery) write('galerija/index.html', pages.galleryPage(ctx));
   write('404.html', pages.notFound(ctx));
 
-  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`), ...ctx.events.map((e) => `/renginiai/${e.slug}/`)];
+  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`), ...ctx.events.map((e) => `/renginiai/${e.slug}/`), ...(ctx.routes.length ? ['/marsrutai/', ...ctx.routes.map((r) => `/marsrutai/${r.slug}/`)] : [])];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${cfg.siteUrl}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`);
   return { pages: urls.length };

@@ -422,6 +422,7 @@ ${ctx.stats ? statsBand(ctx.stats) : ''}
     </div>
     <div class="mosaic">${featured.map((p, i) => tile(p, { feature: i === 0 }))}</div>
     <a class="more" href="${u('/lankytinos-vietos/')}">Visos lankytinos vietos ${icon('i-arrow')}</a>
+    ${ctx.routes?.length ? html`<a class="more" href="${u('/marsrutai/')}">Pasivaikščiojimo maršrutai <span class="count">${ctx.routes.length}</span> ${icon('i-arrow')}</a>` : ''}
   </div>
 </section>
 
@@ -664,6 +665,59 @@ export const eventsIcs = (ctx) => calendar([
   'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H',
 ], ctx.events.map((e) => vevent(e, ctx, { alarm: false })));
 
+// ---------- Pasivaikščiojimo maršrutai ----------
+const fmtMin = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} val.${m % 60 ? ` ${m % 60} min` : ''}`);
+const routeFacts = (r) => `${fmtKm(r.km)} · ${fmtMin(r.minutes)} · ${r.stops.length} vietos`;
+const routeHref = (r) => u(`/marsrutai/${r.slug}/`);
+// Google Maps pėsčiųjų kelias per visas vietas iš eilės
+const walkLink = (r) => {
+  const ll = (p) => `${p.lat},${p.lon}`;
+  const [first, ...rest] = r.stops, last = rest.pop();
+  return `https://www.google.com/maps/dir/?api=1&origin=${ll(first)}&destination=${ll(last)}&waypoints=${rest.map(ll).join('%7C')}&travelmode=walking`;
+};
+const routeCard = (r) => html`<a class="route" href="${routeHref(r)}">
+  <span class="route__imgs" aria-hidden="true">${r.stops.filter((p) => p.image).slice(0, 3).map((p) => html`<img src="${u(`/img/vietos/${p.image.file}`)}" alt="" width="960" height="720" loading="lazy" decoding="async">`)}</span>
+  <span class="route__text">
+    <span class="route__facts">${icon('i-route')}${routeFacts(r)}</span>
+    <span class="route__name">${r.name}</span>
+    <span class="route__lead">${r.lead}</span>
+  </span>
+</a>`;
+
+export function routesPage(ctx) {
+  const body = html`
+${pageHead('Pasivaikščiojimo maršrutai', 'Pasirinkite maršrutą ir eikite: vietos sudėliotos iš eilės, su atstumais ir laiku. Kelią pėsčiomis parodys Google Maps.')}
+<div class="wrap"><div class="routes">${ctx.routes.map(routeCard)}</div></div>`;
+  return layout({ path: '/marsrutai/', title: 'Pasivaikščiojimo maršrutai Jonavoje', description: 'Pasivaikščiojimo maršrutai po Jonavą: senamiestis, Joninių slėnis, Laukagalių piliakalnis. Su žemėlapiu, atstumais ir laiku.', body, ctx });
+}
+
+export function routePage(r, ctx) {
+  const points = r.stops.map((p, i) => ({ ...placePoint(p), i: i + 1 }));
+  const others = ctx.routes.filter((x) => x.slug !== r.slug);
+  const body = html`
+<nav class="crumbs wrap" aria-label="Kelias"><a href="${u('/lankytinos-vietos/')}">Ką pamatyti</a> / <a href="${u('/marsrutai/')}">Maršrutai</a></nav>
+${pageHead(r.name, r.lead, html`<p class="rfacts">${icon('i-route')}${routeFacts(r)}</p>
+  <p class="rbtns"><a class="btn btn--primary" href="${walkLink(r)}"${NEW_TAB}>Eiti su Google Maps ${icon('i-ext')}</a></p>`)}
+<div class="wrap rpage">
+  <div class="map map--route" data-route data-points="${JSON.stringify(points)}" role="region" aria-label="Maršruto žemėlapis: ${r.name}">
+    <noscript><p class="map__fallback">Žemėlapiui reikia JavaScript.</p></noscript>
+  </div>
+  <ol class="stops">${r.stops.map((p, i) => html`<li class="stop">
+    <span class="stop__num" aria-hidden="true">${i + 1}</span>
+    <a class="stop__img" href="${u(`/lankytinos-vietos/${p.slug}/`)}" tabindex="-1" aria-hidden="true">${placeVisual(p, '160px')}</a>
+    <div class="stop__text">
+      <h2 class="stop__name"><a href="${u(`/lankytinos-vietos/${p.slug}/`)}">${p.name}</a></h2>
+      <p class="stop__cat">${p.category}</p>
+      <p class="stop__lead">${p.lead}</p>
+    </div>
+    ${r.legs[i] ? html`<p class="stop__leg">${icon('i-arrow')}Iki kitos vietos ${fmtKm(r.legs[i])}, ~${Math.max(1, Math.round(r.legs[i] / 4.5 * 60))} min</p>` : ''}
+  </li>`)}</ol>
+  <p class="note">Atstumai apytiksliai (pagal tiesią liniją ir gatvių vingius). Tikslų kelią pėsčiomis rodo „Eiti su Google Maps“.</p>
+  ${others.length ? html`<section class="section" aria-labelledby="more-h"><h2 class="h2" id="more-h">Kiti maršrutai</h2><div class="routes">${others.map(routeCard)}</div></section>` : ''}
+</div>`;
+  return layout({ path: `/marsrutai/${r.slug}/`, title: r.name, description: `${r.lead} ${routeFacts(r)}.`, body, ctx });
+}
+
 export function placesPage(ctx) {
   const cats = [...new Set(ctx.places.map((p) => p.category))];
   const body = html`
@@ -674,6 +728,10 @@ ${pageHead('Ką pamatyti Jonavoje', `${ctx.places.length} lankytinos vietos mies
     ${cats.map((c) => html`<button type="button" class="chip" aria-pressed="false" data-value="${c}">${c}</button>`)}
   </div>
   <div class="mosaic mosaic--all" id="vietos" data-attr="cat">${ctx.places.map((p, i) => tile(p, { feature: i === 0 }))}</div>
+  ${ctx.routes?.length ? html`<section class="section" aria-labelledby="routes-h">
+    <h2 class="h2" id="routes-h">Pasivaikščiojimo maršrutai</h2>
+    <div class="routes">${ctx.routes.map(routeCard)}</div>
+  </section>` : ''}
   <section class="section" aria-labelledby="map-h">
     <h2 class="h2" id="map-h">Visos vietos žemėlapyje</h2>
     ${mapBlock(ctx.places.map(placePoint), 'Lankytinų vietų žemėlapis')}

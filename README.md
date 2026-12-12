@@ -16,6 +16,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Kur pavalgyti:** kortelės su tipo spalva ir piešinuku, ženkliukas „Atidaryta / Uždaryta“, kiek vietų dabar atidaryta. Kortelės viršuje – vietos nuotrauka iš valdymo panelės, o kol jos nėra – žemėlapio gabalėlis (OpenStreetMap) su tašku.
 - **Priartinimas:** vietos nuotrauka, renginio plakatas ir kavinės nuotrauka paspaudus atsidaro per visą ekraną (telefone galima didinti pirštais), pradžios nuotrauka slenkant žemyn lėtai artėja.
 - **Perėjimai:** tarp puslapių – naršyklės View Transitions (renginio plakatas „išskrenda“ į renginio puslapį), slenkant kortelės švelniai išnyra. Su „mažiau judesio“ nustatymu abu išjungti.
+- **Pasivaikščiojimo maršrutai:** `/marsrutai/` – 3 maršrutai (`content/marsrutai.json`, sustojimai – vietų `slug`): žemėlapis su sunumeruotomis vietomis ir linija, ilgis, laikas, atstumai tarp vietų, „Eiti su Google Maps“ (pėsčiųjų kelias per visas vietas). Ilgis = tiesi linija × 1,3, laikas = 4,5 km/h + 10 min prie vietos.
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
 - **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
 - **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…). Nuotraukos ateina iš valdymo panelės. Galima įdėti ir pačioje svetainėje (`content/galerija.json`, failai `public/img/galerija/`) – jos rodomos po panelės nuotraukų. Kol nuotraukų nėra, galerija ir jos meniu punktas nerodomi. Žmonių veidai sulieti automatiškai.

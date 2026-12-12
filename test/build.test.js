@@ -390,3 +390,19 @@ test('savaitgalio planas: skiltis pradžioje su duomenimis naršyklei, be JavaSc
   assert.doesNotMatch(home.match(/id="plan-data">[\s\S]*?<\/script>/)[0].slice(15, -9), /</); // „<“ užkoduotas
   assert.ok(existsSync(join(out, 'js/planas.js')));
 });
+
+test('maršrutai: sąrašas, kiekvieno puslapis su žemėlapiu, sustojimais ir Google Maps pėsčiųjų nuoroda', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const list = page(out, 'marsrutai/index.html');
+  assert.match(list, /href="\/marsrutai\/senoji-jonava\/"/);
+  assert.equal(list.match(/class="route"/g).length, 3);
+  const r = page(out, 'marsrutai/senoji-jonava/index.html');
+  assert.match(r, /<ol class="stops"/);
+  assert.equal(r.match(/<li class="stop"/g).length, 7);
+  assert.match(r, /class="map map--route" data-route data-points="/);
+  assert.match(r, /\d+,\d km/);
+  assert.match(r, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;origin=[\d.]+,[\d.]+&amp;destination=[\d.]+,[\d.]+&amp;waypoints=[^"]+&amp;travelmode=walking"/);
+  assert.match(page(out, 'lankytinos-vietos/index.html'), /href="\/marsrutai\/senoji-jonava\/"/);
+  assert.match(page(out, 'sitemap.xml'), /\/marsrutai\/senoji-jonava\//);
+});
