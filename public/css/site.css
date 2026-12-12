@@ -185,6 +185,65 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .wx__toggle:hover { color: #fff; }
 @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
 
+/* ---------- Gyva pradžia ---------- */
+/* „Gyvai“ eilutė ir mirksintis taškas */
+.hero__live { font-size: .85rem; font-weight: 600; color: rgb(255 255 255 / .85); text-shadow: 0 1px 8px rgb(0 0 0 / .35); }
+.live-dot { position: relative; display: inline-block; width: .55rem; height: .55rem; margin-right: .5rem; border-radius: 50%; background: #ff5a4e; flex: none; vertical-align: .05em; }
+.live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 2s ease-out infinite; }
+@keyframes ping { from { transform: scale(1); opacity: .7; } to { transform: scale(3); opacity: 0; } }
+
+/* Miesto pulsas: Neries linija plaka (du dūžiai per ciklą), o ja bėga šviesos kibirkštis */
+.hero__river { animation: thump var(--beat, .8s) ease-out infinite; }
+@keyframes thump {
+  0%, 45%, 100% { filter: drop-shadow(0 0 0 rgb(227 154 43 / 0)); }
+  10% { filter: drop-shadow(0 0 7px rgb(255 190 90 / .9)); }
+  25% { filter: drop-shadow(0 0 2px rgb(255 190 90 / .3)); }
+  32% { filter: drop-shadow(0 0 5px rgb(255 190 90 / .7)); }
+}
+.hero__river .hero__spark { stroke: #fff3d1; stroke-width: 5; stroke-dasharray: .05 1.2; stroke-dashoffset: .05; animation: spark calc(var(--beat, .8s) * 4) 2.4s linear infinite; opacity: .9; }
+@keyframes spark { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
+
+/* Paros kvėpavimas: atspalvis pagal paros laiką ir lėtas „įkvėpimas“ */
+.hero__media::before { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background-color 3s; animation: breathe 8s ease-in-out infinite alternate; }
+.hero[data-phase="rytas"] .hero__media::before { background-color: rgb(170 210 255 / .14); }
+.hero[data-phase="diena"] .hero__media::before { background-color: rgb(255 246 225 / .06); }
+.hero[data-phase="vakaras"] .hero__media::before { background-color: rgb(255 140 50 / .26); }
+.hero[data-phase="naktis"] .hero__media::before { background-color: rgb(8 18 52 / .48); }
+@keyframes breathe { from { opacity: .65; } to { opacity: 1; } }
+
+/* Bėganti juosta */
+.ticker { position: relative; overflow: hidden; background: var(--band); color: var(--band-ink); border-block: 1px solid rgb(255 255 255 / .08); }
+.ticker::before, .ticker::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3rem; z-index: 1; pointer-events: none; }
+.ticker::before { left: 0; background: linear-gradient(90deg, var(--band), transparent); }
+.ticker::after { right: 0; background: linear-gradient(-90deg, var(--band), transparent); }
+.ticker__track { display: flex; width: max-content; animation: crawl calc(var(--items) * 6s) linear infinite; }
+.ticker:hover .ticker__track, .ticker:focus-within .ticker__track { animation-play-state: paused; }
+.ticker__list { display: flex; flex: none; }
+.ticker__list li { flex: none; }
+.ticker__list a { display: block; padding: .7rem 1.6rem; color: inherit; text-decoration: none; font-size: .92rem; white-space: nowrap; }
+.ticker__list a:hover, .ticker__list a:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: .2em; }
+.ticker__list a:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
+.ticker__list b { color: var(--amber); font-weight: 700; margin-right: .25rem; }
+.ticker__list li + li a::before, .ticker__list + .ticker__list li:first-child a::before { content: '•'; margin-right: 1.6rem; margin-left: -1.6rem; color: rgb(255 255 255 / .3); }
+@keyframes crawl { to { transform: translateX(-50%); } }
+
+/* Juosta „Jonava dabar“ */
+.live { border-bottom: 1px solid var(--line); background: var(--card); }
+.live__row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.1rem 1.25rem; padding-block: 1.4rem; align-items: start; }
+.live__title { grid-column: 1 / -1; display: flex; align-items: center; gap: .1rem; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.live__item { display: grid; gap: .15rem; color: var(--ink); text-decoration: none; }
+a.live__item:hover .live__label { text-decoration: underline; text-underline-offset: .2em; }
+.live__num { font: 650 clamp(2rem, 4vw, 2.6rem)/1 var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums lining-nums; color: var(--river); }
+.live__num--text { font-size: clamp(1.5rem, 3vw, 2rem); }
+.live__num.is-bump { animation: bump .8s var(--ease); }
+@keyframes bump { 30% { color: var(--amber); transform: scale(1.08); } }
+.live__label { font-size: .9rem; font-weight: 600; line-height: 1.35; color: var(--ink-2); }
+.live__label small { display: block; font-weight: 500; font-size: .82rem; }
+@media (min-width: 900px) {
+  .live__row { grid-template-columns: auto repeat(4, 1fr); align-items: center; gap: 2rem; }
+  .live__title { grid-column: auto; flex-direction: column; align-items: flex-start; gap: .4rem; }
+}
+
 /* Oras fone: efektas drobėje virš nuotraukos ir lengvas nuotraukos atspalvis */
 .hero__fx { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; transition: background-color 1s; }
 .hero__media img { transition: filter 1.2s; }
@@ -400,6 +459,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .hero__media img { animation: none !important; }
+  .ticker__track { width: auto; overflow-x: auto; }
+  .ticker__list[aria-hidden] { display: none; }
+  .hero__spark { display: none; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

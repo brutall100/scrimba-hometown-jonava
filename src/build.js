@@ -28,6 +28,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   const lastOk = Object.values(status).map((s) => s.lastSuccess).filter(Boolean).sort().at(-1);
   const ctx = {
     now,
+    now,
     today,
     tomorrow: ltDate(new Date(+now + 864e5)),
     weekEnd: ltDate(new Date(+now + 6 * 864e5)),
@@ -52,6 +53,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   cpSync(join(ROOT, 'public'), outDir, { recursive: true });
   mkdirSync(join(outDir, 'js'), { recursive: true });
   cpSync(join(ROOT, 'src/hours.js'), join(outDir, 'js/hours.js'));
+  cpSync(join(ROOT, 'src/gyvai.js'), join(outDir, 'js/gyvai.js'));
 
   const write = (path, content) => {
     const file = join(outDir, path);

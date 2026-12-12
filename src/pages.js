@@ -2,6 +2,7 @@ import cfg from './site.config.js';
 import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
 import { effect, FROST } from './fetch/orai.js';
+import { vilnius, plural, openCount, todayCount, nextEvent, untilText, beat, phase, agoText, newsToday } from './gyvai.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -216,6 +217,44 @@ const placePoint = (p) => ({ n: p.name, lat: p.lat, lon: p.lon, url: u(`/lankyti
 const empty = (text) => html`<p class="empty">${text}</p>`;
 
 
+// ---------- Gyva svetainė: bėganti juosta ir „Jonava dabar“ ----------
+function ticker(ctx) {
+  const news = ctx.news.slice(0, 6).map((n) => ({ when: 'Naujiena', title: n.title, url: n.url }));
+  const events = ctx.events.slice(0, 6).map((e) => ({ when: `${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`, title: e.title, url: e.url }));
+  const items = news.flatMap((n, i) => [n, events[i]]).concat(events.slice(news.length)).filter(Boolean);
+  if (!items.length) return '';
+  const list = (hidden) => html`<ul class="ticker__list"${hidden ? raw(' aria-hidden="true"') : ''}>${items.map((x) => html`<li><a href="${safeUrl(x.url)}" rel="noopener"${hidden ? raw(' tabindex="-1"') : ''}><b>${x.when} ·</b> ${x.title}</a></li>`)}</ul>`;
+  return html`<div class="ticker" role="region" aria-label="Naujausios žinios ir renginiai" style="--items: ${items.length}">
+  <div class="ticker__track">${list(false)}${list(true)}</div>
+</div>`;
+}
+
+function liveBand(ctx, weekCount) {
+  const hours = ctx.food.map((f) => f.hours).filter((x) => parseHours(x));
+  const open = openCount(hours, ctx.now);
+  const today = todayCount(ctx.events, ctx.now);
+  const next = nextEvent(ctx.events, ctx.now);
+  const news = newsToday(ctx.news.map((n) => n.date), ctx.now);
+  const data = {
+    hours,
+    events: ctx.events.slice(0, 80).map((e) => ({ date: e.date, time: e.time ?? '', title: e.title, url: safeUrl(e.url) })),
+    news: ctx.news.map((n) => n.date),
+    updated: ctx.updated ? ctx.updated.toISOString() : '',
+    week: weekCount,
+  };
+  return html`<section class="live" aria-label="Jonava dabar">
+  <div class="wrap live__row">
+    <p class="live__title"><span class="live-dot" aria-hidden="true"></span>Jonava dabar</p>
+    <p class="live__item" data-live="open"><span class="live__num">${open.open}</span><span class="live__label">dirba dabar <small>iš ${open.total} kavinių ir barų</small></span></p>
+    <p class="live__item" data-live="today"><span class="live__num">${today}</span><span class="live__label">${plural(today, ['renginys', 'renginiai', 'renginių'])} šiandien</span></p>
+    ${next ? html`<a class="live__item" data-live="next" href="${safeUrl(next.event.url)}" rel="noopener"><span class="live__num live__num--text">${untilText(next.ms)}</span><span class="live__label">iki „${next.event.title}“</span></a>`
+      : html`<p class="live__item" data-live="next"><span class="live__num live__num--text">–</span><span class="live__label">artimiausių renginių nėra</span></p>`}
+    <p class="live__item" data-live="news"><span class="live__num">${news}</span><span class="live__label">${plural(news, ['naujiena', 'naujienos', 'naujienų'])} šiandien</span></p>
+  </div>
+  ${raw(`<script type="application/json" id="gyvai-duomenys">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`)}
+</section>`;
+}
+
 // ---------- Jonava skaičiais ----------
 const num = (n) => Math.abs(n).toLocaleString('lt-LT').replace(/\s/g, '\u00a0');
 const signed = (n) => (n > 0 ? `+${num(n)}` : n < 0 ? `−${num(n)}` : '0');
@@ -315,16 +354,18 @@ export function home(ctx) {
   const foodPick = [...food].sort((a, b) => Boolean(b.hours) - Boolean(a.hours)).slice(0, 6);
   const h = ctx.hero;
   const [fx, power] = w ? effect(w.now.code) : ['', 1];
+  const bpm = beat(week.length);
 
   const body = html`
-<section class="hero" data-fx="${fx}" data-fx-power="${power}" data-frost="${w && w.now.temp <= FROST ? 1 : 0}" data-wind="${w ? Math.round(w.now.wind) : 0}">
+<section class="hero" data-fx="${fx}" data-fx-power="${power}" data-frost="${w && w.now.temp <= FROST ? 1 : 0}" data-wind="${w ? Math.round(w.now.wind) : 0}" data-phase="${phase(vilnius(ctx.now).hour)}" style="--beat: ${(60 / bpm).toFixed(2)}s">
   <div class="hero__media">${h
     ? html`<img src="${safeUrl(h.src)}" alt="${h.caption || `Jonava, nuotraukos autorius ${h.author}`}" width="${h.w}" height="${h.h}" fetchpriority="high">`
     : html`<img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high">`}</div>
   ${w ? raw('<canvas class="hero__fx" aria-hidden="true"></canvas>') : ''}
   <div class="hero__inner wrap">
+    <p class="hero__live"><span class="live-dot" aria-hidden="true"></span>Gyvai${ctx.updated ? html` · atnaujinta <time datetime="${ctx.updated.toISOString()}" data-ago>${agoText(ctx.now - ctx.updated)}</time>` : ''} · miesto pulsas ${bpm}</p>
     <h1 class="hero__title">Jonava</h1>
-    ${river('hero__river')}
+    <svg class="hero__river" viewBox="0 0 1240 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${RIVER}"/><path class="hero__spark" pathLength="1" d="${RIVER}"/></svg>
     <p class="hero__lead">Miestas prie Neries. Ką pamatyti, kas vyksta ir kur pavalgyti – vienoje vietoje, kasdien atnaujinama.</p>
     <div class="hero__actions">
       <a class="btn btn--primary" href="#savaite">Kas vyksta šią savaitę ${icon('i-arrow')}</a>
@@ -346,6 +387,8 @@ export function home(ctx) {
   </aside>` : ''}
   <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg" rel="noopener">Aidas U.</a>, CC BY 3.0`}</p>
 </section>
+${ticker(ctx)}
+${liveBand(ctx, week.length)}
 
 <section class="section wrap split" id="savaite" aria-labelledby="savaite-h">
   <div class="split__side">

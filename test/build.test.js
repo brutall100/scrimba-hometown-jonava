@@ -155,7 +155,7 @@ test('pradžia: oro efektas fone ir spaudžiamos dienos orų kortelėje', async 
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
   const home = page(out, 'index.html');
-  assert.match(home, /<section class="hero" data-fx="partly" data-fx-power="1" data-frost="0" data-wind="2">/);
+  assert.match(home, /<section class="hero" data-fx="partly" data-fx-power="1" data-frost="0" data-wind="2"/);
   assert.match(home, /<canvas class="hero__fx" aria-hidden="true"><\/canvas>/);
   const days = home.match(/<button type="button" class="wx__day"[^>]*>/g);
   assert.equal(days.length, 4);
@@ -174,6 +174,32 @@ test('pradžia: šaltis (−5° ir šalčiau) ir vėjas perduodami fono efektui,
   const home = page(out, 'index.html');
   assert.match(home, /data-frost="1" data-wind="12"/);
   assert.match(home.match(/<button type="button" class="wx__day"[^>]*>/)[0], /data-frost="1"/);
+});
+
+test('pradžia: gyva svetainė – „Jonava dabar“, bėganti juosta, pulsas, paros laikas ir duomenys naršyklei', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') }); // 21:30 Vilniuje
+  const home = page(out, 'index.html');
+  // Pradžios ekranas: paros laikas, pulso ritmas, „gyvai“ eilutė
+  const hero = home.match(/<section class="hero"[^>]*>/)[0];
+  assert.match(hero, /data-phase="naktis"/);
+  assert.match(hero, /style="--beat: [\d.]+s"/);
+  assert.match(home, /class="hero__live"[\s\S]*?Gyvai[\s\S]*?miesto pulsas \d+/);
+  // Juosta „Jonava dabar“: keturi skaičiai
+  const live = home.match(/<section class="live"[\s\S]*?<\/section>/)[0];
+  for (const k of ['open', 'today', 'next', 'news']) assert.match(live, new RegExp(`data-live="${k}"`));
+  // Bėganti juosta: naujienos ir renginiai, antra kopija paslėpta nuo ekrano skaitytuvų
+  const ticker = home.match(/<div class="ticker"[\s\S]*?<\/div>\s*<\/div>/)[0];
+  assert.match(ticker, /Naujiena ·/);
+  assert.match(ticker, /<ul class="ticker__list" aria-hidden="true">/);
+  // Duomenys naršyklei: JSON, kuriame „<“ užkoduotas
+  const json = home.match(/<script type="application\/json" id="gyvai-duomenys">([\s\S]*?)<\/script>/)[1];
+  assert.doesNotMatch(json, /</);
+  const d = JSON.parse(json);
+  assert.ok(Array.isArray(d.hours) && d.hours.every((h) => typeof h === 'string' && h));
+  assert.ok(d.events.length > 0 && d.events.every((e) => e.date && 'time' in e && e.title));
+  assert.ok(Array.isArray(d.news));
+  assert.equal(typeof d.updated, 'string');
 });
 
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
