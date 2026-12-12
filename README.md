@@ -75,7 +75,7 @@ Kaip įjungti serveryje su Cloudflare R2: [docs/diegimas.md](docs/diegimas.md), 
 
 ## Diegimas
 
-- Tikra svetainė: Hostinger VPS su Caddy. Žingsniai aprašyti [docs/diegimas.md](docs/diegimas.md).
+- Tikra svetainė: https://jonava.eu, Hostinger VPS su Caddy. Žingsniai aprašyti [docs/diegimas.md](docs/diegimas.md), užduotis serverio DI – [docs/DI-S.md](docs/DI-S.md).
 - Nemokama peržiūra: GitHub Actions kas 6 valandas sugeneruoja svetainę į GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Šaltiniai ir licencijos

@@ -76,18 +76,26 @@ Failo apačioje įrašykite eilutę (pakeiskite IP) ir išsaugokite:
 Ką ji daro: kiekvienos valandos 7-ą minutę parsineša naujausią kodą iš GitHub, atnaujina duomenis ir sugeneruoja svetainę iš naujo.
 Ar viskas veikia, matysite faile `/home/jonava/atnaujinimas.log`: ✓ reiškia gerai, ✗ – šaltinis neatsakė (tada rodomi seni duomenys).
 
-## 6. Kai nupirksite domeną
+## 6. Domenas jonava.eu
 
-1. Domeno DNS nustatymuose sukurkite `A` įrašą, kuris rodo į serverio IP.
-2. Faile `/etc/caddy/Caddyfile` pakeiskite `:80` į savo domeną, pvz. `jusu-domenas.lt`.
-3. `systemctl reload caddy`. Caddy pats gaus HTTPS sertifikatą.
-4. Cron eilutėje pakeiskite `SITE_URL=http://JŪSŲ_IP` į `SITE_URL=https://jusu-domenas.lt`.
-5. Užregistruokite svetainę [Google Search Console](https://search.google.com/search-console) ir pateikite `https://jusu-domenas.lt/sitemap.xml`.
+1. Domeno registratoriaus DNS nustatymuose:
+   - `A` įrašas, vardas `@` (arba tuščias) → serverio IP;
+   - `A` įrašas, vardas `www` → serverio IP;
+   - jei ten jau yra registratoriaus „parkavimo“ `A`, `AAAA` ar `CNAME` įrašų `@` ir `www` vardams – ištrinkite juos.
+2. Palaukite, kol domenas ims rodyti į serverį (dažniausiai 5–60 min.). Patikrinti: `getent hosts jonava.eu` turi parodyti serverio IP.
+3. Faile `/etc/caddy/Caddyfile` pakeiskite `:80` į `jonava.eu`, o failo gale pridėkite:
+   ```
+   www.jonava.eu {
+   	redir https://jonava.eu{uri} permanent
+   }
+   ```
+4. `systemctl reload caddy`. Caddy pats gaus HTTPS sertifikatą.
+5. Cron eilutėje pakeiskite `SITE_URL=http://JŪSŲ_IP` į `SITE_URL=https://jonava.eu`.
+6. Užregistruokite svetainę [Google Search Console](https://search.google.com/search-console) ir pateikite `https://jonava.eu/sitemap.xml`.
 
 ## 7. Nuotraukų panelė ir Cloudflare R2
 
 Panelei reikia domeno (žr. 6 skyrių). Be jo nebus saugaus ryšio (HTTPS), o be HTTPS panelė prisijungti neleis.
-Toliau instrukcijoje rašome `jusu-domenas.lt`. Visur įrašykite savo domeną.
 
 ### 7.1. Cloudflare R2 (nuotraukų saugykla, nemokama iki 10 GB)
 
@@ -114,8 +122,8 @@ cat > /etc/jonava-panele.env <<'EOF'
 NODE_ENV=production
 PORT=3100
 DATA_DIR=/var/www/jonava/admin/data
-PANEL_URL=https://jusu-domenas.lt
-SITE_URL=https://jusu-domenas.lt
+PANEL_URL=https://jonava.eu
+SITE_URL=https://jonava.eu
 R2_ACCOUNT_ID=įrašykite
 R2_ACCESS_KEY_ID=įrašykite
 R2_SECRET_ACCESS_KEY=įrašykite
@@ -168,7 +176,7 @@ Pakeiskite `/etc/caddy/Caddyfile` (vietoj `:80` dabar – adresas, todėl Caddy 
 
 ```bash
 cat > /etc/caddy/Caddyfile <<'EOF'
-jusu-domenas.lt {
+jonava.eu {
 	encode zstd gzip
 	@panele path /valdymas /valdymas/* /siusti /siusti/*
 	handle @panele {
@@ -188,6 +196,10 @@ jusu-domenas.lt {
 		}
 	}
 }
+
+www.jonava.eu {
+	redir https://jonava.eu{uri} permanent
+}
 EOF
 systemctl reload caddy
 ```
@@ -195,10 +207,10 @@ systemctl reload caddy
 Cron eilutėje (5 skyrius) pridėkite galerijos adresą:
 
 ```
-7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jusu-domenas.lt GALLERY_URL=https://pub-abc123.r2.dev/galerija.json npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
+7 * * * * cd /var/www/jonava && git pull -q && SITE_URL=https://jonava.eu GALLERY_URL=https://pub-abc123.r2.dev/galerija.json npm run -s update >> /home/jonava/atnaujinimas.log 2>&1
 ```
 
-Valdymo skydas: `https://jusu-domenas.lt/valdymas/`.
+Valdymo skydas: `https://jonava.eu/valdymas/`.
 
 ### 7.4. Galerija GitHub Pages peržiūroje
 
@@ -211,7 +223,7 @@ Kitą kartą sugeneruojant peržiūrą, joje atsiras galerija.
 
 Numatytai forma išjungta: nuotraukas kelia tik prisijungę žmonės. Jei norėsite, kad jonaviečiai galėtų siųsti savo nuotraukas:
 
-1. Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jusu-domenas.lt`, režimas *Managed*.
+1. Cloudflare → **Turnstile → Add widget**: pavadinimas „Jonavos gidas“, domenas `jonava.eu`, režimas *Managed*.
    Gausite *Site Key* ir *Secret Key*. Tai robotų patikra, kad forma nebūtų užversta šlamštu.
 2. Faile `/etc/jonava-panele.env` pridėkite:
    ```
@@ -219,11 +231,11 @@ Numatytai forma išjungta: nuotraukas kelia tik prisijungę žmonės. Jei norės
    TURNSTILE_SITE_KEY=įrašykite
    TURNSTILE_SECRET=įrašykite
    ```
-3. Cron eilutėje prieš `npm run` pridėkite `PUBLIC_FORM=1 PANEL_URL=https://jusu-domenas.lt`.
+3. Cron eilutėje prieš `npm run` pridėkite `PUBLIC_FORM=1 PANEL_URL=https://jonava.eu`.
    Tada svetainės galerijoje atsiras mygtukas „Atsiųskite savo nuotrauką“.
 4. `systemctl restart jonava-panele`.
 
-Forma: `https://jusu-domenas.lt/siusti/`. Atsiųstos nuotraukos laukia jūsų patvirtinimo panelėje.
+Forma: `https://jonava.eu/siusti/`. Atsiųstos nuotraukos laukia jūsų patvirtinimo panelėje.
 
 ### Panelės atsarginė kopija
 
