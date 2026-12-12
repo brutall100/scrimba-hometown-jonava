@@ -66,18 +66,18 @@ function tone(out, { type = 'sine', f0, f1 = f0, at = 0, len, vol, attack = 0.01
 
 // ---------- Upė (visada) ----------
 function river(out) {
-  const s = loop(brown), lp = filter('lowpass', 500), g = gain(0.5);
-  wander(lp.frequency, 280, 750, 3, 9); wander(g.gain, 0.3, 0.6, 4, 10);
+  const s = loop(brown), lp = filter('lowpass', 420), g = gain(0.25);
+  wander(lp.frequency, 260, 600, 4, 10); wander(g.gain, 0.15, 0.3, 5, 12);
   s.connect(lp).connect(g).connect(out);
   // čiurlenimas: siauras dažnių ruožas, kuris vis kilnojasi
-  const c = loop(pink), bp = filter('bandpass', 900, 6), cg = gain(0.12);
-  wander(bp.frequency, 500, 1600, 0.4, 1.5); wander(cg.gain, 0.04, 0.16, 0.5, 2);
+  const c = loop(pink), bp = filter('bandpass', 800, 6), cg = gain(0.05);
+  wander(bp.frequency, 500, 1300, 0.6, 2); wander(cg.gain, 0.02, 0.07, 0.8, 3);
   c.connect(bp).connect(cg).connect(out);
   const plop = () => {
     const f = between(320, 900);
     const p = panner(between(-0.7, 0.7)); p.connect(out);
-    tone(p, { f0: f, f1: f * between(1.6, 2.4), len: between(0.04, 0.09), vol: between(0.03, 0.07) });
-    later(plop, between(600, 4000));
+    tone(p, { f0: f, f1: f * between(1.6, 2.4), len: between(0.04, 0.09), vol: between(0.015, 0.035) });
+    later(plop, between(2500, 9000));
   };
   later(plop, 800);
 }
@@ -85,21 +85,21 @@ function river(out) {
 // ---------- Oras ----------
 function wind(out, level) {
   if (level <= 0) return;
-  const s = loop(pink), lp = filter('lowpass', 400, 1.5), g = gain(0.3 * level);
-  wander(lp.frequency, 180, 900 + 600 * level, 1.5, 6); wander(g.gain, 0.08 * level, 0.6 * level, 1, 5);
+  const s = loop(pink), lp = filter('lowpass', 350, 1.2), g = gain(0.15 * level);
+  wander(lp.frequency, 160, 600 + 400 * level, 3, 9); wander(g.gain, 0.05 * level, 0.3 * level, 2.5, 8);
   const p = panner(0); wander(p.pan, -0.6, 0.6, 3, 8);
   s.connect(lp).connect(g).connect(p).connect(out);
 }
 
 function rain(out, level) {
-  const s = loop(pink), hp = filter('highpass', 900), lp = filter('lowpass', 6500), g = gain(0.4 * level);
-  wander(g.gain, 0.25 * level, 0.55 * level, 2, 7); wander(lp.frequency, 4000, 8000, 2, 6);
+  const s = loop(pink), hp = filter('highpass', 900), lp = filter('lowpass', 5000), g = gain(0.2 * level);
+  wander(g.gain, 0.12 * level, 0.28 * level, 3, 9); wander(lp.frequency, 3500, 6000, 3, 8);
   s.connect(hp).connect(lp).connect(g).connect(out);
   const drop = () => {
     const p = panner(between(-0.9, 0.9)); p.connect(out);
     const f = between(1500, 4800);
-    tone(p, { f0: f, f1: f * 0.45, len: between(0.03, 0.08), vol: 0.035 * level * between(0.3, 1.2), attack: 0.003 });
-    later(drop, between(15, 220 / level));
+    tone(p, { f0: f, f1: f * 0.45, len: between(0.03, 0.08), vol: 0.015 * level * between(0.3, 1.2), attack: 0.003 });
+    later(drop, between(80, 600 / level));
   };
   drop();
 }
@@ -112,12 +112,12 @@ function thunder(out) {
     for (let i = 0; i < parts; i++) {
       const s = once(brown), f = filter('lowpass', between(90, 260)), e = gain(0), at = ac.currentTime + t;
       e.gain.setValueAtTime(0, at);
-      e.gain.linearRampToValueAtTime(between(0.8, 2.2) / (i + 1) ** 0.4, at + between(0.08, 0.5));
+      e.gain.linearRampToValueAtTime(between(0.4, 1) / (i + 1) ** 0.4, at + between(0.15, 0.6));
       e.gain.exponentialRampToValueAtTime(0.001, at + between(2, 5));
       s.connect(f).connect(e).connect(panner(between(-0.5, 0.5))).connect(out); s.stop(at + 5.5);
       t += between(0.3, 1.4);
     }
-    later(boom, between(9000, 26000));
+    later(boom, between(15000, 40000));
   };
   later(boom, between(2000, 6000));
 }
@@ -128,8 +128,8 @@ function tit(out) {
   const p = panner(between(-0.8, 0.8)); p.connect(out);
   const hi = between(5200, 6200), lo = hi * between(0.72, 0.8), n = 2 + Math.floor(R() * 4);
   for (let i = 0; i < n; i++) {
-    tone(p, { f0: hi, f1: hi * 0.97, at: i * 0.32, len: 0.09, vol: 0.035 });
-    tone(p, { f0: lo, f1: lo * 0.96, at: i * 0.32 + 0.13, len: 0.12, vol: 0.03 });
+    tone(p, { f0: hi, f1: hi * 0.97, at: i * 0.32, len: 0.09, vol: 0.018 });
+    tone(p, { f0: lo, f1: lo * 0.96, at: i * 0.32 + 0.13, len: 0.12, vol: 0.015 });
   }
 }
 // Varna: šiurkštus „kar-kar“
@@ -137,7 +137,7 @@ function crow(out) {
   const p = panner(between(-0.9, 0.9)); p.connect(out);
   const bp = filter('bandpass', between(1000, 1400), 2.5); bp.connect(p);
   const n = 1 + Math.floor(R() * 3), f = between(420, 560);
-  for (let i = 0; i < n; i++) tone(bp, { type: 'sawtooth', f0: f, f1: f * 0.8, at: i * between(0.35, 0.5), len: between(0.22, 0.32), vol: 0.09, attack: 0.03 });
+  for (let i = 0; i < n; i++) tone(bp, { type: 'sawtooth', f0: f, f1: f * 0.8, at: i * between(0.35, 0.5), len: between(0.22, 0.32), vol: 0.035, attack: 0.03 });
 }
 // Šiltojo meto paukščiai: trelė, „švilpukas“ ir čiulbėjimas – vis kitokie
 function songbird(out) {
@@ -145,16 +145,16 @@ function songbird(out) {
   const kind = pick(['trill', 'whistle', 'warble']);
   if (kind === 'trill') {
     const f = between(3800, 5200), n = 8 + Math.floor(R() * 10);
-    for (let i = 0; i < n; i++) tone(p, { f0: f, f1: f * 1.15, at: i * 0.045, len: 0.035, vol: 0.03 });
+    for (let i = 0; i < n; i++) tone(p, { f0: f, f1: f * 1.15, at: i * 0.045, len: 0.035, vol: 0.015 });
   } else if (kind === 'whistle') {
     const f = between(2200, 3200);
-    tone(p, { f0: f, f1: f * 1.5, len: 0.25, vol: 0.04, attack: 0.05 });
-    tone(p, { f0: f * 1.4, f1: f * 0.9, at: 0.3, len: 0.3, vol: 0.035, attack: 0.05 });
+    tone(p, { f0: f, f1: f * 1.5, len: 0.25, vol: 0.02, attack: 0.05 });
+    tone(p, { f0: f * 1.4, f1: f * 0.9, at: 0.3, len: 0.3, vol: 0.018, attack: 0.05 });
   } else {
     let t = 0;
     for (let i = 0; i < 4 + Math.floor(R() * 6); i++) {
       const f = between(2600, 5000), len = between(0.05, 0.13);
-      tone(p, { f0: f, f1: f * between(0.7, 1.4), at: t, len, vol: 0.03 }); t += len + between(0.02, 0.09);
+      tone(p, { f0: f, f1: f * between(0.7, 1.4), at: t, len, vol: 0.015 }); t += len + between(0.02, 0.09);
     }
   }
 }
@@ -162,17 +162,17 @@ function songbird(out) {
 function owl(out) {
   const p = panner(between(-0.7, 0.7)), lp = filter('lowpass', 900); lp.connect(p).connect(out);
   const f = between(360, 420);
-  tone(lp, { f0: f, f1: f * 0.92, len: 0.7, vol: 0.06, attack: 0.15 });
-  [1.3, 1.65, 2.0].forEach((at) => tone(lp, { f0: f * 0.97, f1: f * 0.9, at, len: 0.28, vol: 0.045, attack: 0.06 }));
+  tone(lp, { f0: f, f1: f * 0.92, len: 0.7, vol: 0.035, attack: 0.15 });
+  [1.3, 1.65, 2.0].forEach((at) => tone(lp, { f0: f * 0.97, f1: f * 0.9, at, len: 0.28, vol: 0.025, attack: 0.06 }));
 }
 function life(out, { night, winter, wet }) {
   const call = () => {
     if (night) owl(out);
     else if (winter) (R() < 0.35 ? crow : tit)(out);
     else songbird(out);
-    later(call, night ? between(15000, 40000) : between(wet ? 6000 : 1500, wet ? 16000 : 6000));
+    later(call, night ? between(25000, 60000) : between(wet ? 12000 : 4000, wet ? 30000 : 12000));
   };
-  later(call, night ? between(4000, 10000) : 1200);
+  later(call, night ? between(6000, 15000) : 2500);
 }
 
 // Tolimas bažnyčios varpas: kelios nesuderintos dalinės, ilgas nuskambėjimas
@@ -208,8 +208,8 @@ function play(fx) {
   if (w.rain) rain(layer, w.rain);
   if (w.thunder) thunder(layer);
   if (fx.kind !== 'storm' && fx.kind !== 'hail') life(layer, { night: !sunUp() || fx.kind === 'stars', winter: [11, 0, 1].includes(month), wet: w.wet });
-  const ring = () => { bell(layer, 0.08); later(ring, between(70000, 140000)); };
-  later(ring, between(60000, 120000));
+  const ring = () => { bell(layer, 0.04); later(ring, between(120000, 240000)); };
+  later(ring, between(90000, 180000));
 }
 
 function set(next) {
@@ -223,8 +223,8 @@ function set(next) {
     if (first) setup();
     ac.resume();
     play(current ?? today());
-    master.gain.setTargetAtTime(0.8, ac.currentTime, 0.5);
-    bell(master, 0.14); // pasisveikinimas
+    master.gain.setTargetAtTime(0.45, ac.currentTime, 1.2); // pamažu, per kelias sekundes
+    bell(master, 0.06); // pasisveikinimas
   } else if (ac) {
     timers.forEach(clearTimeout); timers = [];
     master.gain.setTargetAtTime(0, ac.currentTime, 0.2);
