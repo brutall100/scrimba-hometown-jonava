@@ -113,7 +113,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .top.is-scrolled { border-bottom-color: var(--line); box-shadow: 0 8px 24px -18px rgb(16 42 46 / .35); }
 .top__inner { display: flex; align-items: center; gap: .5rem; height: 68px; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; margin-right: auto; color: var(--ink); text-decoration: none; }
-.brand__mark { width: 30px; height: 30px; fill: none; stroke: var(--river); stroke-width: 2.4; stroke-linecap: round; }
+.brand__mark { width: 40px; height: 40px; flex: none; }
+.heart { display: inline-block; width: .62em; height: .62em; margin: 0 .02em; fill: #e39a2b; vertical-align: -.02em; }
 .brand__word { font: 700 1.5rem/1 var(--display); letter-spacing: -.02em; font-variation-settings: 'opsz' 48; }
 .nav ul { display: flex; gap: .25rem; }
 .nav a { display: block; padding: .55rem .85rem; border-radius: 99px; color: var(--ink); font-weight: 600; font-size: .98rem; text-decoration: none; transition: background-color .2s; }

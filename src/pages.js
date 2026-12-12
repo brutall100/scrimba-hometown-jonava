@@ -80,8 +80,8 @@ ${SPRITE}
 <header class="top">
   <div class="top__inner wrap">
     <a class="brand" href="${u('/')}" aria-label="${cfg.name}, į pradžią">
-      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20c4-6 8-7 12-3s8 3 14-4"/><path d="M3 26c4-6 8-7 12-3s8 3 14-4" opacity=".45"/></svg>
-      <span class="brand__word">Jonava</span>
+      <svg viewBox="0 0 48 48" class="brand__mark" aria-hidden="true"><clipPath id="brand-clip"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></clipPath><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z" fill="#e39a2b"/><g clip-path="url(#brand-clip)"><circle cx="35.5" cy="13.5" r="3.2" fill="#f6c46a"/><path d="M8 17L5.3 24.81h0.97L4.65 31.3h6.7L9.73 24.81h0.97zM12.2 21L10 26.61h0.79L9.47 31.3h5.46L13.61 26.61h0.79zM15 13H23V31.3H15zM23.5 18H31V31.3H23.5zM31.5 31.3V24.2L35.75 20L40 24.2V31.3z" fill="#102a2e"/><path d="M15.83 14.3h1v1.1h-1zM18.5 14.3h1v1.1h-1zM21.17 14.3h1v1.1h-1zM15.83 16.55h1v1.1h-1zM18.5 16.55h1v1.1h-1zM21.17 16.55h1v1.1h-1zM15.83 18.8h1v1.1h-1zM18.5 18.8h1v1.1h-1zM21.17 18.8h1v1.1h-1zM15.83 21.05h1v1.1h-1zM18.5 21.05h1v1.1h-1zM21.17 21.05h1v1.1h-1zM15.83 23.3h1v1.1h-1zM18.5 23.3h1v1.1h-1zM21.17 23.3h1v1.1h-1zM15.83 25.55h1v1.1h-1zM18.5 25.55h1v1.1h-1zM21.17 25.55h1v1.1h-1zM15.83 27.8h1v1.1h-1zM18.5 27.8h1v1.1h-1zM21.17 27.8h1v1.1h-1zM24.25 19.3h1v1.1h-1zM26.75 19.3h1v1.1h-1zM29.25 19.3h1v1.1h-1zM24.25 21.55h1v1.1h-1zM26.75 21.55h1v1.1h-1zM29.25 21.55h1v1.1h-1zM24.25 23.8h1v1.1h-1zM26.75 23.8h1v1.1h-1zM29.25 23.8h1v1.1h-1zM24.25 26.05h1v1.1h-1zM26.75 26.05h1v1.1h-1zM29.25 26.05h1v1.1h-1zM24.25 28.3h1v1.1h-1zM26.75 28.3h1v1.1h-1zM29.25 28.3h1v1.1h-1zM35.15 25.8h1.2v1.3h-1.2z" fill="#e39a2b"/><path d="M0 31.2h48v17H0z" fill="#102a2e"/><g fill="none" stroke-linecap="round"><path d="M8 35c2.8-2.1 5.6-2.1 8.4 0s5.6 2.1 8.4 0 5.6-2.1 8.4 0 5.6 2.1 8.4 0" stroke="#74c7cc" stroke-width="2.4"/><path d="M13 39.6c2.2-1.6 4.4-1.6 6.6 0s4.4 1.6 6.6 0 4.4-1.6 6.6 0" stroke="#74c7cc" stroke-width="2" opacity=".55"/></g></g></svg>
+      <span class="brand__word" aria-hidden="true">J<svg class="heart" viewBox="0 0 48 48"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></svg>nava</span>
     </a>
     <nav class="nav" id="meniu" aria-label="Pagrindinis meniu">
       <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}"${path.startsWith(href) ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul>
@@ -97,7 +97,7 @@ ${body}
   ${river('foot__river')}
   <div class="foot__inner wrap">
     <div class="foot__brand">
-      <p class="foot__word">Jonava</p>
+      <p class="foot__word"><span class="sr-only">Jonava</span><span aria-hidden="true">J<svg class="heart" viewBox="0 0 48 48"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></svg>nava</span></p>
       <p>Miesto gidas: ką pamatyti, kas vyksta ir kur pavalgyti. Informacija atsinaujina pati kas valandą.</p>
     </div>
     <nav class="foot__col" aria-label="Puslapiai">
