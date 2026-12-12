@@ -1,5 +1,7 @@
 # Kaip paleisti svetainę Hostinger VPS
 
+> Ši instrukcija – tuščiam serveriui su Caddy. Savininko serveriui su HestiaCP (kur jau veikia kitos svetainės) – [docs/DI-S.md](DI-S.md).
+
 Instrukcija skirta Ubuntu 24.04 serveriui (Hostinger VPS šabloną galite pasirinkti hPanel'yje).
 Viską darykite iš eilės. Komandas kopijuokite į terminalą.
 
