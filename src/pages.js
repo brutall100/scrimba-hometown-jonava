@@ -69,7 +69,7 @@ export function layout({ path, title, description, body, ld, image, ctx }) {
 <meta property="og:url" content="${canonical}">
 <meta property="og:image" content="${image ? `${cfg.siteUrl}${image}` : og}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#dde3df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1d20" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${u('/img/favicon.svg')}" type="image/svg+xml">
 <link rel="preload" href="${u('/fonts/newsreader-latin.woff2')}" as="font" type="font/woff2" crossorigin>

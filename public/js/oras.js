@@ -86,7 +86,7 @@ function engine(canvas, light) {
   };
   // Apvalios dalelės (snaigės, kruša): puslapyje melsvai pilkos, kad matytųsi ir ant šviesaus, ir ant tamsaus fono
   const dot = (x, y, r, alpha) => {
-    ctx.globalAlpha = light ? alpha * 0.75 : alpha; ctx.fillStyle = light ? 'rgb(150 180 205)' : '#fff';
+    ctx.globalAlpha = light ? alpha * 0.75 : alpha; ctx.fillStyle = light ? 'rgb(112 142 168)' : '#fff';
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.fill();
   };
   const drops = (list, { len = [12, 14], speed = [9, 6], alpha = [0.25, 0.4], width = [0.9, 0.8] } = {}) => {
