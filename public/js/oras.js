@@ -3,6 +3,7 @@
 // debesys, žvaigždės (naktį). Papildomai: šaltis (ledo raštai kampuose) ir stiprus vėjas.
 // Paspaudus dieną orų kortelėje rodoma ta diena. Peržiūra: ?oras=kruša (žr. oras-perziura.js).
 import { preview } from './oras-perziura.js';
+import { sunUp } from './saule.js';
 
 const hero = document.querySelector('.hero[data-fx]');
 const heroCanvas = hero?.querySelector('.hero__fx');
@@ -11,14 +12,6 @@ const card = hero?.querySelector('.wx');
 const R = Math.random;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Ar Jonavoje šviečia saulė (apytiksliai, pagal saulės aukštį)
-const sunUp = (d = new Date()) => {
-  const rad = Math.PI / 180, lat = 55.08 * rad;
-  const dayOfYear = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
-  const decl = 23.44 * rad * Math.sin(rad * (360 / 365) * (dayOfYear - 81));
-  const hourAngle = ((d.getUTCHours() + d.getUTCMinutes() / 60 + 24.28 / 15 - 12) * 15) * rad;
-  return Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(hourAngle) > -0.014;
-};
 const autumn = () => [8, 9, 10].includes(new Date().getMonth());
 
 // Saulės švytėjimas nupiešiamas vieną kartą į mažą drobę ir paskui tik ištempiamas –
@@ -257,6 +250,8 @@ if (hero && heroCanvas && card) {
     hero.dataset.fxFrost = !state.off && (next.frost || next.kind === 'freezing') ? '1' : '';
     big.set(next);
     page?.set(next);
+    // Oro garsas (garsas.js) seka tą patį orą
+    document.dispatchEvent(new CustomEvent('oras', { detail: next }));
   };
 
   // Šiandienos oras (arba peržiūra); naktį vietoj saulės – žvaigždės

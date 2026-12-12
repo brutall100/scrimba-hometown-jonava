@@ -348,3 +348,13 @@ test('juosta netrūkčioja: judančiai pradžios nuotraukai nededamas filtras (j
   assert.doesNotMatch(page(out, 'css/site.css'), /hero__media img \{[^}]*filter/);
   assert.doesNotMatch(page(out, 'css/site.css'), /\.wx \{[^}]*backdrop-filter/);
 });
+
+test('garsas: mygtukas viršuje kiekviename puslapyje su šiandienos oru, numatytai išjungtas', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  for (const p of ['index.html', 'renginiai/index.html', 'kur-pavalgyti/index.html']) {
+    const h = page(out, p);
+    assert.match(h, /<button class="iconbtn sound" type="button" aria-pressed="false" aria-label="Įjungti garsą" data-fx="[a-z]+" data-wind="\d+"/, p);
+  }
+  assert.ok(existsSync(join(out, 'js/garsas.js')));
+});

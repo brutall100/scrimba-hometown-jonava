@@ -18,6 +18,8 @@ const SPRITE = html`<svg width="0" height="0" style="position:absolute" aria-hid
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
 <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/></symbol>
@@ -49,6 +51,9 @@ const NAV = [
 ];
 
 const navFor = (ctx) => (ctx.gallery?.photos?.length ? [...NAV, ['/galerija/', 'Galerija']] : NAV);
+
+// Oro garsui: šiandienos oras (be duomenų – debesuota, t. y. tylus vėjas)
+const soundFx = (ctx) => ({ kind: (ctx.weather && effect(ctx.weather.now.code)[0]) || 'cloud', wind: ctx.weather ? Math.round(ctx.weather.now.wind) : 0 });
 
 export function layout({ path, title, description, body, ld, image, ctx }) {
   const nav = navFor(ctx);
@@ -92,6 +97,7 @@ ${SPRITE}
     <nav class="nav" id="meniu" aria-label="Pagrindinis meniu">
       <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}"${path.startsWith(href) ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul>
     </nav>
+    <button class="iconbtn sound" type="button" aria-pressed="false" aria-label="Įjungti garsą" data-fx="${soundFx(ctx).kind}" data-wind="${soundFx(ctx).wind}">${icon('i-mute', 'icon sound__off')}${icon('i-sound', 'icon sound__on')}</button>
     <button class="iconbtn theme" type="button" aria-label="Keisti šviesų ar tamsų režimą">${icon('i-moon', 'icon theme__moon')}${icon('i-sun', 'icon theme__sun')}</button>
     <button class="iconbtn menu" type="button" aria-expanded="false" aria-controls="meniu" aria-label="Atidaryti meniu">${icon('i-menu', 'icon menu__open')}${icon('i-close', 'icon menu__close')}</button>
   </div>
