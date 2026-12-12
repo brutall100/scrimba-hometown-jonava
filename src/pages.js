@@ -463,6 +463,24 @@ const eventCard = (e, ctx) => {
 </a>`;
 };
 
+// Prenumerata: webcal:// atidaro telefono kalendorių (iPhone, Mac, Android su kalendoriaus programa), Google – per cid
+const ICS = '/renginiai/kalendorius.ics';
+const calendarBox = () => {
+  const webcal = `${cfg.siteUrl.replace(/^https?:/, 'webcal:')}${ICS}`;
+  return html`<section class="calbox" id="kalendorius" aria-labelledby="kal-h">
+    <span class="calbox__ico" aria-hidden="true">${icon('i-cal')}</span>
+    <div class="calbox__text">
+      <h2 class="calbox__title" id="kal-h">Visi renginiai jūsų telefone</h2>
+      <p>Užsiprenumeruokite vieną kartą – nauji Jonavos renginiai kalendoriuje atsiras patys.</p>
+    </div>
+    <p class="calbox__btns">
+      <a class="btn btn--primary" href="${webcal}">${icon('i-cal')}Prenumeruoti</a>
+      <a class="btn btn--line" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}"${NEW_TAB}>Google kalendorius ${icon('i-ext')}</a>
+      <a class="chiplink" href="${u(ICS)}" download>Atsisiųsti failą</a>
+    </p>
+  </section>`;
+};
+
 export function eventsPage(ctx) {
   const { events } = ctx;
   const [first, ...rest] = events;
@@ -505,6 +523,7 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonav
     </section>`)}
   </div>
   <p class="empty" id="renginiai-tuscia" hidden>Tokių renginių artimiausiu metu nėra. Pabandykite kitą filtrą.</p>` : ''}
+  ${events.length ? calendarBox() : ''}
   <p class="note">Renginių informacija paimta iš <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>jkc.lt</a>. Prieš eidami pasitikrinkite laiką organizatoriaus svetainėje.</p>
 </div>`;
   return layout({
@@ -572,37 +591,48 @@ export function eventPage(e, ctx) {
 }
 
 // Kalendoriaus failas (.ics): laikas UTC, priminimas prieš 2 val.
-export function eventIcs(e, ctx) {
-  const esc = (t) => String(t).replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
+// ---------- Kalendorius (.ics) ----------
+const icsEsc = (t) => String(t).replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
+const icsTime = (d) => new Date(d).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+// Eilutės ilgesnės nei 75 baitai laužomos (taip reikalauja kalendorių formatas)
+const fold = (line) => {
+  const out = []; let cur = '';
+  for (const ch of line) {
+    if (Buffer.byteLength(cur + ch) > 74) { out.push(cur); cur = ' '; }
+    cur += ch;
+  }
+  return [...out, cur].join('\r\n');
+};
+function vevent(e, ctx, { alarm }) {
   const [start, end] = (e.time || '').split('–').map((t) => t.trim().slice(0, 5));
-  const utc = (hm) => new Date(`${e.date}T${hm}:00${tzOffset(e.date)}`).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
-  const stamp = new Date(ctx.now).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const utc = (hm) => icsTime(`${e.date}T${hm}:00${tzOffset(e.date)}`);
   const when = /^\d\d:\d\d$/.test(start ?? '')
     ? [`DTSTART:${utc(start)}`, /^\d\d:\d\d$/.test(end ?? '') ? `DTEND:${utc(end)}` : 'DURATION:PT2H']
     : [`DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}`];
-  // Eilutės ilgesnės nei 75 baitai laužomos (taip reikalauja kalendorių formatas)
-  const fold = (line) => {
-    const out = []; let cur = '';
-    for (const ch of line) {
-      if (Buffer.byteLength(cur + ch) > 74) { out.push(cur); cur = ' '; }
-      cur += ch;
-    }
-    return [...out, cur].join('\r\n');
-  };
   return [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${cfg.name}//LT`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${e.slug}@${cfg.siteUrl.replace(/^https?:\/\//, '').split('/')[0]}`,
-    `DTSTAMP:${stamp}`,
+    `DTSTAMP:${icsTime(ctx.now)}`,
     ...when,
-    `SUMMARY:${esc(e.title)}`,
-    `LOCATION:${esc(`${JKC.name}${e.venue ? `, ${e.venue}` : ''}, ${JKC.address}`)}`,
+    `SUMMARY:${icsEsc(e.title)}`,
+    `LOCATION:${icsEsc(`${JKC.name}${e.venue ? `, ${e.venue}` : ''}, ${JKC.address}`)}`,
     `URL:${cfg.siteUrl}/renginiai/${e.slug}/`,
-    ...(e.details?.about?.[0] ? [`DESCRIPTION:${esc(e.details.about[0])}`] : []),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT2H', `DESCRIPTION:${esc(e.title)}`, 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR',
-  ].map(fold).join('\r\n') + '\r\n';
+    ...(e.details?.about?.[0] ? [`DESCRIPTION:${icsEsc(e.details.about[0])}`] : []),
+    ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT2H', `DESCRIPTION:${icsEsc(e.title)}`, 'END:VALARM'] : []),
+    'END:VEVENT',
+  ];
 }
+const calendar = (head, events) => ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${cfg.name}//LT`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...head, ...events.flat(), 'END:VCALENDAR']
+  .map(fold).join('\r\n') + '\r\n';
+
+// Vienas renginys – su priminimu prieš 2 val.
+export const eventIcs = (e, ctx) => calendar([], [vevent(e, ctx, { alarm: true })]);
+
+// Visi renginiai – prenumerata: telefonas pats parsisiunčia naujus (be priminimų, kad netrukdytų)
+export const eventsIcs = (ctx) => calendar([
+  'X-WR-CALNAME:Jonavos renginiai', `X-WR-CALDESC:Renginiai Jonavos kultūros centre (${cfg.siteUrl.replace(/^https?:\/\//, '')})`, 'X-WR-TIMEZONE:Europe/Vilnius',
+  'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H',
+], ctx.events.map((e) => vevent(e, ctx, { alarm: false })));
 
 export function placesPage(ctx) {
   const cats = [...new Set(ctx.places.map((p) => p.category))];

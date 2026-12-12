@@ -480,6 +480,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .fdc__line { display: flex; align-items: center; gap: .45rem; font-size: .92rem; color: var(--ink-2); }
 .fdc__btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
 
+/* Visi renginiai telefono kalendoriuje */
+.calbox { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem 1.4rem; margin-block: 3rem 1rem; padding: 1.4rem 1.6rem; border-radius: 22px; background: var(--river-soft); border: 1px solid var(--line); }
+.calbox__ico { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; background: var(--river); color: var(--paper); }
+.calbox__ico .icon { width: 30px; height: 30px; }
+.calbox__title { margin: 0 0 .2rem; font: 700 1.45rem/1.2 var(--display); }
+.calbox__text p { margin: 0; color: var(--ink-2); }
+.calbox__btns { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; }
+@media (max-width: 860px) { .calbox { grid-template-columns: auto 1fr; } .calbox__btns { grid-column: 1 / -1; } }
+
 /* Renginio puslapis */
 .evd__grid { display: grid; gap: 2.5rem; padding-block: 2.5rem 1rem; }
 .evd__title { margin-top: .75rem; font: 700 clamp(2rem, 5vw, 3.4rem)/1.05 var(--display); letter-spacing: -.03em; font-variation-settings: 'opsz' 72; overflow-wrap: anywhere; }

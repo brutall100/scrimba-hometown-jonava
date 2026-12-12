@@ -70,6 +70,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
 
   write('index.html', pages.home(ctx));
   write('renginiai/index.html', pages.eventsPage(ctx));
+  write('renginiai/kalendorius.ics', pages.eventsIcs(ctx));
   for (const e of ctx.events) {
     write(`renginiai/${e.slug}/index.html`, pages.eventPage(e, ctx));
     write(`renginiai/${e.slug}/renginys.ics`, pages.eventIcs(e, ctx));

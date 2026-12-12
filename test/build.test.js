@@ -356,3 +356,24 @@ test('garsas: įjungiamas paspaudus širdelę užraše „J♥nava“ pradžioje
   for (const p of ['renginiai/index.html', 'kur-pavalgyti/index.html']) assert.doesNotMatch(page(out, p), /class="[^"]*\bsound\b/, p);
   assert.ok(existsSync(join(out, 'js/garsas.js')));
 });
+
+test('renginiai į telefono kalendorių: visų renginių prenumerata, kuri atsinaujina pati', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const ics = page(out, 'renginiai/kalendorius.ics');
+  const n = JSON.parse(readFileSync(join(data, 'renginiai.json'), 'utf8')).length;
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /\r\nX-WR-CALNAME:Jonavos renginiai\r\n/);
+  assert.match(ics, /\r\nREFRESH-INTERVAL;VALUE=DURATION:PT6H\r\n/);
+  assert.ok(ics.match(/BEGIN:VEVENT/g).length >= 1 && ics.match(/BEGIN:VEVENT/g).length <= n);
+  assert.equal(new Set(ics.match(/UID:[^\r]+/g)).size, ics.match(/BEGIN:VEVENT/g).length);
+  assert.doesNotMatch(ics, /VALARM/); // prenumeratoje priminimų nededam – kiekvienas renginys netrukdo
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+  const list = page(out, 'renginiai/index.html');
+  assert.match(list, /id="kalendorius"/);
+  assert.match(list, /href="webcal:\/\/[^"]+\/renginiai\/kalendorius\.ics"/);
+  assert.match(list, /href="https:\/\/calendar\.google\.com\/calendar\/render\?cid=webcal%3A%2F%2F[^"]+kalendorius\.ics"/);
+  assert.match(list, /href="\/renginiai\/kalendorius\.ics" download/);
+  // atskiro renginio failas – kaip buvo, su priminimu
+  assert.match(page(out, `renginiai/${list.match(/href="\/renginiai\/([^/"]+)\/"/)[1]}/renginys.ics`), /VALARM/);
+});
