@@ -341,3 +341,10 @@ test('kavinių kortelės: nuotrauka iš panelės, o be jos – žemėlapio gabal
   assert.match(cafe, /src="https:\/\/tile\.openstreetmap\.org\/17\/\d+\/\d+\.png"/);
   assert.match(cafe, /loading="lazy"/);
 });
+
+test('juosta netrūkčioja: judančiai pradžios nuotraukai nededamas filtras (jį tektų perskaičiuoti kas kadrą)', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  assert.doesNotMatch(page(out, 'css/site.css'), /hero__media img \{[^}]*filter/);
+  assert.doesNotMatch(page(out, 'css/site.css'), /\.wx \{[^}]*backdrop-filter/);
+});
