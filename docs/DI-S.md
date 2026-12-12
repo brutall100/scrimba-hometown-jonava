@@ -97,7 +97,7 @@ Kelių susitarimas (toliau naudojami šie):
    R2_BUCKET=jonava-nuotraukos
    R2_PUBLIC_URL=https://pub-….r2.dev
    GALLERY_URL=https://pub-….r2.dev/galerija.json
-   REBUILD_CMD=npm run -s update
+   REBUILD_CMD="npm run -s update"
    PATH=/opt/node22/bin:/usr/bin:/bin
    MALLOC_ARENA_MAX=2
    ```
