@@ -219,7 +219,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .ticker::before, .ticker::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3rem; z-index: 1; pointer-events: none; }
 .ticker::before { left: 0; background: linear-gradient(90deg, var(--band), transparent); }
 .ticker::after { right: 0; background: linear-gradient(-90deg, var(--band), transparent); }
-.ticker__track { display: flex; width: max-content; animation: crawl calc(var(--items) * 6s) linear infinite; }
+.ticker__track { display: flex; width: max-content; animation: crawl calc(var(--items) * 6s) linear infinite; will-change: transform; }
 .ticker:hover .ticker__track, .ticker:focus-within .ticker__track { animation-play-state: paused; }
 .ticker__list { display: flex; flex: none; }
 .ticker__list li { flex: none; }

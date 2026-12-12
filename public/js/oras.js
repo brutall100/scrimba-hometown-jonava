@@ -21,6 +21,21 @@ const sunUp = (d = new Date()) => {
 };
 const autumn = () => [8, 9, 10].includes(new Date().getMonth());
 
+// Saulės švytėjimas nupiešiamas vieną kartą į mažą drobę ir paskui tik ištempiamas –
+// didelį gradientą perskaičiuoti kiekvieną kadrą brangu, nuo to trūkčiojo bėganti juosta
+let sunGlow = null;
+const glow = () => {
+  if (!sunGlow) {
+    sunGlow = document.createElement('canvas'); sunGlow.width = sunGlow.height = 256;
+    const g = sunGlow.getContext('2d'), grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, 'rgb(255 225 150 / .75)'); grad.addColorStop(0.3, 'rgb(255 200 110 / .28)'); grad.addColorStop(1, 'rgb(255 210 120 / 0)');
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+  }
+  return sunGlow;
+};
+// Lėti orai piešiami rečiau (kas 2–3 kadrą) ir per kartą pastumiami toliau: akiai tas pats, darbo 2–3 kartus mažiau
+const SLOW = { snow: 2, sun: 2, partly: 2, cloud: 3, fog: 3, stars: 3 };
+
 // Bendra būsena: ar efektas išjungtas, pelės „vėjas“, peržiūra
 const state = { off: false, push: 0, shown: preview(location.search) };
 try { state.off = localStorage.getItem('oroEfektas') === 'ne'; } catch {}
@@ -28,12 +43,13 @@ try { state.off = localStorage.getItem('oroEfektas') === 'ne'; } catch {}
 // Vienos drobės piešėjas. light = visas puslapis: retesnis, švelnesnis, dalelės su tamsiu kraštu (matosi ir ant šviesaus fono)
 function engine(canvas, light) {
   const ctx = canvas.getContext('2d');
-  let w = 0, h = 0, t = 0, fx = { kind: '' }, parts = [], extra = [], ice = null, flash = 0, nextFlash = 0;
+  let w = 0, h = 0, t = 0, k = 1, fx = { kind: '' }, parts = [], extra = [], ice = null, flash = 0, nextFlash = 0;
   const make = (n, more = {}) => Array.from({ length: Math.round(n) }, () => ({ x: R() * w, y: R() * h, r: R(), s: R(), p: R() * 6.28, ...more }));
   const windX = () => Math.min(1.6, Math.max(0, ((fx.wind ?? 0) - 7) / 5)) + state.push;
 
   function size() {
-    const box = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    // Dalelės minkštos, todėl užtenka 1× raiškos: retina ekrane taip piešiama 4 kartus mažiau taškų
+    const box = canvas.getBoundingClientRect(), dpr = 1;
     w = box.width; h = box.height;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -48,6 +64,7 @@ function engine(canvas, light) {
     const dry = ['sun', 'partly', 'cloud', 'fog', 'stars', ''].includes(kind);
     if (wind >= 10 && dry && (autumn() || state.shown)) extra = extra.concat(make(light ? 10 : 18, { leaf: true }).map((p) => ({ ...p, c: ['#d9822b', '#b5542b', '#e3b23c', '#8a5a2b'][Math.floor(p.r * 4)] })));
     ice = frost || kind === 'freezing' ? frostLayer() : null;
+    k = extra.some((p) => p.leaf) ? Math.min(2, SLOW[kind] ?? 1) : SLOW[kind] ?? 1; // greiti lapai – ne rečiau kaip kas 2 kadrą
     t = 0;
     nextFlash = 120 + R() * 300;
     draw();
@@ -80,7 +97,7 @@ function engine(canvas, light) {
   }
 
   const fall = (p, v, dx, pad) => {
-    p.y += v; p.x += dx;
+    p.y += v * k; p.x += dx * k;
     if (p.y > h + pad) { p.y = -pad; p.x = R() * (w + pad * 2) - pad; }
     if (p.x < -pad) p.x = w + pad; else if (p.x > w + pad) p.x = -pad;
   };
@@ -107,9 +124,8 @@ function engine(canvas, light) {
   const sun = (strength = 1) => {
     strength *= light ? 0.4 : 1;
     const cx = w * 0.82, cy = h * 0.1, rr = Math.max(w, h) * 0.5 * (1 + Math.sin(t / 70) * 0.05);
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
-    g.addColorStop(0, `rgb(255 225 150 / ${0.75 * strength})`); g.addColorStop(0.3, `rgb(255 200 110 / ${0.28 * strength})`); g.addColorStop(1, 'rgb(255 210 120 / 0)');
-    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = Math.min(1, strength);
+    ctx.drawImage(glow(), cx - rr, cy - rr, rr * 2, rr * 2);
     if (light) return;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(t / 1400); ctx.fillStyle = `rgb(255 240 200 / ${0.04 * strength})`;
     for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(rr * 1.1, -rr * 0.06); ctx.lineTo(rr * 1.1, rr * 0.06); ctx.fill(); }
@@ -118,7 +134,7 @@ function engine(canvas, light) {
   const motes = (list) => {
     ctx.fillStyle = light ? 'rgb(227 154 43)' : 'rgb(255 246 215)';
     for (const p of list) {
-      p.y -= 0.15 + p.s * 0.2; p.x += Math.sin(t / 90 + p.p) * 0.25 + state.push * 0.3;
+      p.y -= (0.15 + p.s * 0.2) * k; p.x += (Math.sin(t / 90 + p.p) * 0.25 + state.push * 0.3) * k;
       if (p.y < -4) { p.y = h + 4; p.x = R() * w; }
       ctx.globalAlpha = (0.2 + 0.4 * (0.5 + Math.sin(t / 30 + p.p) / 2)) * (light ? 0.7 : 1);
       ctx.beginPath(); ctx.arc(p.x, p.y, 0.8 + p.r * 1.6, 0, 6.28); ctx.fill();
@@ -128,7 +144,7 @@ function engine(canvas, light) {
     ctx.globalAlpha = 1;
     for (const p of list) {
       const r = w * (0.22 + p.r * 0.22);
-      p.x += (0.15 + p.s * 0.2 + windX() * 0.8) / wide;
+      p.x += ((0.15 + p.s * 0.2 + windX() * 0.8) / wide) * k;
       if (p.x - r * wide > w) p.x = -r * wide;
       const y = h * (top + (p.p / 6.28) * spread);
       ctx.save(); ctx.translate(p.x, y); ctx.scale(wide, 1);
@@ -188,7 +204,7 @@ function engine(canvas, light) {
   const leaves = () => {
     for (const p of extra) {
       if (!p.leaf) continue;
-      p.x += 2 + p.s * 3 + state.push * 2; p.y += Math.sin(t / 40 + p.p) * 1.2 + 0.3;
+      p.x += (2 + p.s * 3 + state.push * 2) * k; p.y += (Math.sin(t / 40 + p.p) * 1.2 + 0.3) * k;
       if (p.x > w + 20) { p.x = -20; p.y = R() * h * 0.8; }
       if (p.y > h + 20) p.y = -20;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(t / (20 + p.r * 20) + p.p);
@@ -200,7 +216,7 @@ function engine(canvas, light) {
   function draw() {
     ctx.clearRect(0, 0, w, h);
     if (state.off) return;
-    t += 1;
+    t += k;
     KIND[fx.kind]?.();
     if (extra.length) leaves();
     if (ice) {
@@ -216,20 +232,20 @@ function engine(canvas, light) {
     ctx.globalAlpha = 1;
   }
 
-  return { size, set, draw, get fx() { return fx; } };
+  return { size, set, draw, get every() { return k; } };
 }
 
 if (hero && heroCanvas && card) {
   const big = engine(heroCanvas, false);
   const page = pageCanvas ? engine(pageCanvas, true) : null;
-  let heroVisible = true, frame = 0, selected = null, current = null;
+  let heroVisible = true, frame = 0, tick = 0, selected = null, current = null;
 
   // Kuri drobė juda: kol matosi pradžios nuotrauka – ji, nuslinkus žemyn – visas puslapis
   const active = () => (heroVisible || !page ? big : page);
   const loop = () => {
     frame = 0;
     if (state.off || still) return;
-    active().draw();
+    if (++tick % active().every === 0) active().draw();
     state.push *= 0.97;
     frame = requestAnimationFrame(loop);
   };
