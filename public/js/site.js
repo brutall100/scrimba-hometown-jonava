@@ -8,6 +8,7 @@ const root = document.documentElement;
 if ($('.hero__fx')) import('./oras.js');
 if ($('.hero__live')) import('./pulsas.js');
 if ($('.sound')) import('./garsas.js');
+if ($('#planas')) import('./savaitgalis.js');
 
 // Šviesus / tamsus režimas
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;

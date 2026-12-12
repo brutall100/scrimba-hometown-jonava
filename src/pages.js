@@ -329,6 +329,34 @@ ${lightbox}`;
 // ---------- Puslapiai ----------
 const HOME_PLACES = ['joniniu-slenis', 'sv-jokubo-baznycia', 'kauno-gatve', 'neries-pakrante', 'krasto-muziejus', 'laukagaliu-piliakalnis', 'sajudzio-aikste', 'baltoji-sinagoga', 'skaruliu-baznycia'];
 
+// ---------- Savaitgalio planas ----------
+// Duomenys naršyklei (planą sudaro src/planas.js lankytojo naršyklėje, kad būtų atsitiktinis ir pagal dabartinį laiką)
+const HM = /^\d\d:\d\d/;
+function planSection(ctx) {
+  const data = {
+    center: [55.0723, 24.2797],
+    events: ctx.events.filter((e) => e.date <= ctx.weekEnd).map((e) => ({
+      t: e.title, date: e.date, time: HM.test(e.time || '') ? e.time.slice(0, 5) : '', href: eventHref(e),
+      img: e.details?.image && safeUrl(e.details.image) !== '#' ? e.details.image : '', venue: e.venue || '',
+    })),
+    places: ctx.places.map((p) => ({ n: p.name, cat: p.category, lat: p.lat, lon: p.lon, href: u(`/lankytinos-vietos/${p.slug}/`), img: p.image ? u(`/img/vietos/${p.image.file}`) : '' })),
+    food: ctx.food.map((f) => ({ n: f.name, type: f.type, hours: f.hours || '', lat: f.lat, lon: f.lon, map: mapsLink(f.lat, f.lon) })),
+    days: (ctx.weather?.days ?? []).map((d) => ({ date: d.date, code: d.code, text: d.text, max: d.max, min: d.min })),
+  };
+  if (!data.places.length) return '';
+  return html`<section class="section plan" id="planas" aria-labelledby="plan-h" hidden>
+  <div class="wrap plan__inner">
+    <div class="plan__head">
+      <h2 class="h2" id="plan-h">Savaitgalio planas</h2>
+      <p class="lead">Nežinote, ką veikti? Vienu paspaudimu sudėliosime dieną: ką pamatyti, kur pavalgyti (tuo metu atidaryta) ir į kokį renginį nueiti.</p>
+      <p class="plan__btns"><button class="btn btn--primary" type="button" id="plan-go">Sudaryti planą</button></p>
+    </div>
+    <div class="plan__out" id="plan-out" aria-live="polite"></div>
+  </div>
+  <script type="application/json" id="plan-data">${raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>
+</section>`;
+}
+
 export function home(ctx) {
   const { weather: w, events, places, food, news } = ctx;
   const week = events.filter((e) => e.date <= ctx.weekEnd);
@@ -381,6 +409,8 @@ ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
   </div>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
 </section>
+
+${planSection(ctx)}
 
 ${ctx.stats ? statsBand(ctx.stats) : ''}
 

@@ -480,6 +480,38 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .fdc__line { display: flex; align-items: center; gap: .45rem; font-size: .92rem; color: var(--ink-2); }
 .fdc__btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
 
+/* Savaitgalio planas */
+.plan__inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem 3rem; align-items: start; }
+.plan__btns { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.2rem; }
+.plan__out:empty { display: none; }
+.plan__card { padding: 1.3rem 1.4rem; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.plan__day { margin: 0 0 .4rem; color: var(--ink-2); }
+.plan__day b { color: var(--ink); font: 700 1.3rem/1.2 var(--display); }
+.plan__note { margin: 0 0 .4rem; font-size: .92rem; color: var(--ink-2); }
+.plan__steps { position: relative; display: grid; gap: .9rem; margin: .8rem 0 0; padding: 0; list-style: none; }
+.plan__steps::before { content: ''; position: absolute; left: 4.55rem; top: 1rem; bottom: 1rem; width: 2px; background: var(--line); }
+.plan__step { position: relative; display: grid; grid-template-columns: 3.3rem 2.5rem 1fr auto; align-items: center; gap: .7rem; }
+.plan__time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.plan__dot { z-index: 1; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--river-soft); color: var(--river); }
+.plan__step--eat .plan__dot { background: var(--green-soft); color: var(--green); }
+.plan__step--event .plan__dot { background: var(--amber); color: #2a1a02; }
+.plan__dot .icon { width: 20px; height: 20px; }
+.plan__text { display: grid; min-width: 0; }
+.plan__what { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.plan__title { font-weight: 700; color: var(--ink); text-decoration: none; }
+.plan__title:hover { text-decoration: underline; }
+.plan__sub { font-size: .88rem; color: var(--ink-2); }
+.plan__img { width: 76px; height: 56px; object-fit: cover; border-radius: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .plan__step { animation: rise .55s var(--ease) calc(var(--i) * 120ms) both; }
+}
+@media (max-width: 860px) {
+  .plan__inner { grid-template-columns: 1fr; }
+  .plan__step { grid-template-columns: 3rem 2.3rem 1fr; }
+  .plan__steps::before { left: 4.15rem; }
+  .plan__img { display: none; }
+}
+
 /* Visi renginiai telefono kalendoriuje */
 .calbox { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem 1.4rem; margin-block: 3rem 1rem; padding: 1.4rem 1.6rem; border-radius: 22px; background: var(--river-soft); border: 1px solid var(--line); }
 .calbox__ico { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; background: var(--river); color: var(--paper); }
@@ -562,7 +594,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 
 /* ---------- Galerija ---------- */
-.btn--line { justify-self: start; border-color: var(--ink); color: var(--ink); }
+.btn--line { justify-self: start; border-color: var(--ink); color: var(--ink); background: transparent; }
 .btn--line:hover { background: var(--ink); color: var(--paper); }
 .gal { columns: 3 300px; column-gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .gal__item { break-inside: avoid; margin-bottom: 1.5rem; }

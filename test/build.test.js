@@ -377,3 +377,16 @@ test('renginiai į telefono kalendorių: visų renginių prenumerata, kuri atsin
   // atskiro renginio failas – kaip buvo, su priminimu
   assert.match(page(out, `renginiai/${list.match(/href="\/renginiai\/([^/"]+)\/"/)[1]}/renginys.ics`), /VALARM/);
 });
+
+test('savaitgalio planas: skiltis pradžioje su duomenimis naršyklei, be JavaScript – paslėpta', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /<section class="section plan" id="planas"[^>]*hidden/);
+  assert.match(home, /<button[^>]*id="plan-go"[^>]*>Sudaryti planą</);
+  const json = JSON.parse(home.match(/<script type="application\/json" id="plan-data">([\s\S]*?)<\/script>/)[1]);
+  assert.ok(json.places.length > 0 && json.food.length > 0 && Array.isArray(json.events) && Array.isArray(json.days));
+  assert.ok(json.places.every((p) => p.href.startsWith('/lankytinos-vietos/')));
+  assert.doesNotMatch(home.match(/id="plan-data">[\s\S]*?<\/script>/)[0].slice(15, -9), /</); // „<“ užkoduotas
+  assert.ok(existsSync(join(out, 'js/planas.js')));
+});

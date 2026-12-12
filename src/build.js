@@ -61,6 +61,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   mkdirSync(join(outDir, 'js'), { recursive: true });
   cpSync(join(ROOT, 'src/hours.js'), join(outDir, 'js/hours.js'));
   cpSync(join(ROOT, 'src/gyvai.js'), join(outDir, 'js/gyvai.js'));
+  cpSync(join(ROOT, 'src/planas.js'), join(outDir, 'js/planas.js'));
 
   const write = (path, content) => {
     const file = join(outDir, path);
