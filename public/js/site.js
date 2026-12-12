@@ -6,7 +6,7 @@ const root = document.documentElement;
 
 // Oras pradžios ekrano fone ir „gyvi“ skaičiai (tik pradžios puslapyje)
 if ($('.hero__fx')) import('./oras.js');
-if ($('#gyvai-duomenys')) import('./pulsas.js');
+if ($('.hero__live')) import('./pulsas.js');
 
 // Šviesus / tamsus režimas
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;

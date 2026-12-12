@@ -2,7 +2,7 @@ import cfg from './site.config.js';
 import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
 import { effect, FROST } from './fetch/orai.js';
-import { vilnius, plural, openCount, todayCount, nextEvent, untilText, beat, phase, agoText, newsToday } from './gyvai.js';
+import { vilnius, beat, phase, agoText } from './gyvai.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -53,7 +53,6 @@ export function layout({ path, title, description, body, ld, image, ctx }) {
   const full = title === cfg.name ? title : `${title} · ${cfg.name}`;
   const canonical = `${cfg.siteUrl}${path}`;
   const og = `${cfg.siteUrl}/img/og-image.jpg`;
-  const updated = ctx.updated ? `${ltDate(ctx.updated)} ${ltTime(ctx.updated)}` : '';
   return html`<!DOCTYPE html>
 <html lang="lt">
 <head>
@@ -121,7 +120,6 @@ ${body}
     </div>
   </div>
   <div class="foot__bottom wrap">
-    ${updated ? html`<p>Atnaujinta ${updated}</p>` : ''}
     <p>Svetainę sukūrė ${cfg.creatorUrl ? html`<a href="${cfg.creatorUrl}" rel="noopener">${cfg.creator}</a>` : html`<strong>${cfg.creator}</strong>`}</p>
   </div>
 </footer>
@@ -220,7 +218,7 @@ const placePoint = (p) => ({ n: p.name, lat: p.lat, lon: p.lon, url: u(`/lankyti
 const empty = (text) => html`<p class="empty">${text}</p>`;
 
 
-// ---------- Gyva svetainė: bėganti juosta ir „Jonava dabar“ ----------
+// ---------- Gyva svetainė: bėganti juosta ----------
 function ticker(ctx) {
   const news = ctx.news.slice(0, 6).map((n) => ({ when: 'Naujiena', title: n.title, url: n.url }));
   const events = ctx.events.slice(0, 6).map((e) => ({ when: `${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`, title: e.title, url: e.url }));
@@ -230,32 +228,6 @@ function ticker(ctx) {
   return html`<div class="ticker" role="region" aria-label="Naujausios žinios ir renginiai" style="--items: ${items.length}">
   <div class="ticker__track">${list(false)}${list(true)}</div>
 </div>`;
-}
-
-function liveBand(ctx, weekCount) {
-  const hours = ctx.food.map((f) => f.hours).filter((x) => parseHours(x));
-  const open = openCount(hours, ctx.now);
-  const today = todayCount(ctx.events, ctx.now);
-  const next = nextEvent(ctx.events, ctx.now);
-  const news = newsToday(ctx.news.map((n) => n.date), ctx.now);
-  const data = {
-    hours,
-    events: ctx.events.slice(0, 80).map((e) => ({ date: e.date, time: e.time ?? '', title: e.title, url: safeUrl(e.url) })),
-    news: ctx.news.map((n) => n.date),
-    updated: ctx.updated ? ctx.updated.toISOString() : '',
-    week: weekCount,
-  };
-  return html`<section class="live" aria-label="Jonava dabar">
-  <div class="wrap live__row">
-    <p class="live__title"><span class="live-dot" aria-hidden="true"></span>Jonava dabar</p>
-    <p class="live__item" data-live="open"><span class="live__num">${open.open}</span><span class="live__label">dirba dabar <small>iš ${open.total} kavinių ir barų</small></span></p>
-    <p class="live__item" data-live="today"><span class="live__num">${today}</span><span class="live__label">${plural(today, ['renginys', 'renginiai', 'renginių'])} šiandien</span></p>
-    ${next ? html`<a class="live__item" data-live="next" href="${safeUrl(next.event.url)}" rel="noopener"><span class="live__num live__num--text">${untilText(next.ms)}</span><span class="live__label">iki „${next.event.title}“</span></a>`
-      : html`<p class="live__item" data-live="next"><span class="live__num live__num--text">–</span><span class="live__label">artimiausių renginių nėra</span></p>`}
-    <p class="live__item" data-live="news"><span class="live__num">${news}</span><span class="live__label">${plural(news, ['naujiena', 'naujienos', 'naujienų'])} šiandien</span></p>
-  </div>
-  ${raw(`<script type="application/json" id="gyvai-duomenys">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`)}
-</section>`;
 }
 
 // ---------- Jonava skaičiais ----------
@@ -391,7 +363,7 @@ export function home(ctx) {
   <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg" rel="noopener">Aidas U.</a>, CC BY 3.0`}</p>
 </section>
 ${ticker(ctx)}
-${liveBand(ctx, week.length)}
+${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
 
 <section class="section wrap split" id="savaite" aria-labelledby="savaite-h">
   <div class="split__side">

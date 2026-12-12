@@ -176,30 +176,24 @@ test('pradžia: šaltis (−5° ir šalčiau) ir vėjas perduodami fono efektui,
   assert.match(home.match(/<button type="button" class="wx__day"[^>]*>/)[0], /data-frost="1"/);
 });
 
-test('pradžia: gyva svetainė – „Jonava dabar“, bėganti juosta, pulsas, paros laikas ir duomenys naršyklei', async () => {
+test('pradžia: gyva svetainė – bėganti juosta, pulsas, paros laikas; be „Jonava dabar“ ir „Atnaujinta“ poraštėje', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') }); // 21:30 Vilniuje
   const home = page(out, 'index.html');
-  // Pradžios ekranas: paros laikas, pulso ritmas, „gyvai“ eilutė
   const hero = home.match(/<section class="hero"[^>]*>/)[0];
   assert.match(hero, /data-phase="naktis"/);
   assert.match(hero, /style="--beat: [\d.]+s"/);
   assert.match(home, /class="hero__live"[\s\S]*?Gyvai[\s\S]*?miesto pulsas \d+/);
-  // Juosta „Jonava dabar“: keturi skaičiai
-  const live = home.match(/<section class="live"[\s\S]*?<\/section>/)[0];
-  for (const k of ['open', 'today', 'next', 'news']) assert.match(live, new RegExp(`data-live="${k}"`));
   // Bėganti juosta: naujienos ir renginiai, antra kopija paslėpta nuo ekrano skaitytuvų
   const ticker = home.match(/<div class="ticker"[\s\S]*?<\/div>\s*<\/div>/)[0];
   assert.match(ticker, /Naujiena ·/);
   assert.match(ticker, /<ul class="ticker__list" aria-hidden="true">/);
-  // Duomenys naršyklei: JSON, kuriame „<“ užkoduotas
-  const json = home.match(/<script type="application\/json" id="gyvai-duomenys">([\s\S]*?)<\/script>/)[1];
-  assert.doesNotMatch(json, /</);
-  const d = JSON.parse(json);
-  assert.ok(Array.isArray(d.hours) && d.hours.every((h) => typeof h === 'string' && h));
-  assert.ok(d.events.length > 0 && d.events.every((e) => e.date && 'time' in e && e.title));
-  assert.ok(Array.isArray(d.news));
-  assert.equal(typeof d.updated, 'string');
+  // Išimta savininko prašymu
+  assert.doesNotMatch(home, /class="live"|gyvai-duomenys|Jonava dabar/);
+  assert.doesNotMatch(home, /<p>Atnaujinta /);
+  assert.match(home, /class="foot__bottom wrap">\s*<p>Svetainę sukūrė/);
+  // Oras jaučiamas ir nuslinkus žemyn: antra drobė visam puslapiui
+  assert.match(home, /<canvas class="page-fx" aria-hidden="true"><\/canvas>/);
 });
 
 test('logotipo širdelė: viršuje, didžiajame užraše ir apačioje, o ekrano skaitytuvui – „Jonava“', async () => {
