@@ -534,7 +534,7 @@ export function eventPage(e, ctx) {
       <nav class="crumbs" aria-label="Kelias"><a href="${u('/renginiai/')}">Renginiai</a><span aria-hidden="true">/</span><span>${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span></nav>
       <h1 class="evd__title">${e.title}</h1>
       <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
-      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(e)}">` : ''}
+      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(e)}" data-zoom data-full="${safeUrl(d.image)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
       ${d.about?.length ? html`<div class="prose">${d.about.map((t) => html`<p>${t}</p>`)}</div>` : ''}
       <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Visas aprašymas – jkc.lt ${icon('i-ext')}</a></p>
     </div>
@@ -637,9 +637,10 @@ export function placePage(p, ctx) {
   const fromCenter = distanceKm(center, [p.lat, p.lon]);
   const body = html`
 <article class="place">
-  <div class="place__hero${p.image ? '' : ' place__hero--ph'}">
+  <div class="place__hero${p.image ? '' : ' place__hero--ph'}"${p.image ? html` data-zoom data-full="${u(`/img/vietos/${p.image.file}`)}" data-w="960" data-h="720" data-cap="${p.name} · Nuotr. ${p.image.author}" role="button" tabindex="0" aria-label="Didinti nuotrauką: ${p.name}"` : ''}>
     ${placeVisual(p, '100vw', true)}
   </div>
+  ${p.image ? lightbox : ''}
   <div class="wrap place__grid">
     <div class="place__main">
       <nav class="crumbs" aria-label="Kelias"><a href="${u('/lankytinos-vietos/')}">Ką pamatyti</a><span aria-hidden="true">/</span><span>${p.category}</span></nav>

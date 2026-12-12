@@ -306,3 +306,19 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   assert.match(css, /@view-transition\s*{\s*navigation: auto;/);
   assert.match(css, /prefers-reduced-motion/);
 });
+
+test('priartinimas: vietos nuotrauka ir renginio plakatas atsidaro per visą ekraną, pradžia artėja slenkant', async () => {
+  const { data, out } = setup();
+  const list = events(fx('jkc-renginiai.html'));
+  for (const e of list) e.details = { image: 'https://www.jkc.lt/storage/x.jpg', about: [], price: '', tickets: '' };
+  writeFileSync(join(data, 'renginiai.json'), JSON.stringify(list));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const place = page(out, 'lankytinos-vietos/joniniu-slenis/index.html');
+  assert.match(place, /class="place__hero"[^>]*data-zoom/);
+  assert.match(place, /<dialog class="lb"/);
+  const slug = list.find((e) => e.date === '2026-12-11').url.split('/').pop();
+  const ev = page(out, `renginiai/${slug}/index.html`);
+  assert.match(ev, /<img class="evd__img"[^>]*data-zoom/);
+  assert.match(ev, /<dialog class="lb"/);
+  assert.match(page(out, 'css/site.css'), /animation-timeline: scroll\(root\)/);
+});

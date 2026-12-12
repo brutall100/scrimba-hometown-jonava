@@ -128,29 +128,54 @@ if (maps.length) {
   maps.forEach((m) => io.observe(m));
 }
 
-// Galerija: didelė nuotrauka lange, rodyklės ir klavišai ← →
+// Didelė nuotrauka lange: galerija (rodyklės ir klavišai ← →), vietos nuotrauka ir renginio plakatas ([data-zoom]).
+// Atsidarant nuotrauka „išauga“ iš tos vietos, kurią paspaudėte.
 const lb = $('.lb');
 if (lb) {
   const img = $('.lb__img', lb);
   const cap = $('.lb__cap', lb);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let items = [];
   let at = 0;
+  const fromGallery = (li) => {
+    const a = $('a', li);
+    return { src: a.dataset.full, w: a.dataset.w, h: a.dataset.h, alt: $('img', a).alt, cap: [...$('.gal__cap', li).children].map((s) => s.textContent.trim()).join(' · ') };
+  };
   const show = (i) => {
     at = (i + items.length) % items.length;
-    const a = $('a', items[at]);
-    img.src = a.dataset.full;
-    img.width = a.dataset.w;
-    img.height = a.dataset.h;
-    img.alt = $('img', a).alt;
-    cap.textContent = [...$('.gal__cap', items[at]).children].map((s) => s.textContent.trim()).join(' · ');
+    const it = items[at];
+    img.src = it.src;
+    for (const k of ['width', 'height']) { const v = it[k[0]]; if (v) img[k] = v; else img.removeAttribute(k); }
+    img.alt = it.alt || '';
+    cap.textContent = it.cap || '';
+    lb.classList.toggle('lb--one', items.length < 2);
   };
+  const grow = (from) => {
+    if (still || !from) return;
+    requestAnimationFrame(() => {
+      const a = from.getBoundingClientRect(), b = img.getBoundingClientRect();
+      if (!b.width || !a.width) return;
+      const k = a.width / b.width;
+      const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+      img.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    });
+  };
+  const open = (list, i, from) => { items = list; show(i); lb.showModal(); grow(from); };
   document.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     const a = e.target.closest('.gal__item a');
-    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    items = $$('.gal__item', a.closest('.gal')).filter((li) => !li.hidden);
-    show(items.indexOf(a.parentElement));
-    lb.showModal();
+    if (a) {
+      e.preventDefault();
+      const lis = $$('.gal__item', a.closest('.gal')).filter((li) => !li.hidden);
+      open(lis.map(fromGallery), lis.indexOf(a.parentElement), $('img', a));
+      return;
+    }
+    const z = e.target.closest('[data-zoom]');
+    if (z) open([{ src: z.dataset.full, w: z.dataset.w, h: z.dataset.h, alt: $('img', z)?.alt ?? z.alt, cap: z.dataset.cap }], 0, z.tagName === 'IMG' ? z : $('img', z));
+  });
+  document.addEventListener('keydown', (e) => {
+    const z = e.target.closest?.('[data-zoom]');
+    if (z && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); z.click(); }
   });
   $('.lb__prev', lb).addEventListener('click', () => show(at - 1));
   $('.lb__next', lb).addEventListener('click', () => show(at + 1));

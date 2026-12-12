@@ -572,6 +572,17 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .lb__prev { left: 1rem; top: 50%; translate: 0 -50%; }
 .lb__next { right: 1rem; top: 50%; translate: 0 -50%; }
 .lb__flip { transform: scaleX(-1); }
+.lb--one .lb__prev, .lb--one .lb__next { display: none; }
+.lb__img { touch-action: pinch-zoom; }
+[data-zoom] { cursor: zoom-in; }
+
+/* Slenkant žemyn pradžios nuotrauka lėtai artėja (naršyklė pati susieja su slinkimu; senesnėse – nieko) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero__media { animation: hero-zoom linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  }
+}
+@keyframes hero-zoom { to { scale: 1.22; } }
 @media (max-width: 640px) {
   .lb__prev, .lb__next { top: auto; bottom: 1rem; translate: none; }
   .lb__fig { padding-bottom: 5rem; }
