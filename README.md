@@ -16,7 +16,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Perėjimai:** tarp puslapių – naršyklės View Transitions (renginio plakatas „išskrenda“ į renginio puslapį), slenkant kortelės švelniai išnyra. Su „mažiau judesio“ nustatymu abu išjungti.
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
 - **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
-- **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…). Pradinės nuotraukos yra pačioje svetainėje (`content/galerija.json`, failai `public/img/galerija/`), o naujos ateina iš valdymo panelės. Žmonių veidai sulieti automatiškai.
+- **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…). Nuotraukos ateina iš valdymo panelės. Galima įdėti ir pačioje svetainėje (`content/galerija.json`, failai `public/img/galerija/`) – jos rodomos po panelės nuotraukų. Kol nuotraukų nėra, galerija ir jos meniu punktas nerodomi. Žmonių veidai sulieti automatiškai.
 - Šviesus ir tamsus režimai, pritaikyta telefonui, `sitemap.xml`.
 
 ## Kaip tai veikia
