@@ -81,7 +81,7 @@ test('kai kavinių duomenų nėra, rodoma atsarginė kopija', async () => {
   const data = mkdtempSync(join(tmpdir(), 'vj-empty-'));
   const out = mkdtempSync(join(tmpdir(), 'vj-dist-'));
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
-  assert.match(page(out, 'kur-pavalgyti/index.html'), /class="food"/);
+  assert.match(page(out, 'kur-pavalgyti/index.html'), /class="fdc"/);
 });
 
 test('pradžioje rodoma juosta „Jonava skaičiais“ (ir su atsargine kopija)', async () => {
@@ -264,4 +264,45 @@ test('naujienos atsidaro naujame skirtuke', async () => {
     assert.ok(links?.length, f);
     for (const a of links) assert.match(a, /target="_blank" rel="noopener"/, a);
   }
+});
+
+test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async () => {
+  const { data, out } = setup();
+  const list = events(fx('jkc-renginiai.html'));
+  for (const e of list) e.details = { image: `https://www.jkc.lt/storage/${e.url.split('/').pop()}.jpg`, about: [], price: '8 €', tickets: '' };
+  const kino = list.find((e) => e.date === '2026-12-12');
+  kino.title = 'Kino filmas „Tėvas“';
+  kino.details.price = 'Renginys nemokamas';
+  writeFileSync(join(data, 'renginiai.json'), JSON.stringify(list));
+  const nws = news(fx('jonavoszinios.xml'), 'Jonavos žinios');
+  nws[0].image = 'https://www.jonavoszinios.lt/storage/a-hw.jpg';
+  writeFileSync(join(data, 'naujienos.json'), JSON.stringify(nws));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+
+  const ev = page(out, 'renginiai/index.html');
+  assert.match(ev, /class="evtop"/); // artimiausias renginys
+  assert.match(ev, /<a class="evc"[^>]*data-tags="[^"]*"/);
+  assert.match(ev, /data-tags="[^"]*\bkinas\b[^"]*\bnemokami\b[^"]*"[^>]*>[\s\S]*?Kino filmas „Tėvas“/);
+  assert.match(ev, /<img[^>]+src="https:\/\/www\.jkc\.lt\/storage\/[^"]+\.jpg"[^>]+referrerpolicy="no-referrer"/);
+  for (const chip of ['Šią savaitę', 'Savaitgalį', 'Kinas', 'Nemokami']) assert.match(ev, new RegExp(`class="chip"[^>]*>${chip}<`), chip);
+  assert.match(ev, /data-group/);
+  // Plakatas „išskrenda“ į renginio puslapį: tas pats perėjimo vardas sąraše ir puslapyje
+  const slug = list.find((e) => e.date === '2026-12-11').url.split('/').pop();
+  const name = `view-transition-name: p-${slug}`;
+  assert.ok(ev.includes(name), name);
+  assert.ok(page(out, `renginiai/${slug}/index.html`).includes(name));
+
+  const nw = page(out, 'naujienos/index.html');
+  assert.match(nw, /class="nwlead"[\s\S]*?<img[^>]+src="https:\/\/www\.jonavoszinios\.lt\/storage\/a-hw\.jpg"/);
+  assert.match(nw, /class="nwc"/);
+  assert.match(nw, /class="nph"/); // be nuotraukos – langelis su šaltiniu
+
+  const fd = page(out, 'kur-pavalgyti/index.html');
+  assert.match(fd, /<article class="fdc"[^>]*data-type="Kavinė"/);
+  assert.match(fd, /class="fdico"/);
+  assert.match(fd, /id="atidaryta-dabar"/);
+
+  const css = page(out, 'css/site.css');
+  assert.match(css, /@view-transition\s*{\s*navigation: auto;/);
+  assert.match(css, /prefers-reduced-motion/);
 });

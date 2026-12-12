@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse as parseEvents, parseDetails, addDetails } from '../src/fetch/renginiai.js';
-import { parse as parseNews } from '../src/fetch/naujienos.js';
+import { parse as parseNews, addImages } from '../src/fetch/naujienos.js';
 import { parse as parseWeather, effect } from '../src/fetch/orai.js';
 import { parse as parseFood } from '../src/fetch/maistas.js';
 
@@ -73,6 +73,38 @@ test('renginiai: per vieną kartą parsiunčiama ne daugiau kaip 8 puslapiai', a
   const out = await addDetails(list, [], async () => { n++; return '<html></html>'; });
   assert.equal(n, 8);
   assert.equal(out.filter((e) => e.details).length, 8);
+});
+
+test('naujienos: nuotrauka iš RSS aprašymo', () => {
+  const xml = `<rss><channel><item><title>A</title><link>https://x.lt/a</link><pubDate>Sat, 12 Dec 2026 10:45:00 +0200</pubDate>
+    <description><![CDATA[<p>Tekstas apie miestą.</p> <p><img src="https://x.lt/storage/1/a-hw.jpg" alt=""></p>]]></description></item>
+    <item><title>B</title><link>https://x.lt/b</link><pubDate>Sat, 12 Dec 2026 09:00:00 +0200</pubDate><description>Be nuotraukos.</description></item></channel></rss>`;
+  const [a, b] = parseNews(xml, 'X');
+  assert.equal(a.image, 'https://x.lt/storage/1/a-hw.jpg');
+  assert.equal(a.summary, 'Tekstas apie miestą.');
+  assert.equal(b.image, undefined); // dar nežinoma – bus ieškoma straipsnyje
+});
+
+test('naujienos: be nuotraukos – imama iš straipsnio (og:image), žinomos neklausiamos', async () => {
+  const list = [
+    { title: 'A', url: 'https://x.lt/a', image: 'https://x.lt/a.jpg' },
+    { title: 'B', url: 'https://x.lt/b' },
+    { title: 'C', url: 'https://x.lt/c' },
+    { title: 'D', url: 'https://x.lt/d' },
+  ];
+  const prev = [{ title: 'C', url: 'https://x.lt/c', image: 'https://x.lt/c-sena.jpg' }];
+  const asked = [];
+  const load = async (url) => {
+    asked.push(url);
+    if (url.endsWith('/d')) throw new Error('neveikia');
+    return '<meta property="og:image" content="https://x.lt/b-og.jpg"><meta property="og:image" content="https://x.lt/kita.jpg">';
+  };
+  const out = await addImages(list, prev, load);
+  assert.deepEqual(asked, ['https://x.lt/b', 'https://x.lt/d']);
+  assert.deepEqual(out.map((n) => n.image), ['https://x.lt/a.jpg', 'https://x.lt/b-og.jpg', 'https://x.lt/c-sena.jpg', undefined]);
+  // Straipsnis be og:image – pažymima tuščiu, kad nebūtų klausiama kas valandą
+  const none = await addImages([{ title: 'E', url: 'https://x.lt/e' }], [], async () => '<html></html>');
+  assert.equal(none[0].image, '');
 });
 
 test('naujienos: skaito RSS su CDATA ir be jo', () => {

@@ -113,16 +113,16 @@ ${body}
     <div class="foot__col">
       <h2>Iš kur informacija</h2>
       <ul>
-        <li>Renginiai: <a href="https://www.jkc.lt/renginiai" rel="noopener">Jonavos kultūros centras</a></li>
-        <li>Naujienos: <a href="https://www.jonavoszinios.lt" rel="noopener">Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt" rel="noopener">Jonavos naujienos</a></li>
-        <li>Orai: <a href="https://www.meteo.lt" rel="noopener">LHMT</a></li>
-        <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap</a></li>
-        <li>Nuotraukos: <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a> ir jonaviečiai, autoriai nurodyti prie nuotraukų</li>
+        <li>Renginiai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a></li>
+        <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a></li>
+        <li>Orai: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
+        <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a></li>
+        <li>Nuotraukos: <a href="https://commons.wikimedia.org"${NEW_TAB}>Wikimedia Commons</a> ir jonaviečiai, autoriai nurodyti prie nuotraukų</li>
       </ul>
     </div>
   </div>
   <div class="foot__bottom wrap">
-    <p>Svetainę sukūrė ${cfg.creatorUrl ? html`<a href="${cfg.creatorUrl}" rel="noopener">${cfg.creator}</a>` : html`<strong>${cfg.creator}</strong>`}</p>
+    <p>Svetainę sukūrė ${cfg.creatorUrl ? html`<a href="${cfg.creatorUrl}"${NEW_TAB}>${cfg.creator}</a>` : html`<strong>${cfg.creator}</strong>`}</p>
   </div>
 </footer>
 <script type="module" src="${u('/js/site.js')}?v=${ctx.version}"></script>
@@ -132,7 +132,7 @@ ${body}
 }
 
 // ---------- Mažos dalys ----------
-const credit = (img) => (img ? html`<p class="credit">Nuotrauka: <a href="${img.source}" rel="noopener">${img.author}</a>, ${img.license}</p>` : '');
+const credit = (img) => (img ? html`<p class="credit">Nuotrauka: <a href="${img.source}"${NEW_TAB}>${img.author}</a>, ${img.license}</p>` : '');
 
 const pageHead = (title, lead, extra = '') => html`<header class="phead wrap">
   <h1 class="phead__title">${title}</h1>
@@ -204,8 +204,8 @@ const foodRow = (f) => {
     ${f.address ? html`<p class="food__addr">${icon('i-pin')}<span>${f.address}</span></p>` : ''}
   </div>
   <div class="food__links">
-    <a class="chiplink" href="${mapsLink(f.lat, f.lon)}" rel="noopener">${icon('i-route')}Kaip nuvykti</a>
-    ${f.website ? html`<a class="chiplink" href="${safeUrl(f.website)}" rel="noopener">${icon('i-ext')}Svetainė</a>` : ''}
+    <a class="chiplink" href="${mapsLink(f.lat, f.lon)}"${NEW_TAB}>${icon('i-route')}Kaip nuvykti</a>
+    ${f.website ? html`<a class="chiplink" href="${safeUrl(f.website)}"${NEW_TAB}>${icon('i-ext')}Svetainė</a>` : ''}
   </div>
 </li>`;
 };
@@ -262,7 +262,7 @@ function statsBand(st) {
       <dd class="stat__value">${i.value}</dd>
       ${i.extra ? html`<dd class="stat__extra">${i.extra}</dd>` : ''}
     </div>`)}</dl>
-    <p class="stats__src">Šaltinis: <a href="https://osp.stat.gov.lt" rel="noopener">Lietuvos statistikos departamentas</a>. Skaičiai atnaujinami kartą per metus. Gimimai, mirtys ir santuokos – viso Jonavos rajono.</p>
+    <p class="stats__src">Šaltinis: <a href="https://osp.stat.gov.lt"${NEW_TAB}>Lietuvos statistikos departamentas</a>. Skaičiai atnaujinami kartą per metus. Gimimai, mirtys ir santuokos – viso Jonavos rajono.</p>
   </div>
 </section>`;
 }
@@ -278,7 +278,7 @@ const galleryItem = (g, p) => html`<li class="gal__item" data-theme="${p.theme}"
   </a>
   <p class="gal__cap">${p.caption ? html`<span>${p.caption}</span>` : ''}<span class="gal__by">Nuotr. ${p.author}</span></p>
 </li>`;
-const sendLink = (cls = 'btn btn--line') => (cfg.submitUrl ? html`<a class="${cls}" href="${cfg.submitUrl}" rel="noopener">Atsiųskite savo nuotrauką</a>` : '');
+const sendLink = (cls = 'btn btn--line') => (cfg.submitUrl ? html`<a class="${cls}" href="${cfg.submitUrl}"${NEW_TAB}>Atsiųskite savo nuotrauką</a>` : '');
 const lightbox = html`<dialog class="lb" aria-label="Nuotrauka">
   <figure class="lb__fig"><img class="lb__img" alt=""><figcaption class="lb__cap"></figcaption></figure>
   <button class="lb__btn lb__prev" type="button" aria-label="Ankstesnė nuotrauka">${icon('i-arrow', 'icon lb__flip')}</button>
@@ -368,7 +368,7 @@ export function home(ctx) {
     })}</ol>
     ${fx ? raw('<button type="button" class="wx__toggle" hidden>Išjungti oro efektą</button>') : ''}
   </aside>` : ''}
-  <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg" rel="noopener">Aidas U.</a>, CC BY 3.0`}</p>
+  <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg"${NEW_TAB}>Aidas U.</a>, CC BY 3.0`}</p>
 </section>
 ${ticker(ctx)}
 ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
@@ -435,34 +435,77 @@ ${galleryBand(ctx)}
   });
 }
 
+// Renginio plakatas: sąraše ir renginio puslapyje tas pats perėjimo vardas, todėl paspaudus jis „išskrenda“ į puslapį
+const posterStyle = (e) => `view-transition-name: p-${e.slug}`;
+const phBox = (letter) => html`<span class="ph" aria-hidden="true">${river('ph__river')}<span class="ph__letter">${letter}</span></span>`;
+const priceLabel = (p = '') => (/nemok/i.test(p) ? 'Nemokamai' : p.replace(/^Nuo /, 'nuo '));
+const eventTags = (e, ctx) => [
+  e.date <= ctx.weekEnd && 'savaite',
+  e.date <= ctx.weekEnd && ['šeštadienis', 'sekmadienis'].includes(day.weekday(e.date)) && 'savaitgalis',
+  /\bkino\b|\bfilmas\b/i.test(e.title) && 'kinas',
+  /nemok/i.test(e.details?.price ?? '') && 'nemokami',
+].filter(Boolean).join('|');
+
+const eventCard = (e, ctx) => {
+  const price = priceLabel(e.details?.price);
+  return html`<a class="evc" href="${eventHref(e)}" data-tags="${eventTags(e, ctx)}">
+  <span class="evc__img">${e.details?.image
+    ? html`<img src="${safeUrl(e.details.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(e)}">`
+    : phBox(e.title.charAt(0))}
+    <span class="evc__date"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</span>
+    ${price ? html`<span class="evc__price${price === 'Nemokamai' ? ' is-free' : ''}">${price}</span>` : ''}
+  </span>
+  <span class="evc__body">
+    <span class="evc__when${e.date === ctx.today ? ' is-today' : ''}">${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? html` · ${e.time}` : ''}</span>
+    <span class="evc__title">${e.title}</span>
+    ${e.venue ? html`<span class="evc__venue">${icon('i-pin')}${e.venue}</span>` : ''}
+  </span>
+</a>`;
+};
+
 export function eventsPage(ctx) {
   const { events } = ctx;
+  const [first, ...rest] = events;
   const byMonth = new Map();
-  for (const e of events) {
+  for (const e of rest) {
     const m = e.date.slice(0, 7);
-    if (!byMonth.has(m)) byMonth.set(m, new Map());
-    const days = byMonth.get(m);
-    if (!days.has(e.date)) days.set(e.date, []);
-    days.get(e.date).push(e);
+    if (!byMonth.has(m)) byMonth.set(m, []);
+    byMonth.get(m).push(e);
   }
+  const fd = first?.details ?? {};
   const body = html`
-${pageHead('Renginiai Jonavoje', 'Visi artimiausi Jonavos kultūros centro renginiai: koncertai, spektakliai, kinas ir parodos. Sąrašas atnaujinamas kas valandą.')}
+${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonavos kultūros centre. Sąrašas atnaujinamas kas valandą.')}
 <div class="wrap evpage">
-  ${events.length ? [...byMonth].map(([m, days]) => html`<section class="evmonth" aria-labelledby="m-${m}">
-    <h2 class="evmonth__title" id="m-${m}">${day.monthName(`${m}-01`)}</h2>
-    ${[...days].map(([date, list]) => html`<div class="evday${date === ctx.today ? ' evday--today' : ''}">
-      <p class="evday__date"><span class="evday__num">${day.num(date)}</span><span class="evday__wd">${whenLabel(date, ctx.today, ctx.tomorrow)}</span></p>
-      <ul class="evday__list">${list.map((e) => html`<li class="ev">
-        <a href="${eventHref(e)}">
-          <span class="ev__time">${e.time || '—'}</span>
-          <span class="ev__title">${e.title}</span>
-          ${e.venue ? html`<span class="ev__venue">${icon('i-pin')}${e.venue}</span>` : ''}
-          <span class="ev__go">Plačiau ${icon('i-arrow')}</span>
-        </a>
-      </li>`)}</ul>
-    </div>`)}
-  </section>`) : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau arba žiūrėkite jkc.lt.')}
-  <p class="note">Renginių informacija paimta iš <a href="https://www.jkc.lt/renginiai" rel="noopener">jkc.lt</a>. Prieš eidami pasitikrinkite laiką organizatoriaus svetainėje.</p>
+  ${first ? html`<article class="evtop">
+    <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${fd.image
+      ? html`<img src="${safeUrl(fd.image)}" alt="" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(first)}">`
+      : phBox(first.title.charAt(0))}</a>
+    <div class="evtop__text">
+      <p class="evtop__kicker"><span class="live-dot"></span>Artimiausias renginys · ${whenLabel(first.date, ctx.today, ctx.tomorrow)}${first.time ? html` ${first.time}` : ''}</p>
+      <h2 class="evtop__title"><a href="${eventHref(first)}">${first.title}</a></h2>
+      ${fd.about?.[0] ? html`<p class="evtop__about">${clip(fd.about[0], 230)}</p>` : ''}
+      <p class="evtop__facts">${icon('i-pin')}${first.venue || JKC.name}${fd.price ? html` · ${fd.price}` : ''}</p>
+      <p class="evtop__btns">
+        ${fd.tickets ? html`<a class="btn btn--primary" href="${safeUrl(fd.tickets)}"${NEW_TAB}>Pirkti bilietus ${icon('i-ext')}</a>` : ''}
+        <a class="btn btn--line" href="${eventHref(first)}">Plačiau ${icon('i-arrow')}</a>
+      </p>
+    </div>
+  </article>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau arba žiūrėkite jkc.lt.')}
+  ${rest.length ? html`<div class="filters" role="group" aria-label="Rodyti renginius" data-filter-for="#renginiai">
+    <button type="button" class="chip" aria-pressed="true" data-value="">Visi <span class="count">${rest.length}</span></button>
+    <button type="button" class="chip" aria-pressed="false" data-value="savaite">Šią savaitę</button>
+    <button type="button" class="chip" aria-pressed="false" data-value="savaitgalis">Savaitgalį</button>
+    <button type="button" class="chip" aria-pressed="false" data-value="kinas">Kinas</button>
+    <button type="button" class="chip" aria-pressed="false" data-value="nemokami">Nemokami</button>
+  </div>
+  <div id="renginiai" data-attr="tags">
+    ${[...byMonth].map(([m, list]) => html`<section class="evmonth" data-group aria-labelledby="m-${m}">
+      <h2 class="evmonth__title" id="m-${m}">${day.monthName(`${m}-01`)}</h2>
+      <div class="evgrid">${list.map((e) => eventCard(e, ctx))}</div>
+    </section>`)}
+  </div>
+  <p class="empty" id="renginiai-tuscia" hidden>Tokių renginių artimiausiu metu nėra. Pabandykite kitą filtrą.</p>` : ''}
+  <p class="note">Renginių informacija paimta iš <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>jkc.lt</a>. Prieš eidami pasitikrinkite laiką organizatoriaus svetainėje.</p>
 </div>`;
   return layout({
     path: '/renginiai/',
@@ -491,7 +534,7 @@ export function eventPage(e, ctx) {
       <nav class="crumbs" aria-label="Kelias"><a href="${u('/renginiai/')}">Renginiai</a><span aria-hidden="true">/</span><span>${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span></nav>
       <h1 class="evd__title">${e.title}</h1>
       <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
-      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" referrerpolicy="no-referrer">` : ''}
+      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(e)}">` : ''}
       ${d.about?.length ? html`<div class="prose">${d.about.map((t) => html`<p>${t}</p>`)}</div>` : ''}
       <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Visas aprašymas – jkc.lt ${icon('i-ext')}</a></p>
     </div>
@@ -612,13 +655,13 @@ export function placePage(p, ctx) {
         <div><dt>Nuo centro</dt><dd>${fmtKm(fromCenter)}</dd></div>
         <div><dt>Tipas</dt><dd>${p.category}</dd></div>
       </dl>
-      <a class="btn btn--primary btn--block" href="${mapsLink(p.lat, p.lon)}" rel="noopener">${icon('i-route')} Kaip nuvykti</a>
+      <a class="btn btn--primary btn--block" href="${mapsLink(p.lat, p.lon)}"${NEW_TAB}>${icon('i-route')} Kaip nuvykti</a>
       ${mapBlock([placePoint(p)], `${p.name} žemėlapyje`)}
     </aside>
   </div>
   ${nearFood.length ? html`<section class="section wrap" aria-labelledby="food-near-h">
     <h2 class="h2" id="food-near-h">Pavalgyti netoliese</h2>
-    <ul class="nearfood">${nearFood.map(({ f, d }) => html`<li><a href="${mapsLink(f.lat, f.lon)}" rel="noopener"><span class="nearfood__name">${f.name}</span><span class="nearfood__meta">${f.type} · ${fmtKm(d)}</span></a></li>`)}</ul>
+    <ul class="nearfood">${nearFood.map(({ f, d }) => html`<li><a href="${mapsLink(f.lat, f.lon)}"${NEW_TAB}><span class="nearfood__name">${f.name}</span><span class="nearfood__meta">${f.type} · ${fmtKm(d)}</span></a></li>`)}</ul>
   </section>` : ''}
   <section class="section section--tint" aria-labelledby="near-h">
     <div class="wrap">
@@ -646,21 +689,48 @@ export function placePage(p, ctx) {
   });
 }
 
+// Kavinių tipai: spalva ir piešinukas (nuotraukų OpenStreetMap neduoda)
+const FOOD_TYPES = {
+  'Kavinė': { plural: 'Kavinės', c: '#e9c58f', k: '#4a2c05', d: 'M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c0 1.2 1 1.3 1 2.5M11.5 3.5c0 1.2 1 1.3 1 2.5' },
+  'Restoranas': { plural: 'Restoranai', c: '#bcd7d3', k: '#0f3d42', d: 'M7 3v7a2 2 0 0 0 4 0V3M9 10v11M17 21V3c-2 1.5-3 4-3 7h3' },
+  'Greitas maistas': { plural: 'Greitas maistas', c: '#f0b9a0', k: '#4f1f0b', d: 'M4.5 11a7.5 6 0 0 1 15 0zM4 14h16M5 17h14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z' },
+  'Baras': { plural: 'Barai', c: '#c9c3e6', k: '#231c4a', d: 'M6 4h12l-1.5 7a4.5 4.5 0 0 1-9 0zM12 15.5V20M8.5 20h7M6.6 7.5h10.8' },
+};
+const foodType = (t) => FOOD_TYPES[t] ?? FOOD_TYPES.Restoranas;
+const foodIcon = (t) => html`<span class="fdico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${foodType(t).d}"/></svg></span>`;
+const foodVars = (t) => `--c: ${foodType(t).c}; --k: ${foodType(t).k}`;
+
+const foodCard = (f) => {
+  const rules = parseHours(f.hours);
+  const c = cuisine(f.cuisine);
+  return html`<article class="fdc" data-type="${f.type}"${f.hours && rules ? html` data-hours="${f.hours}"` : ''} style="${foodVars(f.type)}">
+  <p class="fdc__top">${foodIcon(f.type)}<span class="fdc__type">${f.type}</span><span class="badge" data-short hidden></span></p>
+  <h3 class="fdc__name">${f.name}</h3>
+  ${c ? html`<p class="fdc__cuisine">${capitalize(c)}</p>` : ''}
+  <p class="fdc__line">${icon('i-clock')}<span>${rules ? formatHours(rules) : 'Darbo laikas nenurodytas'}</span></p>
+  ${f.address ? html`<p class="fdc__line">${icon('i-pin')}<span>${f.address}</span></p>` : ''}
+  <p class="fdc__btns">
+    <a class="chiplink" href="${mapsLink(f.lat, f.lon)}"${NEW_TAB}>${icon('i-route')}Kaip nuvykti</a>
+    ${f.website ? html`<a class="chiplink" href="${safeUrl(f.website)}"${NEW_TAB}>${icon('i-ext')}Svetainė</a>` : ''}
+  </p>
+</article>`;
+};
+
 export function foodPage(ctx) {
-  const PLURAL = { Restoranas: 'Restoranai', Kavinė: 'Kavinės', 'Greitas maistas': 'Greitas maistas', Baras: 'Barai' };
-  const types = Object.keys(PLURAL).filter((t) => ctx.food.some((f) => f.type === t));
+  const types = Object.keys(FOOD_TYPES).filter((t) => ctx.food.some((f) => f.type === t));
   const body = html`
 ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas maistas. Ženkliukas rodo, ar vieta dabar atidaryta.')}
 <div class="wrap">
   <div class="filters" role="group" aria-label="Rodyti pagal tipą" data-filter-for="#maistas">
-    <button type="button" class="chip" aria-pressed="true" data-value="">Visos</button>
-    ${types.map((t) => html`<button type="button" class="chip" aria-pressed="false" data-value="${t}">${PLURAL[t]}</button>`)}
+    <button type="button" class="chip" aria-pressed="true" data-value="">Visos <span class="count">${ctx.food.length}</span></button>
+    ${types.map((t) => html`<button type="button" class="chip chip--type" aria-pressed="false" data-value="${t}" style="${foodVars(t)}">${foodIcon(t)}${FOOD_TYPES[t].plural} <span class="count">${ctx.food.filter((f) => f.type === t).length}</span></button>`)}
     <label class="switch"><input type="checkbox" id="tik-atidaryta"><span>Tik dabar atidaryta</span></label>
   </div>
+  <p class="fdnow" id="atidaryta-dabar" hidden><span class="live-dot"></span><span></span></p>
   <h2 class="sr-only">Visos vietos</h2>
-  ${ctx.food.length ? html`<ul class="foodlist" id="maistas" data-attr="type">${ctx.food.map(foodRow)}</ul>` : empty('Sąrašas ruošiamas. Užsukite vėliau.')}
+  ${ctx.food.length ? html`<div class="fdgrid" id="maistas" data-attr="type">${ctx.food.map(foodCard)}</div>` : empty('Sąrašas ruošiamas. Užsukite vėliau.')}
   <p class="empty" id="maistas-tuscia" hidden>Pagal pasirinktus filtrus vietų nėra. Pabandykite kitą tipą.</p>
-  <p class="note">Duomenys iš <a href="https://www.openstreetmap.org" rel="noopener">OpenStreetMap</a>. Juos pildo savanoriai, todėl darbo laikas gali būti netikslus. Radote klaidą? Pataisyti galite openstreetmap.org.</p>
+  <p class="note">Duomenys iš <a href="https://www.openstreetmap.org"${NEW_TAB}>OpenStreetMap</a>. Juos pildo savanoriai, todėl darbo laikas gali būti netikslus. Radote klaidą? Pataisyti galite openstreetmap.org.</p>
   ${ctx.food.length ? html`<section class="section" aria-labelledby="fmap-h">
     <h2 class="h2" id="fmap-h">Žemėlapyje</h2>
     ${mapBlock(ctx.food.map((f) => ({ n: f.name, lat: f.lat, lon: f.lon, url: mapsLink(f.lat, f.lon), food: 1 })), 'Kavinių ir restoranų žemėlapis')}
@@ -675,12 +745,36 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
   });
 }
 
+// Po nuotrauka visada yra langelis su šaltinio pavadinimu: jei nuotraukos nėra arba svetainė jos neduoda, matosi jis
+const newsImg = (n) => html`<span class="nph" aria-hidden="true">${river('ph__river')}<b>${n.source}</b></span>${n.image
+  ? html`<img src="${safeUrl(n.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+  : ''}`;
+
 export function newsPage(ctx) {
-  const full = { ...ctx, full: true };
+  const [lead, ...rest] = ctx.news;
+  const sources = [...new Set(rest.map((n) => n.source))];
   const body = html`
-${pageHead('Jonavos naujienos', 'Naujausios antraštės iš vietos naujienų portalų. Visas straipsnis atsidaro šaltinio svetainėje.')}
+${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas straipsnis atsidaro naujame skirtuke.')}
 <div class="wrap">
-  ${ctx.news.length ? html`<ul class="newslist newslist--page">${ctx.news.map((n) => newsItem(n, full))}</ul>` : empty('Naujienų kol kas nėra. Užsukite vėliau.')}
+  ${lead ? html`<a class="nwlead" href="${safeUrl(lead.url)}"${NEW_TAB}>
+    <span class="nwlead__img">${newsImg(lead)}</span>
+    <span class="nwlead__text">
+      <span class="nwsrc">${lead.source} · ${relative(lead.date, ctx.now)}</span>
+      <span class="nwlead__title">${lead.title}</span>
+      ${lead.summary ? html`<span class="nwlead__sum">${lead.summary}</span>` : ''}
+      <span class="nwmore">Skaityti ${icon('i-ext')}</span>
+    </span>
+  </a>` : empty('Naujienų kol kas nėra. Užsukite vėliau.')}
+  ${rest.length ? html`${sources.length > 1 ? html`<div class="filters" role="group" aria-label="Rodyti pagal šaltinį" data-filter-for="#naujienos">
+    <button type="button" class="chip" aria-pressed="true" data-value="">Visos</button>
+    ${sources.map((x) => html`<button type="button" class="chip" aria-pressed="false" data-value="${x}">${x}</button>`)}
+  </div>` : ''}
+  <ul class="nwgrid" id="naujienos" data-attr="src">${rest.map((n) => html`<li data-src="${n.source}">
+    <a class="nwc" href="${safeUrl(n.url)}"${NEW_TAB}>
+      <span class="nwc__img">${newsImg(n)}</span>
+      <span class="nwc__body"><span class="nwsrc">${n.source} · ${relative(n.date, ctx.now)}</span><span class="nwc__title">${n.title}</span></span>
+    </a>
+  </li>`)}</ul>` : ''}
 </div>`;
   return layout({
     path: '/naujienos/',

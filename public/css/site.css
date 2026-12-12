@@ -351,10 +351,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .news a:hover .news__title { text-decoration: underline; text-underline-offset: .2em; }
 .news--big .news__title { font: 650 clamp(1.5rem, 2.6vw, 2rem)/1.15 var(--display); letter-spacing: -.015em; }
 .news__sum { color: var(--band-ink-2); max-width: 70ch; }
-.newslist--page { border-color: var(--line); max-width: 860px; }
-.newslist--page .news { border-color: var(--line); }
-.newslist--page .news a { color: var(--ink); }
-.newslist--page .news__meta, .newslist--page .news__sum { color: var(--ink-2); }
 
 /* ---------- Žemėlapis ---------- */
 .map { height: clamp(320px, 50vw, 480px); border-radius: var(--radius); background: var(--paper-2); border: 1px solid var(--line); overflow: hidden; z-index: 0; }
@@ -376,27 +372,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- Renginių puslapis ---------- */
 .evpage { padding-bottom: 5rem; }
-.evmonth + .evmonth { margin-top: 3.5rem; }
+.evmonth { margin-top: 2.5rem; }
+.evgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1.4rem; margin-top: 1.4rem; }
 .evmonth__title { position: sticky; top: 68px; z-index: 2; padding: .75rem 0; background: var(--paper); font: 650 1.6rem/1.1 var(--display); letter-spacing: -.02em; border-bottom: 2px solid var(--ink); }
-.evday { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; padding-block: 1.25rem; border-bottom: 1px solid var(--line); }
-.evday__date { display: grid; align-content: start; line-height: 1; }
-.evday__num { font: 650 2.6rem/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums lining-nums; }
-.evday__wd { margin-top: .35rem; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
-.evday--today .evday__wd { color: var(--green); font-weight: 700; }
-.evday__list { display: grid; gap: .5rem; }
-.ev a { display: grid; grid-template-columns: 7.5rem 1fr; gap: .2rem 1rem; padding: .75rem; margin-inline: -.75rem; border-radius: 10px; color: var(--ink); text-decoration: none; transition: background-color .2s; }
-.ev a:hover { background: var(--paper-2); }
-.ev__time { grid-row: span 3; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--river); }
-.ev__title { font-weight: 700; font-size: 1.1rem; line-height: 1.3; }
-.ev__venue { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; color: var(--ink-2); }
-.ev__go { display: inline-flex; align-items: center; gap: .35rem; font-size: .88rem; font-weight: 700; color: var(--river); }
-.ev__go .icon { width: 15px; height: 15px; }
-@media (max-width: 560px) {
-  .evday { grid-template-columns: 1fr; gap: .5rem; }
-  .evday__date { display: flex; align-items: baseline; gap: .6rem; }
-  .ev a { grid-template-columns: 1fr; }
-  .ev__time { grid-row: auto; }
-}
 
 /* ---------- Vietos puslapis ---------- */
 .place__hero { position: relative; height: clamp(260px, 52vh, 560px); overflow: hidden; background: var(--band); }
@@ -418,6 +396,79 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .facts div { display: flex; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
 .facts dt { color: var(--ink-2); font-size: .92rem; }
 .facts dd { margin: 0; font-weight: 700; text-align: right; }
+/* Renginių afiša */
+.evtop { display: grid; gap: 1.75rem; align-items: center; margin-bottom: 2.5rem; padding: 1.25rem; border-radius: 24px; background: var(--band); color: var(--band-ink); }
+.evtop__img { display: block; aspect-ratio: 4 / 5; max-height: 460px; border-radius: 16px; overflow: hidden; position: relative; }
+.evtop__img img, .evtop__img .ph { width: 100%; height: 100%; object-fit: cover; }
+.evtop__kicker { display: flex; align-items: center; gap: .5rem; font-weight: 700; color: var(--amber); }
+.evtop__title { margin-top: .6rem; font: 700 clamp(1.9rem, 4vw, 3.2rem)/1.05 var(--display); letter-spacing: -.03em; overflow-wrap: anywhere; }
+.evtop__title a { color: inherit; text-decoration: none; }
+.evtop__title a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.evtop__about { margin-top: 1rem; max-width: 52ch; color: var(--band-ink-2); }
+.evtop__facts { display: flex; align-items: center; gap: .4rem; margin-top: 1rem; font-weight: 600; }
+.evtop__btns { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+.evtop .btn--line { border-color: var(--band-ink); color: var(--band-ink); }
+.evtop .btn--line:hover { background: var(--band-ink); color: var(--band); }
+@media (min-width: 800px) { .evtop { grid-template-columns: 340px 1fr; gap: 3rem; padding: 2rem; } }
+@media (max-width: 799px) { .evtop__img { aspect-ratio: 4 / 3; } .evtop__img img { object-position: center 25%; } }
+.evc { display: grid; grid-template-rows: auto 1fr; border-radius: 18px; overflow: hidden; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.evc:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.evc__img { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--band); }
+.evc__img img, .evc__img .ph { width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
+.evc:hover .evc__img img { scale: 1.04; }
+.evc__date { position: absolute; left: 12px; top: 12px; display: grid; justify-items: center; padding: .45rem .65rem .4rem; border-radius: 12px; background: var(--card); color: var(--river); font: 700 .7rem/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+.evc__date b { font: 700 1.7rem/1 var(--display); color: var(--ink); letter-spacing: 0; }
+.evc__price { position: absolute; right: 12px; bottom: 12px; padding: .35rem .7rem; border-radius: 99px; background: var(--amber); color: var(--amber-ink); font-weight: 700; font-size: .85rem; }
+.evc__price.is-free { background: #8fcaa6; color: #0b2a1b; }
+.evc__body { display: grid; gap: .35rem; align-content: start; padding: 1rem 1.1rem 1.2rem; }
+.evc__when { font-weight: 700; font-size: .88rem; color: var(--river); }
+.evc__when.is-today { color: var(--green); }
+.evc__title { font-weight: 700; font-size: 1.05rem; line-height: 1.3; }
+.evc__venue { display: flex; align-items: center; gap: .3rem; font-size: .88rem; color: var(--ink-2); }
+
+/* Naujienos kortelėmis */
+.nwlead { display: grid; gap: 1.5rem; align-items: center; margin-bottom: 2.5rem; color: var(--ink); text-decoration: none; }
+.nwlead__img { display: block; aspect-ratio: 16 / 10; border-radius: 20px; overflow: hidden; background: var(--band); }
+.nwlead__img, .nwc__img { position: relative; }
+.nwlead__img img, .nwc__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
+.nwlead:hover img, .nwc:hover img { scale: 1.04; }
+.nwlead__text { display: grid; gap: .8rem; }
+.nwlead__title { font: 700 clamp(1.7rem, 3.4vw, 2.6rem)/1.1 var(--display); letter-spacing: -.02em; }
+.nwlead:hover .nwlead__title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
+.nwlead__sum { color: var(--ink-2); font-size: 1.05rem; }
+.nwmore { display: inline-flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--river); }
+@media (min-width: 900px) { .nwlead { grid-template-columns: 1.25fr 1fr; gap: 3rem; } }
+.nwsrc { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--river); }
+.nwgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 1.4rem; padding-bottom: 4rem; }
+.nwgrid li { display: grid; }
+.nwc { display: grid; grid-template-rows: auto 1fr; border-radius: 18px; overflow: hidden; background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.nwc:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.nwc__img { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--band); }
+.nwc__body { display: grid; gap: .5rem; align-content: start; padding: 1rem 1.1rem 1.25rem; }
+.nwc__title { font-weight: 700; font-size: 1.05rem; line-height: 1.35; }
+.nph { position: relative; display: grid; place-items: center; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 85% 10%, #1f6f78 0%, #133d43 45%, #0d272b 100%); }
+.nph b { position: relative; padding: 0 1rem; font: 700 1.45rem/1.1 var(--display); color: #eef2ec; text-align: center; }
+
+/* Kur pavalgyti kortelėmis */
+.fdico { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--c); color: var(--k); }
+.fdico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.chip--type { display: inline-flex; align-items: center; gap: .5rem; padding-left: .3rem; }
+.chip--type .fdico { width: 30px; height: 30px; }
+.chip--type .fdico svg { width: 18px; height: 18px; }
+.fdnow { display: flex; align-items: center; gap: .5rem; margin: -.5rem 0 1.5rem; font-weight: 600; }
+.fdgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1.2rem; }
+.fdc { display: grid; gap: .55rem; align-content: start; padding: 1.1rem 1.2rem 1.2rem; border-radius: 18px; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--c); transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.fdc:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.fdc__top { display: flex; align-items: center; gap: .6rem; }
+.fdc__top .fdico { width: 46px; height: 46px; }
+.fdc__top .fdico svg { width: 26px; height: 26px; }
+.fdc__type { font-size: .85rem; font-weight: 700; color: var(--ink-2); }
+.fdc__top .badge { margin-left: auto; white-space: nowrap; }
+.fdc__name { margin-top: .3rem; font: 700 1.45rem/1.15 var(--display); }
+.fdc__cuisine { margin-top: -.3rem; font-size: .9rem; font-style: italic; color: var(--ink-2); }
+.fdc__line { display: flex; align-items: center; gap: .45rem; font-size: .92rem; color: var(--ink-2); }
+.fdc__btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
+
 /* Renginio puslapis */
 .evd__grid { display: grid; gap: 2.5rem; padding-block: 2.5rem 1rem; }
 .evd__title { margin-top: .75rem; font: 700 clamp(2rem, 5vw, 3.4rem)/1.05 var(--display); letter-spacing: -.03em; font-variation-settings: 'opsz' 72; overflow-wrap: anywhere; }
@@ -525,3 +576,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .lb__prev, .lb__next { top: auto; bottom: 1rem; translate: none; }
   .lb__fig { padding-bottom: 5rem; }
 }
+
+
+/* ---------- Perėjimai ---------- */
+/* Tarp puslapių: naršyklė sklandžiai pakeičia vaizdą, renginio plakatas „išskrenda“ į renginio puslapį (view-transition-name) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .top { view-transition-name: top; }
+  ::view-transition-old(root) { animation: vt-out .22s ease-in both; }
+  ::view-transition-new(root) { animation: vt-in .5s var(--ease) both; }
+  ::view-transition-group(*) { animation-duration: .55s; animation-timing-function: var(--ease); }
+}
+@keyframes vt-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(16px); } }
+
+/* Slenkant: kortelės švelniai išnyra (klasę .reveal uždeda site.js, todėl be JavaScript viskas matosi) */
+.reveal .rv:not(.is-in) { opacity: 0; }
+.reveal .rv.is-in { animation: rise .7s var(--ease) var(--d, 0ms) both; }
+@keyframes rise { from { opacity: 0; translate: 0 22px; } }
+@media print { .reveal .rv { opacity: 1 !important; animation: none !important; } }

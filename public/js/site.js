@@ -46,8 +46,18 @@ for (const el of $$('[data-hours]')) {
   el.dataset.open = open ? '1' : '0';
   const b = $('.badge', el);
   b.hidden = false;
-  b.textContent = open ? 'Dabar atidaryta' : 'Dabar uždaryta';
+  b.textContent = 'short' in b.dataset ? (open ? 'Atidaryta' : 'Uždaryta') : open ? 'Dabar atidaryta' : 'Dabar uždaryta';
   b.classList.add(open ? 'is-open' : 'is-closed');
+}
+
+// Kiek vietų dabar atidaryta (kur pavalgyti)
+const nowEl = $('#atidaryta-dabar');
+if (nowEl) {
+  const n = $$('[data-open="1"]').length;
+  const last = n % 10, teen = n % 100 > 10 && n % 100 < 20;
+  const words = last === 1 && !teen ? 'vieta dabar atidaryta' : last > 1 && !teen ? 'vietos dabar atidarytos' : 'vietų dabar atidaryta';
+  $('span:last-child', nowEl).textContent = `${n} ${words}`;
+  nowEl.hidden = false;
 }
 
 // Filtrai
@@ -58,13 +68,15 @@ for (const group of $$('[data-filter-for]')) {
   const openOnly = $('#tik-atidaryta', group);
   const emptyMsg = $(`${group.dataset.filterFor}-tuscia`);
   let value = '';
+  // Elementas gali turėti kelias žymas, atskirtas „|“ (pvz. renginys: savaite|kinas); grupės (mėnesiai) be matomų elementų slepiamos
   const apply = () => {
     let shown = 0;
-    for (const item of list.children) {
-      const ok = (!value || item.dataset[attr] === value) && (!openOnly?.checked || item.dataset.open === '1');
+    for (const item of $$(`[data-${attr}]`, list)) {
+      const ok = (!value || item.dataset[attr].split('|').includes(value)) && (!openOnly?.checked || item.dataset.open === '1');
       item.hidden = !ok;
       shown += ok;
     }
+    for (const g of $$('[data-group]', list)) g.hidden = !$$(`[data-${attr}]:not([hidden])`, g).length;
     if (emptyMsg) emptyMsg.hidden = shown > 0;
   };
   group.addEventListener('click', (e) => {
@@ -148,4 +160,14 @@ if (lb) {
     if (e.key === 'ArrowLeft') show(at - 1);
     if (e.key === 'ArrowRight') show(at + 1);
   });
+}
+
+// Slenkant kortelės švelniai išnyra (ne tiems, kas pasirinkę „mažiau judesio“)
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const items = $$('.evtop, .evc, .nwlead, .nwc, .fdc, .tile, .stat, .agenda__item, .news, .food, .nearfood li, .section .h2');
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); seen.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -6% 0px' });
+  items.forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--d', `${(i % 4) * 70}ms`); seen.observe(el); });
+  root.classList.add('reveal');
 }
