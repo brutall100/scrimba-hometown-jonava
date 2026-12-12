@@ -1,6 +1,7 @@
 import cfg from './site.config.js';
 import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
+import { clip } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
 import { vilnius, beat, phase, agoText } from './gyvai.js';
 
@@ -13,6 +14,7 @@ const SPRITE = html`<svg width="0" height="0" style="position:absolute" aria-hid
 <defs>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
 <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M12 13v4M10 15h4"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
 <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
@@ -151,16 +153,20 @@ export const tile = (p, { feature = false } = {}) => html`<a class="tile${featur
   </span>
 </a>`;
 
+// Renginio puslapis mūsų svetainėje; naujame skirtuke atsidaro tik kitos svetainės (bilietai, jkc.lt, naujienos)
+const eventHref = (e) => u(`/renginiai/${e.slug}/`);
+const NEW_TAB = raw(' target="_blank" rel="noopener"');
+
 const whenLabel = (date, today, tomorrow) => (date === today ? 'Šiandien' : date === tomorrow ? 'Rytoj' : capitalize(day.weekday(date)));
 
 const agendaItem = (e, ctx) => html`<li class="agenda__item">
-  <a class="agenda__link" href="${safeUrl(e.url)}" rel="noopener">
+  <a class="agenda__link" href="${eventHref(e)}">
     <time class="agenda__date" datetime="${e.date}"><span class="agenda__num">${day.num(e.date)}</span><span class="agenda__mon">${day.monthShort(e.date)}</span></time>
     <span class="agenda__body">
       <span class="agenda__title">${e.title}</span>
       <span class="agenda__meta"><span class="${e.date === ctx.today ? 'is-today' : ''}">${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span>${e.time ? html` · ${e.time}` : ''}${e.venue ? html` · ${e.venue}` : ''}</span>
     </span>
-    ${icon('i-ext', 'icon agenda__go')}
+    ${icon('i-arrow', 'icon agenda__go')}
   </a>
 </li>`;
 
@@ -170,7 +176,9 @@ const eventLd = (e) => ({
   startDate: e.time ? `${e.date}T${e.time.slice(0, 5)}:00${tzOffset(e.date)}` : e.date,
   eventStatus: 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  url: safeUrl(e.url),
+  url: `${cfg.siteUrl}/renginiai/${e.slug}/`,
+  ...(e.details?.image ? { image: safeUrl(e.details.image) } : {}),
+  ...(e.details?.tickets ? { offers: { '@type': 'Offer', url: safeUrl(e.details.tickets) } } : {}),
   location: {
     '@type': 'Place',
     name: e.venue ? `Jonavos kultūros centras, ${e.venue}` : 'Jonavos kultūros centras',
@@ -203,7 +211,7 @@ const foodRow = (f) => {
 };
 
 const newsItem = (n, ctx, big = false) => html`<li class="news${big ? ' news--big' : ''}">
-  <a href="${safeUrl(n.url)}" rel="noopener">
+  <a href="${safeUrl(n.url)}"${NEW_TAB}>
     <span class="news__meta">${n.source} · ${relative(n.date, ctx.now)}</span>
     <span class="news__title">${n.title}</span>
     ${big || ctx.full ? html`<span class="news__sum">${n.summary}</span>` : ''}
@@ -220,11 +228,11 @@ const empty = (text) => html`<p class="empty">${text}</p>`;
 
 // ---------- Gyva svetainė: bėganti juosta ----------
 function ticker(ctx) {
-  const news = ctx.news.slice(0, 6).map((n) => ({ when: 'Naujiena', title: n.title, url: n.url }));
-  const events = ctx.events.slice(0, 6).map((e) => ({ when: `${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`, title: e.title, url: e.url }));
+  const news = ctx.news.slice(0, 6).map((n) => ({ when: 'Naujiena', title: n.title, href: safeUrl(n.url), out: true }));
+  const events = ctx.events.slice(0, 6).map((e) => ({ when: `${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`, title: e.title, href: eventHref(e) }));
   const items = news.flatMap((n, i) => [n, events[i]]).concat(events.slice(news.length)).filter(Boolean);
   if (!items.length) return '';
-  const list = (hidden) => html`<ul class="ticker__list"${hidden ? raw(' aria-hidden="true"') : ''}>${items.map((x) => html`<li><a href="${safeUrl(x.url)}" rel="noopener"${hidden ? raw(' tabindex="-1"') : ''}><b>${x.when} ·</b> ${x.title}</a></li>`)}</ul>`;
+  const list = (hidden) => html`<ul class="ticker__list"${hidden ? raw(' aria-hidden="true"') : ''}>${items.map((x) => html`<li><a href="${x.href}"${x.out ? NEW_TAB : ''}${hidden ? raw(' tabindex="-1"') : ''}><b>${x.when} ·</b> ${x.title}</a></li>`)}</ul>`;
   return html`<div class="ticker" role="region" aria-label="Naujausios žinios ir renginiai" style="--items: ${items.length}">
   <div class="ticker__track">${list(false)}${list(true)}</div>
 </div>`;
@@ -445,11 +453,11 @@ ${pageHead('Renginiai Jonavoje', 'Visi artimiausi Jonavos kultūros centro rengi
     ${[...days].map(([date, list]) => html`<div class="evday${date === ctx.today ? ' evday--today' : ''}">
       <p class="evday__date"><span class="evday__num">${day.num(date)}</span><span class="evday__wd">${whenLabel(date, ctx.today, ctx.tomorrow)}</span></p>
       <ul class="evday__list">${list.map((e) => html`<li class="ev">
-        <a href="${safeUrl(e.url)}" rel="noopener">
+        <a href="${eventHref(e)}">
           <span class="ev__time">${e.time || '—'}</span>
           <span class="ev__title">${e.title}</span>
           ${e.venue ? html`<span class="ev__venue">${icon('i-pin')}${e.venue}</span>` : ''}
-          <span class="ev__go">Daugiau ir bilietai ${icon('i-ext')}</span>
+          <span class="ev__go">Plačiau ${icon('i-arrow')}</span>
         </a>
       </li>`)}</ul>
     </div>`)}
@@ -464,6 +472,93 @@ ${pageHead('Renginiai Jonavoje', 'Visi artimiausi Jonavos kultūros centro rengi
     ctx,
     ld: events.length ? { '@context': 'https://schema.org', '@graph': events.map(eventLd) } : null,
   });
+}
+
+// ---------- Vienas renginys ----------
+const JKC = { name: 'Jonavos kultūros centras', address: 'Žeimių g. 15, Jonava', slug: 'kulturos-centras' };
+
+export function eventPage(e, ctx) {
+  const d = e.details ?? {};
+  const place = ctx.places.find((p) => p.slug === JKC.slug);
+  const nearFood = place ? ctx.food.map((f) => ({ f, d: distanceKm([place.lat, place.lon], [f.lat, f.lon]) }))
+    .filter((a) => a.d < 1.5).sort((a, b) => a.d - b.d).slice(0, 4) : [];
+  const others = ctx.events.filter((x) => x !== e).slice(0, 3);
+  const when = `${capitalize(day.weekday(e.date))}, ${day.long(e.date)}`;
+  const body = html`
+<article class="evd wrap">
+  <div class="evd__grid">
+    <div class="evd__main">
+      <nav class="crumbs" aria-label="Kelias"><a href="${u('/renginiai/')}">Renginiai</a><span aria-hidden="true">/</span><span>${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span></nav>
+      <h1 class="evd__title">${e.title}</h1>
+      <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
+      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" referrerpolicy="no-referrer">` : ''}
+      ${d.about?.length ? html`<div class="prose">${d.about.map((t) => html`<p>${t}</p>`)}</div>` : ''}
+      <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Visas aprašymas – jkc.lt ${icon('i-ext')}</a></p>
+    </div>
+    <aside class="evd__side">
+      <dl class="facts">
+        <div><dt>Data</dt><dd>${when}</dd></div>
+        ${e.time ? html`<div><dt>Laikas</dt><dd>${e.time}</dd></div>` : ''}
+        <div><dt>Vieta</dt><dd>${place ? html`<a href="${u(`/lankytinos-vietos/${JKC.slug}/`)}">${JKC.name}</a>` : JKC.name}${e.venue ? html`, ${e.venue}` : ''}<br><span class="facts__sub">${JKC.address}</span></dd></div>
+        ${d.price ? html`<div><dt>Kaina</dt><dd>${d.price}</dd></div>` : ''}
+      </dl>
+      ${d.tickets
+        ? html`<a class="btn btn--primary btn--block" href="${safeUrl(d.tickets)}"${NEW_TAB}>Pirkti bilietus ${icon('i-ext')}</a>`
+        : html`<a class="btn btn--primary btn--block" href="${safeUrl(e.url)}"${NEW_TAB}>Bilietai ir informacija – jkc.lt ${icon('i-ext')}</a>`}
+      <a class="btn btn--line btn--block" href="${u(`/renginiai/${e.slug}/renginys.ics`)}" download>${icon('i-cal')} Įsidėti į kalendorių</a>
+      ${place ? html`<a class="btn btn--line btn--block" href="${mapsLink(place.lat, place.lon)}"${NEW_TAB}>${icon('i-route')} Kaip nuvykti</a>` : ''}
+    </aside>
+  </div>
+  ${nearFood.length ? html`<section class="section" aria-labelledby="food-near-h">
+    <h2 class="h2" id="food-near-h">Pavalgyti netoliese</h2>
+    <ul class="nearfood">${nearFood.map(({ f, d: km }) => html`<li><a href="${mapsLink(f.lat, f.lon)}"${NEW_TAB}><span class="nearfood__name">${f.name}</span><span class="nearfood__meta">${f.type} · ${fmtKm(km)}</span></a></li>`)}</ul>
+  </section>` : ''}
+  ${others.length ? html`<section class="section" aria-labelledby="others-h">
+    <h2 class="h2" id="others-h">Kiti renginiai</h2>
+    <ol class="agenda">${others.map((x) => agendaItem(x, ctx))}</ol>
+  </section>` : ''}
+</article>`;
+  return layout({
+    path: `/renginiai/${e.slug}/`,
+    title: `${e.title} – ${day.long(e.date)}`,
+    description: d.about?.[0] ? clip(d.about[0], 155) : `${e.title}. ${when}${e.time ? `, ${e.time}` : ''}, ${JKC.name}.`,
+    body,
+    ctx,
+    ld: { '@context': 'https://schema.org', ...eventLd(e) },
+  });
+}
+
+// Kalendoriaus failas (.ics): laikas UTC, priminimas prieš 2 val.
+export function eventIcs(e, ctx) {
+  const esc = (t) => String(t).replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\r?\n/g, '\\n');
+  const [start, end] = (e.time || '').split('–').map((t) => t.trim().slice(0, 5));
+  const utc = (hm) => new Date(`${e.date}T${hm}:00${tzOffset(e.date)}`).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const stamp = new Date(ctx.now).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const when = /^\d\d:\d\d$/.test(start ?? '')
+    ? [`DTSTART:${utc(start)}`, /^\d\d:\d\d$/.test(end ?? '') ? `DTEND:${utc(end)}` : 'DURATION:PT2H']
+    : [`DTSTART;VALUE=DATE:${e.date.replace(/-/g, '')}`];
+  // Eilutės ilgesnės nei 75 baitai laužomos (taip reikalauja kalendorių formatas)
+  const fold = (line) => {
+    const out = []; let cur = '';
+    for (const ch of line) {
+      if (Buffer.byteLength(cur + ch) > 74) { out.push(cur); cur = ' '; }
+      cur += ch;
+    }
+    return [...out, cur].join('\r\n');
+  };
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${cfg.name}//LT`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${e.slug}@${cfg.siteUrl.replace(/^https?:\/\//, '').split('/')[0]}`,
+    `DTSTAMP:${stamp}`,
+    ...when,
+    `SUMMARY:${esc(e.title)}`,
+    `LOCATION:${esc(`${JKC.name}${e.venue ? `, ${e.venue}` : ''}, ${JKC.address}`)}`,
+    `URL:${cfg.siteUrl}/renginiai/${e.slug}/`,
+    ...(e.details?.about?.[0] ? [`DESCRIPTION:${esc(e.details.about[0])}`] : []),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT2H', `DESCRIPTION:${esc(e.title)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].map(fold).join('\r\n') + '\r\n';
 }
 
 export function placesPage(ctx) {

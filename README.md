@@ -9,7 +9,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Pradžia:** dabartiniai orai ir prognozė, šios savaitės renginiai, lankytinos vietos, kavinės, naujienos, žemėlapis.
 - **Gyva pradžia:** bėganti naujienų ir renginių juosta, Neries linija ir širdelė antraštėje plaka pagal savaitės renginių skaičių („miesto pulsas“), „atnaujinta prieš …“ atsinaujina kas 30 s, pradžios ekrano šviesa keičiasi pagal paros laiką. Skaičiavimai – `src/gyvai.js` (naudojamas ir kepant, ir naršyklėje).
 - **Oras fone:** pradžios ekrane (ir švelniau – visame puslapyje nuslinkus žemyn) pagal LHMT orus krenta sniegas, lyja, dulksnoja, kruša, perkūnija, rūkas, šviečia saulė (naktį – žvaigždės); šaltyje (−5° ir žemiau) kampuose ledo raštai, stipriai pučiant – vėjas. Peržiūra bet kada: `/?oras=kruša`, `/?oras=sniegas+šaltis+vėjas` (žodžiai: sniegas, lietus, dulksna, šlapdriba, kruša, lijundra, perkūnija, rūkas, saulė, mažai-debesuota, debesys, naktis, pūga, šaltis, vėjas).
-- **Renginiai:** visi artimiausi Jonavos kultūros centro renginiai pagal dienas (su schema.org žymomis Google'ui).
+- **Renginiai:** visi artimiausi Jonavos kultūros centro renginiai pagal dienas (su schema.org žymomis Google'ui). Kiekvienas renginys turi savo puslapį `/renginiai/<pavadinimas>/`: nuotrauka, trumpas aprašymas, kaina, „Pirkti bilietus“, „Įsidėti į kalendorių“ (`renginys.ics`, su priminimu prieš 2 val.), „Kaip nuvykti“, kavinės netoliese ir kiti renginiai. Naujienos atsidaro naujame skirtuke.
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
 - **Kur pavalgyti:** kavinės ir restoranai su darbo laiku ir ženkliuku „Dabar atidaryta“.
 - **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
@@ -22,7 +22,7 @@ Svetainė yra „kepama“: kas valandą serveris parsineša naujus duomenis ir 
 Lankytojas gauna jau paruoštą puslapį, todėl viskas atsidaro greitai, o serveriui beveik nieko nereikia.
 
 ```
-src/fetch/renginiai.js  ← jkc.lt/renginiai
+src/fetch/renginiai.js  ← jkc.lt/renginiai (+ naujų renginių puslapiai, ne daugiau 8 per kartą; žinomi imami iš ankstesnių duomenų)
 src/fetch/naujienos.js  ← Jonavos žinios ir Jonavos naujienos (RSS)
 src/fetch/orai.js       ← api.meteo.lt (LHMT)
 src/fetch/maistas.js    ← OpenStreetMap (kartą per parą)
@@ -82,7 +82,7 @@ Kaip įjungti serveryje su Cloudflare R2: [docs/diegimas.md](docs/diegimas.md), 
 
 ## Šaltiniai ir licencijos
 
-- Renginiai: [Jonavos kultūros centras](https://www.jkc.lt/renginiai). Rodomas tik pavadinimas, laikas ir nuoroda.
+- Renginiai: [Jonavos kultūros centras](https://www.jkc.lt/renginiai). Rodomas pavadinimas, laikas, kaina, nuotrauka (iš jkc.lt) ir 1–3 aprašymo pastraipos su nuoroda į visą aprašymą.
 - Naujienos: [Jonavos žinios](https://www.jonavoszinios.lt), [Jonavos naujienos](https://www.jonavosnaujienos.lt). Rodoma antraštė, trumpa ištrauka ir nuoroda.
 - Orai: [LHMT](https://api.meteo.lt).
 - Kavinės ir žemėlapis: © [OpenStreetMap](https://www.openstreetmap.org/copyright) bendraautoriai (ODbL).

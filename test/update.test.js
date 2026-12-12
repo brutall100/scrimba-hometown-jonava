@@ -40,3 +40,11 @@ test('retas šaltinis neklausiamas, jei duomenys dar švieži', async () => {
   await run([src], dir);
   assert.equal(calls, 1);
 });
+
+test('šaltinis gauna ankstesnius duomenis (kad nereikėtų siųstis iš naujo)', async () => {
+  const dir = tmp();
+  writeFileSync(join(dir, 'a.json'), '[{"x":1}]');
+  let got;
+  await run([{ name: 'a', fetchData: async (prev) => { got = prev; return [{ x: 2 }]; } }], dir);
+  assert.deepEqual(got, [{ x: 1 }]);
+});

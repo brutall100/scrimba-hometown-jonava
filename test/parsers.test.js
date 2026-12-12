@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parse as parseEvents } from '../src/fetch/renginiai.js';
+import { parse as parseEvents, parseDetails, addDetails } from '../src/fetch/renginiai.js';
 import { parse as parseNews } from '../src/fetch/naujienos.js';
 import { parse as parseWeather, effect } from '../src/fetch/orai.js';
 import { parse as parseFood } from '../src/fetch/maistas.js';
@@ -26,6 +26,53 @@ test('renginiai: ištraukia renginius iš jkc.lt', () => {
 
 test('renginiai: tuščias puslapis → tuščias sąrašas', () => {
   assert.deepEqual(parseEvents('<html></html>'), []);
+});
+
+test('renginio puslapis: nuotrauka, aprašymas, kaina, bilietai', () => {
+  const d = parseDetails(fx('jkc-renginys.html'));
+  assert.equal(d.image, 'https://www.jkc.lt/storage/45554/conversions/01M4DT0E2D9DDP23C6M7S8GE8S-item-1280.jpg');
+  assert.equal(d.price, 'Nuo 24,60 €');
+  assert.equal(d.tickets, 'https://kakava.lt/renginys/domino-teatras-komedija-primadonos/6093/27770');
+  // Tik sakiniai: be aktorių sąrašo ir „Daugiau informacijos“
+  assert.ok(d.about.length >= 1 && d.about.length <= 3, d.about.join(' | '));
+  assert.match(d.about[0], /^Dviem draugams, aktoriams Džekui ir Leo/);
+  assert.ok(d.about.every((t) => !/VAIDINA|Daugiau informacijos|Facebook/.test(t)));
+  assert.ok(d.about.join(' ').length <= 700);
+});
+
+test('renginio puslapis: nemokamas, be bilietų nuorodos', () => {
+  const d = parseDetails(fx('jkc-renginys-nemokamas.html'));
+  assert.equal(d.price, 'Renginys nemokamas');
+  assert.equal(d.tickets, '');
+  assert.match(d.about[0], /^Kviečiame ateiti ir susitikti su menininkais/);
+});
+
+test('renginio puslapis: nepažįstamas puslapis → tušti laukai', () => {
+  assert.deepEqual(parseDetails('<html></html>'), { image: '', about: [], price: '', tickets: '' });
+});
+
+test('renginiai: smulkmenos parsiunčiamos tik naujiems renginiams', async () => {
+  const a = { date: '2026-12-12', title: 'A', url: 'https://www.jkc.lt/renginys/a' };
+  const b = { date: '2026-12-13', title: 'B', url: 'https://www.jkc.lt/renginys/b' };
+  const c = { date: '2026-12-14', title: 'C', url: 'https://www.jkc.lt/renginys/c' };
+  const prev = [{ ...a, details: { image: '', about: ['Senas.'], price: '5 €', tickets: '' } }];
+  const asked = [];
+  const load = async (url) => { asked.push(url); if (url.endsWith('/c')) throw new Error('neveikia'); return fx('jkc-renginys.html'); };
+  const out = await addDetails([a, b, c], prev, load);
+  assert.deepEqual(asked, [b.url, c.url]);
+  assert.equal(out[0].details.price, '5 €');
+  assert.equal(out[1].details.price, 'Nuo 24,60 €');
+  // Nepavyko – bus bandoma kitą kartą, renginys lieka sąraše
+  assert.equal(out[2].details, undefined);
+  assert.equal(out[2].title, 'C');
+});
+
+test('renginiai: per vieną kartą parsiunčiama ne daugiau kaip 8 puslapiai', async () => {
+  const list = Array.from({ length: 12 }, (_, i) => ({ date: '2026-12-20', title: `R${i}`, url: `https://www.jkc.lt/renginys/r${i}` }));
+  let n = 0;
+  const out = await addDetails(list, [], async () => { n++; return '<html></html>'; });
+  assert.equal(n, 8);
+  assert.equal(out.filter((e) => e.details).length, 8);
 });
 
 test('naujienos: skaito RSS su CDATA ir be jo', () => {

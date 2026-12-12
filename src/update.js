@@ -14,7 +14,7 @@ export async function run(sources, dir) {
     const last = status[src.name]?.lastSuccess;
     if (src.everyHours && last && Date.now() - Date.parse(last) < src.everyHours * 3600e3) continue;
     try {
-      const data = await src.fetchData();
+      const data = await src.fetchData(readJson(file, null));
       if (isEmpty(data) && !isEmpty(readJson(file, null))) throw new Error('gautas tuščias sąrašas');
       writeFileSync(file, JSON.stringify(data, null, 1));
       status[src.name] = { ok: true, lastSuccess: new Date().toISOString(), count: Array.isArray(data) ? data.length : 1 };

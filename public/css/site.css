@@ -418,6 +418,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .facts div { display: flex; justify-content: space-between; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--line); }
 .facts dt { color: var(--ink-2); font-size: .92rem; }
 .facts dd { margin: 0; font-weight: 700; text-align: right; }
+/* Renginio puslapis */
+.evd__grid { display: grid; gap: 2.5rem; padding-block: 2.5rem 1rem; }
+.evd__title { margin-top: .75rem; font: 700 clamp(2rem, 5vw, 3.4rem)/1.05 var(--display); letter-spacing: -.03em; font-variation-settings: 'opsz' 72; overflow-wrap: anywhere; }
+.evd__when { margin-top: .8rem; font-size: 1.15rem; font-weight: 600; color: var(--river); }
+.evd__img { margin-top: 1.8rem; width: auto; max-width: 100%; max-height: 560px; border-radius: var(--radius); box-shadow: var(--shadow); }
+.evd .prose { margin-top: 1.6rem; }
+.evd__src { margin-top: 1.4rem; font-weight: 600; }
+.evd__src a { display: inline-flex; align-items: center; gap: .35rem; }
+.evd__side { display: grid; gap: .75rem; align-content: start; }
+.evd__side .facts { margin-bottom: .5rem; }
+.facts__sub { font-weight: 400; color: var(--ink-2); font-size: .9rem; }
+.evd .section .agenda { margin-top: 1.5rem; }
+@media (min-width: 960px) {
+  .evd__grid { grid-template-columns: 1fr 340px; gap: 4rem; }
+  .evd__side { position: sticky; top: 96px; margin-top: 3.2rem; }
+}
 .nearfood { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin-top: 1.5rem; }
 .nearfood a { display: grid; gap: .2rem; padding: 1rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .2s, transform .35s var(--ease); }
 .nearfood a:hover { border-color: var(--river); transform: translateY(-2px); }

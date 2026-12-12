@@ -210,3 +210,58 @@ test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
   assert.ok(!existsSync(join(out, 'galerija/index.html')));
   assert.doesNotMatch(page(out, 'index.html'), /Galerija|Jonava nuotraukose/);
 });
+
+test('renginiai turi savo puslapius su kalendoriaus failu', async () => {
+  const { data, out } = setup();
+  const list = events(fx('jkc-renginiai.html'));
+  const i = list.findIndex((e) => e.title.includes('Laisvi drugeliai'));
+  list[i].details = { image: 'https://www.jkc.lt/storage/1/drugeliai-item-1280.jpg', about: ['Muzikinis spektaklis apie drąsą, draugystę ir svajones.'], price: 'Nuo 12 €', tickets: 'https://kakava.lt/renginys/drugeliai/1/2' };
+  list[i].title = 'PREMJERA! Laisvi drugeliai, Jonava';
+  // Tas pats renginys kitą dieną – kitas adresas
+  list.push({ ...list[i], date: '2026-12-12', details: undefined });
+  writeFileSync(join(data, 'renginiai.json'), JSON.stringify(list));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+
+  const slug = 'premjera-muzikinis-spektaklis-laisvi-drugeliai-jonava';
+  const p = page(out, `renginiai/${slug}/index.html`);
+  assert.match(p, /<h1[^>]*>PREMJERA! Laisvi drugeliai, Jonava<\/h1>/);
+  assert.match(p, /Nuo 12 €/);
+  assert.match(p, /Muzikinis spektaklis apie drąsą/);
+  assert.match(p, /<img[^>]+src="https:\/\/www\.jkc\.lt\/storage\/1\/drugeliai-item-1280\.jpg"/);
+  assert.match(p, /<a[^>]+href="https:\/\/kakava\.lt\/renginys\/drugeliai\/1\/2"[^>]+target="_blank"[^>]*>[\s\S]*?Pirkti bilietus/);
+  assert.match(p, /href="\/renginiai\/premjera-muzikinis-spektaklis-laisvi-drugeliai-jonava\/renginys\.ics" download/);
+  assert.match(p, /Įsidėti į kalendorių/);
+  assert.match(p, /href="\/lankytinos-vietos\/kulturos-centras\/"/);
+  assert.match(p, /Kaip nuvykti/);
+  assert.match(p, /"@type":"Event"/);
+
+  const ics = page(out, `renginiai/${slug}/renginys.ics`);
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /\r\nDTSTART:20261210T160000Z\r\n/); // 18:00 Vilniuje žiemą = 16:00 UTC
+  assert.match(ics, /\r\nSUMMARY:PREMJERA! Laisvi drugeliai\\, Jonava\r\n/);
+  assert.match(ics, /\r\nBEGIN:VALARM\r\n/);
+  assert.match(ics, /END:VCALENDAR\r\n$/);
+
+  // Antra data – atskiras puslapis; be smulkmenų – nuoroda į jkc.lt
+  const p2 = page(out, `renginiai/${slug}-2026-12-12/index.html`);
+  assert.match(p2, /<a[^>]+href="https:\/\/www\.jkc\.lt\/renginys\/premjera[^"]*"[^>]+target="_blank"/);
+  // Praėjęs renginys puslapio neturi
+  assert.ok(!existsSync(join(out, 'renginiai/adventinis-koncertas-paliesk-mano-siela/index.html')));
+
+  // Visos renginių nuorodos svetainėje veda į mūsų puslapius
+  for (const f of ['index.html', 'renginiai/index.html']) {
+    assert.doesNotMatch(page(out, f), /href="https:\/\/www\.jkc\.lt\/renginys\//, f);
+    assert.match(page(out, f), new RegExp(`href="/renginiai/${slug}/"`), f);
+  }
+  assert.match(page(out, 'sitemap.xml'), new RegExp(`/renginiai/${slug}/</loc>`));
+});
+
+test('naujienos atsidaro naujame skirtuke', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  for (const f of ['index.html', 'naujienos/index.html']) {
+    const links = page(out, f).match(/<a [^>]*href="https:\/\/www\.jonavoszinios\.lt\/naujiena\/[^>]*>/g);
+    assert.ok(links?.length, f);
+    for (const a of links) assert.match(a, /target="_blank" rel="noopener"/, a);
+  }
+});

@@ -28,7 +28,6 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   const lastOk = Object.values(status).map((s) => s.lastSuccess).filter(Boolean).sort().at(-1);
   const ctx = {
     now,
-    now,
     today,
     tomorrow: ltDate(new Date(+now + 864e5)),
     weekEnd: ltDate(new Date(+now + 6 * 864e5)),
@@ -45,6 +44,14 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     hero: d('galerija.json', null)?.hero ?? null,
     status,
   };
+  // Kiekvienas renginys gauna adresą pagal jkc.lt nuorodą; tas pats renginys kitą dieną – su data gale
+  const used = new Set();
+  ctx.events = ctx.events.map((e) => {
+    const base = (e.url.split('/').filter(Boolean).pop() || 'renginys').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'renginys';
+    const slug = used.has(base) ? `${base}-${e.date}` : base;
+    used.add(slug);
+    return { ...e, slug };
+  });
   // Orų prognozė be praėjusių dienų
   if (ctx.weather) ctx.weather = { ...ctx.weather, days: ctx.weather.days.filter((x) => x.date >= today) };
 
@@ -63,6 +70,10 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
 
   write('index.html', pages.home(ctx));
   write('renginiai/index.html', pages.eventsPage(ctx));
+  for (const e of ctx.events) {
+    write(`renginiai/${e.slug}/index.html`, pages.eventPage(e, ctx));
+    write(`renginiai/${e.slug}/renginys.ics`, pages.eventIcs(e, ctx));
+  }
   write('lankytinos-vietos/index.html', pages.placesPage(ctx));
   for (const p of ctx.places) write(`lankytinos-vietos/${p.slug}/index.html`, pages.placePage(p, ctx));
   write('kur-pavalgyti/index.html', pages.foodPage(ctx));
@@ -71,7 +82,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   if (hasGallery) write('galerija/index.html', pages.galleryPage(ctx));
   write('404.html', pages.notFound(ctx));
 
-  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`)];
+  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`), ...ctx.events.map((e) => `/renginiai/${e.slug}/`)];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${cfg.siteUrl}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`);
   return { pages: urls.length };
