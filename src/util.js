@@ -11,6 +11,10 @@ export const decode = (s = '') =>
 
 export const text = (html = '') => decode(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 
+// Kavinės raktas pagal pavadinimą (tas pats svetainėje ir valdymo panelėje): „Kavinė „Upė““ → kavine-upe
+const LT = { ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 'u', ž: 'z' };
+export const foodKey = (name = '') => name.toLowerCase().replace(/[ąčęėįšųūž]/g, (c) => LT[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export const clip = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[\s,.;:–-]+$/, '') + '…');
 
 export async function get(url, { timeout = 15000, type = 'text' } = {}) {

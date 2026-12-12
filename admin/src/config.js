@@ -23,6 +23,8 @@ export default function config(over = {}) {
     turnstile: env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET ? { siteKey: env.TURNSTILE_SITE_KEY, secret: env.TURNSTILE_SECRET } : null,
     rebuildCmd: env.REBUILD_CMD ?? '',
     rebuildCwd: env.REBUILD_CWD ?? join(ROOT, '..'),
+    // Svetainės kavinių sąrašas: iš jo panelė siūlo, kuriai kavinei priskirti nuotrauką
+    foodFile: env.FOOD_FILE ?? join(env.REBUILD_CWD ?? join(ROOT, '..'), 'data', 'maistas.json'),
     ...over,
   };
 }

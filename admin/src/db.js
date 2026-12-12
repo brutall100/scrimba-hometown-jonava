@@ -29,6 +29,10 @@ export function openDb(dataDir) {
       csrf TEXT NOT NULL, galioja INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS nustatymai (raktas TEXT PRIMARY KEY, reiksme TEXT NOT NULL);
   `);
+  // Vieta: kavinės ar baro raktas (foodKey), jei nuotrauka rodoma jos kortelėje svetainėje
+  if (!db.prepare('PRAGMA table_info(nuotraukos)').all().some((c) => c.name === 'vieta')) {
+    db.exec("ALTER TABLE nuotraukos ADD COLUMN vieta TEXT NOT NULL DEFAULT ''");
+  }
   if (!db.prepare('SELECT COUNT(*) n FROM temos').get().n) {
     const add = db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)');
     DEFAULT_THEMES.forEach((t, i) => add.run(t, slugify(t), (i + 1) * 10));

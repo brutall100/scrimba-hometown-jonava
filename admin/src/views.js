@@ -70,7 +70,10 @@ export function login({ error, production, insecure }) {
 
 const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
 
-export function photos({ publicForm, user, pending, shown, themes, pendingUrl, shownUrl, heroId, ok, error }) {
+const placeOptions = (places, selected) => [html`<option value="">Jokia</option>`, ...places.map((x) => html`<option value="${x.key}"${x.key === selected ? raw(' selected') : ''}>${x.name} (${x.type})</option>`)];
+
+export function photos({ publicForm, user, pending, shown, themes, places = [], pendingUrl, shownUrl, heroId, ok, error }) {
+  const placeName = (key) => places.find((x) => x.key === key)?.name ?? key;
   // Be viešos formos laukiančių nebūna, todėl skiltis rodoma tik kai forma įjungta (arba dar liko laukiančių)
   const body = html`
 ${publicForm || pending.length ? html`<section class="block" aria-labelledby="laukia-h">
@@ -100,11 +103,14 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
       ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
       ${p.id === heroId ? html`<p class="badge">Rodoma pradžioje</p>`
         : html`<form method="post" action="/valdymas/nuotraukos/${p.id}/pradzioje">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit">Rodyti pradžioje</button></form>`}
+      ${p.vieta ? html`<p class="badge">Rodoma kortelėje: ${placeName(p.vieta)}</p>` : ''}
       <details class="ph__edit"><summary>Taisyti</summary>
         <form method="post" action="/valdymas/nuotraukos/${p.id}/taisyti" class="ph__form">${csrfField(user.csrf)}
           <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}"></label>
           <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${p.aprasymas}"></label>
           <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
+          ${places.length ? html`<label><span>Kavinės kortelė <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, p.vieta)}</select>
+            <small>Nuotrauka bus rodoma šios vietos kortelėje puslapyje „Kur pavalgyti“.</small></label>` : ''}
           <button class="btn btn--small" type="submit">Išsaugoti</button>
         </form>
       </details>

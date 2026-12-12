@@ -10,6 +10,7 @@ import { processPhoto, PhotoError, MAX_BYTES } from './images.js';
 import { r2Storage, localStorage } from './storage.js';
 import { publish, rebuilder } from './gallery.js';
 import * as v from './views.js';
+import { foodKey } from '../../src/util.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -70,6 +71,17 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
 
   const themes = () => db.prepare('SELECT * FROM temos ORDER BY eile, pavadinimas').all();
   const themeById = (id) => db.prepare('SELECT * FROM temos WHERE id = ?').get(Number(id));
+  // Kavinės iš svetainės duomenų (skaitoma kaskart, nes svetainė jas atnaujina pati). Nėra failo – sąrašas tuščias.
+  const places = () => {
+    let list = [];
+    try { list = JSON.parse(readFileSync(cfg.foodFile, 'utf8')); } catch { /* dar neatsisiųsta */ }
+    const seen = new Map();
+    for (const f of Array.isArray(list) ? list : []) {
+      const key = foodKey(f?.name);
+      if (key && !seen.has(key)) seen.set(key, { key, name: String(f.name), type: String(f.type ?? '') });
+    }
+    return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'lt'));
+  };
   const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const newKey = () => `${Date.now().toString(36)}-${randomBytes(5).toString('hex')}`;
 
@@ -173,7 +185,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
     const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? ORDER BY n.sukurta DESC, n.id DESC`).all(status);
     html(res, v.photos({
       publicForm: cfg.publicForm,
-      user: req.user, pending: list('laukia'), shown: list('rodoma'), heroId: heroId(), themes: themes(), ok: ok(req), error: ERR[req.query.klaida],
+      user: req.user, pending: list('laukia'), shown: list('rodoma'), heroId: heroId(), themes: themes(), places: places(), ok: ok(req), error: ERR[req.query.klaida],
       pendingUrl: (k) => `/valdymas/laukia/${k}.webp`, shownUrl: (k) => storage.url(`nuotraukos/${k}.webp`),
     }));
   });
@@ -239,7 +251,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
       const author = clean(req.body.autorius, 60);
       if (!author) return res.redirect(303, '/valdymas/?klaida=autorius');
       const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
-      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ? WHERE id = ?').run(author, clean(req.body.aprasymas, 140), theme.id, p.id);
+      const place = places().find((x) => x.key === req.body.vieta)?.key ?? '';
+      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ? WHERE id = ?').run(author, clean(req.body.aprasymas, 140), theme.id, place, p.id);
       await changed();
       res.redirect(303, '/valdymas/?ok=issaugota');
     } catch (e) { next(e); }

@@ -11,10 +11,10 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Oras fone:** pradžios ekrane (ir švelniau – visame puslapyje nuslinkus žemyn) pagal LHMT orus krenta sniegas, lyja, dulksnoja, kruša, perkūnija, rūkas, šviečia saulė (naktį – žvaigždės); šaltyje (−5° ir žemiau) kampuose ledo raštai, stipriai pučiant – vėjas. Peržiūra bet kada: `/?oras=kruša`, `/?oras=sniegas+šaltis+vėjas` (žodžiai: sniegas, lietus, dulksna, šlapdriba, kruša, lijundra, perkūnija, rūkas, saulė, mažai-debesuota, debesys, naktis, pūga, šaltis, vėjas).
 - **Renginiai:** visi artimiausi Jonavos kultūros centro renginiai pagal dienas (su schema.org žymomis Google'ui). Kiekvienas renginys turi savo puslapį `/renginiai/<pavadinimas>/`: nuotrauka, trumpas aprašymas, kaina, „Pirkti bilietus“, „Įsidėti į kalendorių“ (`renginys.ics`, su priminimu prieš 2 val.), „Kaip nuvykti“, kavinės netoliese ir kiti renginiai. Sąraše – afiša: artimiausias renginys didelis, kiti kortelėmis su plakatais, filtrai „Šią savaitę“, „Savaitgalį“, „Kinas“, „Nemokami“.
 - **Naujienos:** didžiausia naujausia, kitos kortelėmis su nuotraukomis (iš RSS arba straipsnio og:image; jei svetainė nuotraukos neduoda – langelis su šaltinio pavadinimu), filtras pagal šaltinį. Atsidaro naujame skirtuke.
-- **Kur pavalgyti:** kortelės su tipo spalva ir piešinuku, ženkliukas „Atidaryta / Uždaryta“, kiek vietų dabar atidaryta.
+- **Kur pavalgyti:** kortelės su tipo spalva ir piešinuku, ženkliukas „Atidaryta / Uždaryta“, kiek vietų dabar atidaryta. Kortelės viršuje – vietos nuotrauka iš valdymo panelės, o kol jos nėra – žemėlapio gabalėlis (OpenStreetMap) su tašku.
+- **Priartinimas:** vietos nuotrauka, renginio plakatas ir kavinės nuotrauka paspaudus atsidaro per visą ekraną (telefone galima didinti pirštais), pradžios nuotrauka slenkant žemyn lėtai artėja.
 - **Perėjimai:** tarp puslapių – naršyklės View Transitions (renginio plakatas „išskrenda“ į renginio puslapį), slenkant kortelės švelniai išnyra. Su „mažiau judesio“ nustatymu abu išjungti.
 - **Ką pamatyti:** 15 vietų su savais aprašymais, nuotraukomis, žemėlapiu ir „Kaip nuvykti“.
-- **Kur pavalgyti:** kavinės ir restoranai su darbo laiku ir ženkliuku „Dabar atidaryta“.
 - **Naujienos:** naujausios antraštės iš vietos portalų su nuoroda į šaltinį.
 - **Galerija:** nuotraukos pagal temas („Žiema“, „Gamta ir Neris“…). Pradinės nuotraukos yra pačioje svetainėje (`content/galerija.json`, failai `public/img/galerija/`), o naujos ateina iš valdymo panelės. Žmonių veidai sulieti automatiškai.
 - Šviesus ir tamsus režimai, pritaikyta telefonui, `sitemap.xml`.
@@ -56,6 +56,8 @@ Vieša forma `/siusti/` jonaviečiams yra, bet numatytai išjungta (įjungiama `
 2. Nuotrauka paverčiama WebP, pašalinami EXIF duomenys (GPS, telefono modelis).
 3. Patvirtintos nuotraukos keliauja į Cloudflare R2, kartu atnaujinamas `galerija.json`.
 4. Svetainė pasiima `galerija.json` ir sugeneruoja puslapį `/galerija/`: pirma panelės nuotraukos, po jų – svetainės pradinės.
+
+Nuotraukai skiltyje „Taisyti“ galima pasirinkti „Kavinės kortelė“ – tada ji rodoma tos vietos kortelėje puslapyje „Kur pavalgyti“. Kavinių sąrašą panelė ima iš svetainės `data/maistas.json` (kitą kelią galima nurodyti `FOOD_FILE`).
 
 Temas ir vartotojus tvarko savininkas panelėje. Jei vieša forma įjungta, lankytojų nuotraukos laukia patvirtinimo.
 

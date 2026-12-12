@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -12,7 +12,8 @@ let server, base, db, dataDir, turnstileAnswer = true;
 
 before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'panele-'));
-  const made = createApp({ dataDir, publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', publicForm: true, turnstile: { siteKey: 'raktas', secret: 'paslaptis' } },
+  writeFileSync(join(dataDir, 'maistas.json'), JSON.stringify([{ name: 'Kavinė „Upė“', type: 'Kavinė' }, { name: 'Alaus savanoriai', type: 'Baras' }]));
+  const made = createApp({ dataDir, foodFile: join(dataDir, 'maistas.json'), publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', publicForm: true, turnstile: { siteKey: 'raktas', secret: 'paslaptis' } },
     { verifyTurnstile: async () => turnstileAnswer });
   db = made.db;
   const add = db.prepare('INSERT INTO vartotojai (prisijungimas, vardas, slaptazodis, role) VALUES (?, ?, ?, ?)');
@@ -236,6 +237,24 @@ test('pradžios nuotrauką keičia ir redaktorius; galima grąžinti numatytąj�
   await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({ _csrf: csrf }), cookie);
   await post(`/valdymas/nuotraukos/${p.id}/istrinti`, new URLSearchParams({ _csrf: csrf }), cookie);
   assert.equal(manifest().hero, undefined);
+});
+
+test('redaktorius priskiria nuotrauką kavinei ar barui; nežinoma vieta neišsaugoma; galima nuimti', async () => {
+  const p = await shownPhoto('Kavinės Autorius');
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  const page = await (await get('/valdymas/', cookie)).text();
+  assert.match(page, /<select name="vieta"/);
+  assert.match(page, /<option value="kavine-upe">Kavinė „Upė“ \(Kavinė\)<\/option>/);
+  const fix = (vieta) => post(`/valdymas/nuotraukos/${p.id}/taisyti`, new URLSearchParams({ _csrf: csrf, autorius: 'Kavinės Autorius', tema_id: theme('vasara'), vieta }), cookie);
+  const placeOf = () => manifest().photos.find((x) => x.id === p.id).place;
+  assert.equal((await fix('alaus-savanoriai')).status, 303);
+  assert.equal(placeOf(), 'alaus-savanoriai');
+  assert.match(await (await get('/valdymas/', cookie)).text(), /Rodoma kortelėje: Alaus savanoriai/);
+  await fix('nera-tokios');
+  assert.equal(placeOf(), undefined);
+  await fix('alaus-savanoriai');
+  await fix('');
+  assert.equal(placeOf(), undefined);
 });
 
 test('redaktorius pataiso rodomos nuotraukos autorių, aprašymą ir temą; tuščias autorius neleidžiamas', async () => {

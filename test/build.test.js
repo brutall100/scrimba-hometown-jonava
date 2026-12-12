@@ -322,3 +322,22 @@ test('priartinimas: vietos nuotrauka ir renginio plakatas atsidaro per visą ekr
   assert.match(ev, /<dialog class="lb"/);
   assert.match(page(out, 'css/site.css'), /animation-timeline: scroll\(root\)/);
 });
+
+test('kavinių kortelės: nuotrauka iš panelės, o be jos – žemėlapio gabalėlis su tašku', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({
+    themes: [{ slug: 'miestas', name: 'Miestas' }],
+    photos: [{ id: 1, theme: 'miestas', author: 'Jonas', caption: 'Baras vakare', w: 2000, h: 1333, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-maza.webp', date: '', place: 'testinis-baras' }],
+  }));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const fd = page(out, 'kur-pavalgyti/index.html');
+  const card = (name) => fd.match(new RegExp(`<article class="fdc[^"]*"(?:(?!</article>)[\\s\\S])*${name}[\\s\\S]*?</article>`))[0];
+  const bar = card('Testinis baras');
+  assert.match(bar, /class="fdc__ph"[^>]*>[\s\S]*src="https:\/\/r2\.test\/a-maza\.webp"/);
+  assert.match(bar, /Nuotr\. Jonas/);
+  assert.doesNotMatch(bar, /tile\.openstreetmap\.org/);
+  const cafe = card('Testinė kavinė');
+  assert.match(cafe, /class="fdc__map"/);
+  assert.match(cafe, /src="https:\/\/tile\.openstreetmap\.org\/17\/\d+\/\d+\.png"/);
+  assert.match(cafe, /loading="lazy"/);
+});

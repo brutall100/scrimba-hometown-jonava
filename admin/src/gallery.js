@@ -3,7 +3,7 @@ import { exec } from 'node:child_process';
 
 export function manifest(db, storage, now = new Date()) {
   const themes = db.prepare('SELECT slug, pavadinimas AS name FROM temos ORDER BY eile, pavadinimas').all();
-  const photos = db.prepare(`SELECT n.id, t.slug AS theme, n.autorius AS author, n.aprasymas AS caption, n.plotis AS w, n.aukstis AS h, n.raktas, n.sukurta
+  const photos = db.prepare(`SELECT n.id, t.slug AS theme, n.autorius AS author, n.aprasymas AS caption, n.plotis AS w, n.aukstis AS h, n.raktas, n.sukurta, n.vieta
     FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE n.busena = 'rodoma' ORDER BY n.sukurta DESC, n.id DESC`).all();
   // Pradžios nuotrauka: tik jei pasirinkta ir vis dar rodoma, kitaip svetainė rodo savo numatytąją
   const heroId = Number(db.prepare("SELECT reiksme FROM nustatymai WHERE raktas = 'pradzios_nuotrauka'").get()?.reiksme);
@@ -16,6 +16,7 @@ export function manifest(db, storage, now = new Date()) {
       id: p.id, theme: p.theme, author: p.author, caption: p.caption, w: p.w, h: p.h,
       src: storage.url(`nuotraukos/${p.raktas}.webp`), thumb: storage.url(`nuotraukos/${p.raktas}-maza.webp`),
       date: p.sukurta.slice(0, 10),
+      ...(p.vieta && { place: p.vieta }),
     })),
   };
 }

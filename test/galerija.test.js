@@ -37,3 +37,12 @@ test('galerija: pradžios nuotrauka paliekama tik su http(s) nuoroda ir matmenim
   assert.equal(parse({ ...good, hero: { ...hero, h: 0 } }).hero, undefined);
   assert.equal(parse(good).hero, undefined);
 });
+
+test('galerija: nuotraukos vieta (kavinė) paliekama tik tvarkinga', () => {
+  const g = parse({ ...good, photos: [
+    { ...good.photos[0], place: 'testine-kavine' },
+    { ...good.photos[1], place: '"><script>' },
+  ] });
+  assert.equal(g.photos[0].place, 'testine-kavine');
+  assert.equal(g.photos[1].place, undefined);
+});

@@ -9,7 +9,8 @@ export function parse(json) {
   const themes = json.themes.filter((t) => typeof t?.slug === 'string' && typeof t?.name === 'string').map((t) => ({ slug: t.slug, name: str(t.name, 40) }));
   const known = new Set(themes.map((t) => t.slug));
   const photos = json.photos.filter((p) => p && known.has(p.theme) && URL_OK.test(p.src) && URL_OK.test(p.thumb) && Number.isInteger(p.w) && Number.isInteger(p.h) && p.w > 0 && p.h > 0)
-    .map((p) => ({ id: p.id, theme: p.theme, author: str(p.author, 60), caption: str(p.caption, 140), w: p.w, h: p.h, src: p.src, thumb: p.thumb, date: str(p.date, 10) }));
+    .map((p) => ({ id: p.id, theme: p.theme, author: str(p.author, 60), caption: str(p.caption, 140), w: p.w, h: p.h, src: p.src, thumb: p.thumb, date: str(p.date, 10),
+      ...(typeof p.place === 'string' && /^[a-z0-9-]{1,80}$/.test(p.place) && { place: p.place }) }));
   const used = new Set(photos.map((p) => p.theme));
   // Pradžios nuotrauka (pasirinkta panelėje). Netinkama – svetainė rodo numatytąją.
   const h = json.hero;

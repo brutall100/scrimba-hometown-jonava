@@ -460,6 +460,20 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .fdc { display: grid; gap: .55rem; align-content: start; padding: 1.1rem 1.2rem 1.2rem; border-radius: 18px; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--c); transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
 .fdc:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 .fdc__top { display: flex; align-items: center; gap: .6rem; }
+/* Kortelės viršus: nuotrauka arba žemėlapio gabalėlis */
+.fdc__ph, .fdc__map { position: relative; display: block; height: 150px; margin: -1.1rem -1.2rem .35rem; overflow: hidden; border-radius: 13px 13px 0 0; background: var(--paper-2); }
+.fdc__ph img { width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
+.fdc:hover .fdc__ph img { scale: 1.05; }
+.fdc__ph figcaption { position: absolute; right: .5rem; bottom: .45rem; padding: .1rem .5rem; border-radius: 99px; background: rgb(0 0 0 / .55); color: #fff; font-size: .72rem; }
+.fdc__tiles { position: absolute; display: grid; grid-template-columns: repeat(3, 256px); width: 768px; transition: scale .6s var(--ease); }
+.fdc__tiles img { max-width: none; width: 256px; height: 256px; }
+.fdc:hover .fdc__tiles { scale: 1.06; }
+.fdc__map::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--card), transparent 45%); pointer-events: none; }
+.fdc__pin { position: absolute; left: 50%; top: 50%; z-index: 1; width: 20px; height: 20px; translate: -50% -50%; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 3px 10px rgb(0 0 0 / .4); }
+.fdc__pin::before { content: ''; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--c); animation: ping 2.4s var(--ease) infinite; }
+@media (prefers-reduced-motion: reduce) { .fdc__pin::before { animation: none; } }
+:root[data-theme='dark'] .fdc__tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .fdc__tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); } }
 .fdc__top .fdico { width: 46px; height: 46px; }
 .fdc__top .fdico svg { width: 26px; height: 26px; }
 .fdc__type { font-size: .85rem; font-weight: 700; color: var(--ink-2); }

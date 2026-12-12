@@ -1,7 +1,7 @@
 import cfg from './site.config.js';
 import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
-import { clip } from './util.js';
+import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
 import { vilnius, beat, phase, agoText } from './gyvai.js';
 
@@ -701,10 +701,34 @@ const foodType = (t) => FOOD_TYPES[t] ?? FOOD_TYPES.Restoranas;
 const foodIcon = (t) => html`<span class="fdico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${foodType(t).d}"/></svg></span>`;
 const foodVars = (t) => `--c: ${foodType(t).c}; --k: ${foodType(t).k}`;
 
-const foodCard = (f) => {
+// Kortelės viršus: nuotrauka iš valdymo panelės (paspaudus – per visą ekraną), o be jos – žemėlapio gabalėlis su tašku.
+// Žemėlapis – 3×2 OpenStreetMap kvadratėliai (17 mastelis), pastumti taip, kad vieta būtų per vidurį.
+const TILE = 256, ZOOM = 17;
+const tilePos = (lat, lon) => {
+  const n = 2 ** ZOOM, r = (lat * Math.PI) / 180;
+  return { x: ((lon + 180) / 360) * n, y: ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n };
+};
+const foodMap = (f) => {
+  if (!Number.isFinite(f.lat) || !Number.isFinite(f.lon)) return '';
+  const { x, y } = tilePos(f.lat, f.lon);
+  const x0 = Math.floor(x) - 1, y0 = Math.floor(y - 0.5);
+  const tiles = [0, 1].flatMap((j) => [0, 1, 2].map((i) => `https://tile.openstreetmap.org/${ZOOM}/${x0 + i}/${y0 + j}.png`));
+  const left = Math.round((x - x0) * TILE), top = Math.round((y - y0) * TILE);
+  return html`<a class="fdc__map" href="${mapsLink(f.lat, f.lon)}"${NEW_TAB} tabindex="-1" aria-hidden="true">
+    <span class="fdc__tiles" style="left: calc(50% - ${left}px); top: calc(50% - ${top}px)">${tiles.map((src) => html`<img src="${src}" alt="" width="256" height="256" loading="lazy" decoding="async">`)}</span>
+    <span class="fdc__pin"></span>
+  </a>`;
+};
+const foodPhoto = (f, p) => html`<figure class="fdc__ph" data-zoom data-full="${photoUrl(p.src)}" data-w="${p.w}" data-h="${p.h}" data-cap="${p.caption || f.name} · Nuotr. ${p.author}" role="button" tabindex="0" aria-label="Didinti nuotrauką: ${f.name}">
+    <img src="${photoUrl(p.thumb)}" alt="${p.caption || f.name}" loading="lazy" decoding="async">
+    <figcaption>Nuotr. ${p.author}</figcaption>
+  </figure>`;
+
+const foodCard = (f, photo) => {
   const rules = parseHours(f.hours);
   const c = cuisine(f.cuisine);
   return html`<article class="fdc" data-type="${f.type}"${f.hours && rules ? html` data-hours="${f.hours}"` : ''} style="${foodVars(f.type)}">
+  ${photo ? foodPhoto(f, photo) : foodMap(f)}
   <p class="fdc__top">${foodIcon(f.type)}<span class="fdc__type">${f.type}</span><span class="badge" data-short hidden></span></p>
   <h3 class="fdc__name">${f.name}</h3>
   ${c ? html`<p class="fdc__cuisine">${capitalize(c)}</p>` : ''}
@@ -719,6 +743,10 @@ const foodCard = (f) => {
 
 export function foodPage(ctx) {
   const types = Object.keys(FOOD_TYPES).filter((t) => ctx.food.some((f) => f.type === t));
+  // Naujausia panelėje vietai priskirta nuotrauka
+  const photos = new Map();
+  for (const p of ctx.gallery?.photos ?? []) if (p.place && !photos.has(p.place)) photos.set(p.place, p);
+  const photoOf = (f) => photos.get(foodKey(f.name));
   const body = html`
 ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas maistas. Ženkliukas rodo, ar vieta dabar atidaryta.')}
 <div class="wrap">
@@ -729,7 +757,8 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
   </div>
   <p class="fdnow" id="atidaryta-dabar" hidden><span class="live-dot"></span><span></span></p>
   <h2 class="sr-only">Visos vietos</h2>
-  ${ctx.food.length ? html`<div class="fdgrid" id="maistas" data-attr="type">${ctx.food.map(foodCard)}</div>` : empty('Sąrašas ruošiamas. Užsukite vėliau.')}
+  ${ctx.food.length ? html`<div class="fdgrid" id="maistas" data-attr="type">${ctx.food.map((f) => foodCard(f, photoOf(f)))}</div>` : empty('Sąrašas ruošiamas. Užsukite vėliau.')}
+  ${ctx.food.some(photoOf) ? lightbox : ''}
   <p class="empty" id="maistas-tuscia" hidden>Pagal pasirinktus filtrus vietų nėra. Pabandykite kitą tipą.</p>
   <p class="note">Duomenys iš <a href="https://www.openstreetmap.org"${NEW_TAB}>OpenStreetMap</a>. Juos pildo savanoriai, todėl darbo laikas gali būti netikslus. Radote klaidą? Pataisyti galite openstreetmap.org.</p>
   ${ctx.food.length ? html`<section class="section" aria-labelledby="fmap-h">
