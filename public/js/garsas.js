@@ -1,136 +1,232 @@
-// Oro garsas: paspaudus garsiakalbį skamba tai, kas dabar už lango Jonavoje.
-// Sninga, rūkas, debesuota – vėjas; lyja – lietus su lašais; perkūnija – dar ir griaustinis; giedra dieną – paukščiai.
-// Viskas sukuriama naršyklėje (Web Audio), failų nereikia. Pradžios puslapyje garsas seka pasirinktą dieną (įvykis „oras“).
+// Jonavos garsas: paspaudus širdelę užraše „J♥nava“ pasigirsta miestas prie Neries.
+// Fone visada teka upė. Ant jos – oras (vėjas gūsiais, lietus, griaustinis), o gyvybė priklauso nuo metų ir paros laiko:
+// žiemą zylės ir varnos, šiltuoju metu įvairūs paukščiai, naktį pelėda. Įjungus ir retkarčiais – tolimas bažnyčios varpas.
+// Viskas sukuriama naršyklėje (Web Audio), atsitiktinai – kad nesikartotų. Pradžioje seka pasirinktą dieną (įvykis „oras“).
 import { sunUp } from './saule.js';
 import { preview } from './oras-perziura.js';
 
 const btn = document.querySelector('.sound');
+const hero = document.querySelector('.hero');
 const R = Math.random;
-let ac = null, master = null, noise = null, layer = null, timers = [], live = [], current = null, on = false;
+const pick = (a) => a[Math.floor(R() * a.length)];
+const between = (a, b) => a + R() * (b - a);
+let ac = null, master = null, pink = null, brown = null, layer = null, timers = [], live = [], current = null, on = false;
 
 const KEY = 'garsas';
 const remember = (v) => { try { localStorage.setItem(KEY, v ? 'taip' : 'ne'); } catch {} };
 const wanted = () => { try { return localStorage.getItem(KEY) === 'taip'; } catch { return false; } };
+const today = () => preview(location.search) ?? { kind: hero?.dataset.fx || 'cloud', wind: Number(hero?.dataset.wind) || 0 };
 
-// Šiandienos oras iš mygtuko (arba peržiūra ?oras=…); naktį vietoj paukščių – tylus vėjas
-const today = () => preview(location.search) ?? { kind: btn.dataset.fx || 'cloud', wind: Number(btn.dataset.wind) || 0 };
-
-function setup() {
-  ac = new AudioContext();
-  master = ac.createGain();
-  master.gain.value = 0;
-  master.connect(ac.destination);
-  // 2 s „rausvo“ triukšmo – iš jo daromas ir vėjas, ir lietus, ir griaustinis
-  const len = ac.sampleRate * 2, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-  let b0 = 0, b1 = 0, b2 = 0;
+// 8 s triukšmo: „rausvas“ (lietui, vėjui) ir „rudas“ (upei, griaustiniui). Ilgas, kad nesigirdėtų pasikartojimo.
+function buffers() {
+  const len = ac.sampleRate * 8;
+  pink = ac.createBuffer(1, len, ac.sampleRate); brown = ac.createBuffer(1, len, ac.sampleRate);
+  const p = pink.getChannelData(0), b = brown.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, last = 0;
   for (let i = 0; i < len; i++) {
     const white = R() * 2 - 1;
     b0 = 0.99765 * b0 + white * 0.099; b1 = 0.963 * b1 + white * 0.2965; b2 = 0.57 * b2 + white * 1.0527;
-    d[i] = (b0 + b1 + b2 + white * 0.1848) * 0.11;
+    p[i] = (b0 + b1 + b2 + white * 0.1848) * 0.11;
+    last = (last + 0.02 * white) / 1.02; b[i] = last * 3.5;
   }
-  noise = buf;
 }
 
-// Ilgai skambantys šaltiniai įsimenami, kad pakeitus orą juos būtų galima sustabdyti
+function setup() {
+  ac = new AudioContext();
+  master = ac.createGain(); master.gain.value = 0;
+  const comp = ac.createDynamicsCompressor(); // griaustinis ir varpas neperšoka
+  master.connect(comp).connect(ac.destination);
+  buffers();
+}
+
+// ---------- Įrankiai ----------
 const keep = (n) => (live.push(n), n);
-const src = () => { const s = ac.createBufferSource(); s.buffer = noise; s.loop = true; s.start(0, R() * 2); return s; };
+const later = (fn, ms) => timers.push(setTimeout(() => on && fn(), ms));
+const loop = (buf) => { const s = keep(ac.createBufferSource()); s.buffer = buf; s.loop = true; s.start(0, R() * 8); return s; };
+const once = (buf) => { const s = ac.createBufferSource(); s.buffer = buf; s.start(0, R() * 6); return s; };
 const filter = (type, freq, q = 0.7) => { const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; return f; };
 const gain = (v) => { const g = ac.createGain(); g.gain.value = v; return g; };
-const lfo = (rate, depth, target) => { const o = keep(ac.createOscillator()), g = gain(depth); o.frequency.value = rate; o.connect(g).connect(target); o.start(); return o; };
-const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-
-// Vėjas: triukšmas per žemų dažnių filtrą, kurio riba ir garsumas lėtai „pučia“
-function wind(out, level) {
-  const s = keep(src()), f = filter('lowpass', 420, 1.2), g = gain(0.55 * level);
-  lfo(0.07 + R() * 0.05, 260, f.frequency);
-  lfo(0.11, 0.25 * level, g.gain);
-  s.connect(f).connect(g).connect(out);
+const panner = (v) => { const p = ac.createStereoPanner(); p.pan.value = v; return p; };
+// Parametras klaidžioja atsitiktinai tarp min ir max (ne ratu): taip vėjas pučia gūsiais, upė čiurlena netolygiai
+const wander = (param, min, max, minS, maxS) => {
+  const step = () => { const d = between(minS, maxS); param.setTargetAtTime(between(min, max), ac.currentTime, d / 3); later(step, d * 1000); };
+  step();
+};
+// Trumpas tonas su dažnio slinktimi ir garsumo gaubtine
+function tone(out, { type = 'sine', f0, f1 = f0, at = 0, len, vol, attack = 0.01 }) {
+  const t = ac.currentTime + at, o = ac.createOscillator(), e = gain(0);
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  e.gain.setValueAtTime(0, t);
+  e.gain.linearRampToValueAtTime(vol, t + attack);
+  e.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(e).connect(out); o.start(t); o.stop(t + len + 0.05);
 }
 
-// Lietus: šnypštimas + atskiri lašai
+// ---------- Upė (visada) ----------
+function river(out) {
+  const s = loop(brown), lp = filter('lowpass', 500), g = gain(0.5);
+  wander(lp.frequency, 280, 750, 3, 9); wander(g.gain, 0.3, 0.6, 4, 10);
+  s.connect(lp).connect(g).connect(out);
+  // čiurlenimas: siauras dažnių ruožas, kuris vis kilnojasi
+  const c = loop(pink), bp = filter('bandpass', 900, 6), cg = gain(0.12);
+  wander(bp.frequency, 500, 1600, 0.4, 1.5); wander(cg.gain, 0.04, 0.16, 0.5, 2);
+  c.connect(bp).connect(cg).connect(out);
+  const plop = () => {
+    const f = between(320, 900);
+    const p = panner(between(-0.7, 0.7)); p.connect(out);
+    tone(p, { f0: f, f1: f * between(1.6, 2.4), len: between(0.04, 0.09), vol: between(0.03, 0.07) });
+    later(plop, between(600, 4000));
+  };
+  later(plop, 800);
+}
+
+// ---------- Oras ----------
+function wind(out, level) {
+  if (level <= 0) return;
+  const s = loop(pink), lp = filter('lowpass', 400, 1.5), g = gain(0.3 * level);
+  wander(lp.frequency, 180, 900 + 600 * level, 1.5, 6); wander(g.gain, 0.08 * level, 0.6 * level, 1, 5);
+  const p = panner(0); wander(p.pan, -0.6, 0.6, 3, 8);
+  s.connect(lp).connect(g).connect(p).connect(out);
+}
+
 function rain(out, level) {
-  const s = keep(src()), hp = filter('highpass', 900), lp = filter('lowpass', 7000), g = gain(0.5 * level);
+  const s = loop(pink), hp = filter('highpass', 900), lp = filter('lowpass', 6500), g = gain(0.4 * level);
+  wander(g.gain, 0.25 * level, 0.55 * level, 2, 7); wander(lp.frequency, 4000, 8000, 2, 6);
   s.connect(hp).connect(lp).connect(g).connect(out);
   const drop = () => {
-    const t = ac.currentTime, o = ac.createOscillator(), e = gain(0);
-    o.frequency.setValueAtTime(1800 + R() * 2600, t);
-    o.frequency.exponentialRampToValueAtTime(700, t + 0.05);
-    e.gain.linearRampToValueAtTime(0.04 * level * (0.4 + R()), t + 0.004);
-    e.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    o.connect(e).connect(out); o.start(t); o.stop(t + 0.08);
-    later(drop, 25 + R() * (160 / level));
+    const p = panner(between(-0.9, 0.9)); p.connect(out);
+    const f = between(1500, 4800);
+    tone(p, { f0: f, f1: f * 0.45, len: between(0.03, 0.08), vol: 0.035 * level * between(0.3, 1.2), attack: 0.003 });
+    later(drop, between(15, 220 / level));
   };
   drop();
 }
 
-// Griaustinis: žemas triukšmo „bumbtelėjimas“, ilgai nuslopstantis, kas 10–25 s
 function thunder(out) {
   const boom = () => {
-    const t = ac.currentTime, s = src(), f = filter('lowpass', 160 + R() * 120), e = gain(0);
-    e.gain.linearRampToValueAtTime(1.4, t + 0.25 + R() * 0.3);
-    e.gain.exponentialRampToValueAtTime(0.001, t + 4 + R() * 2);
-    s.connect(f).connect(e).connect(out); s.stop(t + 6.5);
-    later(boom, 10000 + R() * 15000);
-  };
-  later(boom, 2500 + R() * 4000);
-}
-
-// Paukščiai: trumpi aukšti „čirpt“ po 2–5, kas kelias sekundes, kartais iš kito šono
-function birds(out, level) {
-  const song = () => {
-    let t = ac.currentTime + 0.05;
-    const base = 2600 + R() * 1800, n = 2 + Math.floor(R() * 4), pan = ac.createStereoPanner();
-    pan.pan.value = R() * 1.6 - 0.8; pan.connect(out);
-    for (let i = 0; i < n; i++) {
-      const o = ac.createOscillator(), e = gain(0), len = 0.06 + R() * 0.07;
-      o.frequency.setValueAtTime(base, t);
-      o.frequency.exponentialRampToValueAtTime(base * (1.25 + R() * 0.5), t + len);
-      e.gain.linearRampToValueAtTime(0.05 * level, t + 0.01);
-      e.gain.exponentialRampToValueAtTime(0.0001, t + len);
-      o.connect(e).connect(pan); o.start(t); o.stop(t + len + 0.02);
-      t += len + 0.04 + R() * 0.08;
+    // kelios „bangos“ – griaustinis rieda, o ne vienas bumtelėjimas
+    const parts = 2 + Math.floor(R() * 4);
+    let t = 0;
+    for (let i = 0; i < parts; i++) {
+      const s = once(brown), f = filter('lowpass', between(90, 260)), e = gain(0), at = ac.currentTime + t;
+      e.gain.setValueAtTime(0, at);
+      e.gain.linearRampToValueAtTime(between(0.8, 2.2) / (i + 1) ** 0.4, at + between(0.08, 0.5));
+      e.gain.exponentialRampToValueAtTime(0.001, at + between(2, 5));
+      s.connect(f).connect(e).connect(panner(between(-0.5, 0.5))).connect(out); s.stop(at + 5.5);
+      t += between(0.3, 1.4);
     }
-    later(song, 900 + R() * 3500);
+    later(boom, between(9000, 26000));
   };
-  later(song, 300);
+  later(boom, between(2000, 6000));
 }
 
-const SCENES = {
-  snow: (o, w) => wind(o, 0.55 + w), fog: (o, w) => wind(o, 0.35 + w), cloud: (o, w) => wind(o, 0.5 + w), stars: (o, w) => wind(o, 0.35 + w),
-  drizzle: (o, w) => { rain(o, 0.45); wind(o, 0.25 + w); },
-  rain: (o, w) => { rain(o, 0.9); wind(o, 0.2 + w); },
-  sleet: (o, w) => { rain(o, 0.7); wind(o, 0.45 + w); }, freezing: (o, w) => { rain(o, 0.6); wind(o, 0.4 + w); },
-  hail: (o, w) => { rain(o, 1.2); wind(o, 0.4 + w); },
-  storm: (o, w) => { rain(o, 1.1); wind(o, 0.5 + w); thunder(o); },
-  sun: (o, w) => { birds(o, 1); wind(o, 0.15 + w); }, partly: (o, w) => { birds(o, 0.8); wind(o, 0.25 + w); },
+// ---------- Gyvybė ----------
+// Didžioji zylė: „ci-ci-pė“ – du skirtingi aukšti tonai pakaitomis (girdima ir žiemą)
+function tit(out) {
+  const p = panner(between(-0.8, 0.8)); p.connect(out);
+  const hi = between(5200, 6200), lo = hi * between(0.72, 0.8), n = 2 + Math.floor(R() * 4);
+  for (let i = 0; i < n; i++) {
+    tone(p, { f0: hi, f1: hi * 0.97, at: i * 0.32, len: 0.09, vol: 0.035 });
+    tone(p, { f0: lo, f1: lo * 0.96, at: i * 0.32 + 0.13, len: 0.12, vol: 0.03 });
+  }
+}
+// Varna: šiurkštus „kar-kar“
+function crow(out) {
+  const p = panner(between(-0.9, 0.9)); p.connect(out);
+  const bp = filter('bandpass', between(1000, 1400), 2.5); bp.connect(p);
+  const n = 1 + Math.floor(R() * 3), f = between(420, 560);
+  for (let i = 0; i < n; i++) tone(bp, { type: 'sawtooth', f0: f, f1: f * 0.8, at: i * between(0.35, 0.5), len: between(0.22, 0.32), vol: 0.09, attack: 0.03 });
+}
+// Šiltojo meto paukščiai: trelė, „švilpukas“ ir čiulbėjimas – vis kitokie
+function songbird(out) {
+  const p = panner(between(-0.8, 0.8)); p.connect(out);
+  const kind = pick(['trill', 'whistle', 'warble']);
+  if (kind === 'trill') {
+    const f = between(3800, 5200), n = 8 + Math.floor(R() * 10);
+    for (let i = 0; i < n; i++) tone(p, { f0: f, f1: f * 1.15, at: i * 0.045, len: 0.035, vol: 0.03 });
+  } else if (kind === 'whistle') {
+    const f = between(2200, 3200);
+    tone(p, { f0: f, f1: f * 1.5, len: 0.25, vol: 0.04, attack: 0.05 });
+    tone(p, { f0: f * 1.4, f1: f * 0.9, at: 0.3, len: 0.3, vol: 0.035, attack: 0.05 });
+  } else {
+    let t = 0;
+    for (let i = 0; i < 4 + Math.floor(R() * 6); i++) {
+      const f = between(2600, 5000), len = between(0.05, 0.13);
+      tone(p, { f0: f, f1: f * between(0.7, 1.4), at: t, len, vol: 0.03 }); t += len + between(0.02, 0.09);
+    }
+  }
+}
+// Pelėda naktį: „ūū… ū-ū-ū“
+function owl(out) {
+  const p = panner(between(-0.7, 0.7)), lp = filter('lowpass', 900); lp.connect(p).connect(out);
+  const f = between(360, 420);
+  tone(lp, { f0: f, f1: f * 0.92, len: 0.7, vol: 0.06, attack: 0.15 });
+  [1.3, 1.65, 2.0].forEach((at) => tone(lp, { f0: f * 0.97, f1: f * 0.9, at, len: 0.28, vol: 0.045, attack: 0.06 }));
+}
+function life(out, { night, winter, wet }) {
+  const call = () => {
+    if (night) owl(out);
+    else if (winter) (R() < 0.35 ? crow : tit)(out);
+    else songbird(out);
+    later(call, night ? between(15000, 40000) : between(wet ? 6000 : 1500, wet ? 16000 : 6000));
+  };
+  later(call, night ? between(4000, 10000) : 1200);
+}
+
+// Tolimas bažnyčios varpas: kelios nesuderintos dalinės, ilgas nuskambėjimas
+function bell(out, vol = 0.12) {
+  const base = between(200, 240), lp = filter('lowpass', 2500), g = gain(vol);
+  lp.connect(g).connect(out);
+  [[0.5, 1, 6], [1, 0.8, 4.5], [1.19, 0.5, 3.5], [1.5, 0.45, 3], [2, 0.35, 2.5], [2.74, 0.2, 1.8], [3.2, 0.15, 1.4]]
+    .forEach(([r, a, d]) => tone(lp, { f0: base * r, len: d, vol: a, attack: 0.004 }));
+}
+
+// ---------- Scena pagal orą ----------
+const WEATHER = {
+  snow: { wind: 0.55 }, fog: { wind: 0.3 }, cloud: { wind: 0.5 }, stars: { wind: 0.3 }, sun: { wind: 0.15 }, partly: { wind: 0.25 },
+  drizzle: { rain: 0.45, wind: 0.25, wet: 1 }, rain: { rain: 0.9, wind: 0.25, wet: 1 }, sleet: { rain: 0.7, wind: 0.45, wet: 1 },
+  freezing: { rain: 0.6, wind: 0.4, wet: 1 }, hail: { rain: 1.2, wind: 0.4, wet: 1 }, storm: { rain: 1.1, wind: 0.55, wet: 1, thunder: 1 },
 };
 
 function play(fx) {
   current = fx;
   if (!ac) return;
   timers.forEach(clearTimeout); timers = [];
-  // Senas sluoksnis nutildomas per sekundę, naujas atsiranda per dvi
+  // Sena scena nutildoma per sekundę, nauja atsiranda per dvi
   const old = layer, dead = live, t = ac.currentTime;
   live = [];
   if (old) { old.gain.setTargetAtTime(0, t, 0.3); setTimeout(() => { dead.forEach((n) => n.stop()); old.disconnect(); }, 2000); }
-  layer = gain(0); layer.connect(master);
-  layer.gain.setTargetAtTime(1, t, 0.6);
-  const night = !sunUp();
-  const kind = night && (fx.kind === 'sun' || fx.kind === 'partly') ? 'stars' : fx.kind;
-  const w = Math.min(0.6, Math.max(0, ((fx.wind ?? 0) - 6) / 10));
-  (SCENES[kind] ?? SCENES.cloud)(layer, w);
+  layer = gain(0); layer.connect(master); layer.gain.setTargetAtTime(1, t, 0.6);
+
+  const w = WEATHER[fx.kind] ?? WEATHER.cloud;
+  const gust = Math.min(0.6, Math.max(0, ((fx.wind ?? 0) - 6) / 10));
+  const month = new Date().getMonth();
+  river(layer);
+  wind(layer, w.wind + gust);
+  if (w.rain) rain(layer, w.rain);
+  if (w.thunder) thunder(layer);
+  if (fx.kind !== 'storm' && fx.kind !== 'hail') life(layer, { night: !sunUp() || fx.kind === 'stars', winter: [11, 0, 1].includes(month), wet: w.wet });
+  const ring = () => { bell(layer, 0.08); later(ring, between(70000, 140000)); };
+  later(ring, between(60000, 120000));
 }
 
 function set(next) {
   on = next;
   btn.setAttribute('aria-pressed', on);
-  btn.setAttribute('aria-label', on ? 'Išjungti garsą' : 'Įjungti garsą');
+  btn.setAttribute('aria-label', on ? 'Išjungti Jonavos garsą' : 'Įjungti Jonavos garsą');
+  btn.title = on ? 'Išjungti garsą' : 'Paspauskite – išgirsite Jonavą';
   remember(on);
   if (on) {
-    if (!ac) { setup(); play(current ?? today()); }
+    const first = !ac;
+    if (first) setup();
     ac.resume();
+    play(current ?? today());
     master.gain.setTargetAtTime(0.8, ac.currentTime, 0.5);
+    bell(master, 0.14); // pasisveikinimas
   } else if (ac) {
+    timers.forEach(clearTimeout); timers = [];
     master.gain.setTargetAtTime(0, ac.currentTime, 0.2);
     setTimeout(() => !on && ac.suspend(), 900);
   }
@@ -138,18 +234,15 @@ function set(next) {
 
 if (btn) {
   btn.addEventListener('click', () => set(!on));
-  // Pradžios puslapyje: pasirinkus kitą dieną arba įjungus peržiūrą garsas keičiasi kartu su vaizdu
-  document.addEventListener('oras', (e) => { if (e.detail?.kind) play(e.detail); });
-  // Paslėpus skirtuką – tyla, grįžus – vėl
+  document.addEventListener('oras', (e) => { if (e.detail?.kind && on) play(e.detail); else if (e.detail?.kind) current = e.detail; });
   document.addEventListener('visibilitychange', () => { if (on && ac) document.hidden ? ac.suspend() : ac.resume(); });
   // Jei garsą lankytojas buvo įjungęs, jis vėl skambės nuo pirmo paspaudimo bet kur (be paspaudimo naršyklė neleidžia)
   if (wanted()) {
     btn.setAttribute('aria-pressed', 'true');
-    btn.setAttribute('aria-label', 'Išjungti garsą');
     const first = (e) => {
       removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true);
       if (!btn.contains(e.target)) set(true);
-      else on = true; // paspaudė patį mygtuką – click jį išjungs
+      else on = true; // paspaudė pačią širdelę – click išjungs
     };
     addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
   }

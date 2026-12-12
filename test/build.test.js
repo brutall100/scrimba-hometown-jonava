@@ -200,7 +200,7 @@ test('logotipo širdelė: viršuje, didžiajame užraše ir apačioje, o ekrano 
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
   const home = page(out, 'index.html');
-  assert.match(home, /<h1 class="hero__title"><span class="sr-only">Jonava<\/span><span aria-hidden="true">J<svg class="heart[^"]*"/);
+  assert.match(home, /<h1 class="hero__title"><span class="sr-only">Jonava<\/span><span aria-hidden="true">J<\/span><button class="sound"[^>]*><svg class="heart[^"]*"/);
   assert.equal(home.match(/<svg class="heart/g).length, 3);
 });
 
@@ -349,12 +349,10 @@ test('juosta netrūkčioja: judančiai pradžios nuotraukai nededamas filtras (j
   assert.doesNotMatch(page(out, 'css/site.css'), /\.wx \{[^}]*backdrop-filter/);
 });
 
-test('garsas: mygtukas viršuje kiekviename puslapyje su šiandienos oru, numatytai išjungtas', async () => {
+test('garsas: įjungiamas paspaudus širdelę užraše „J♥nava“ pradžioje; kituose puslapiuose mygtuko nėra', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
-  for (const p of ['index.html', 'renginiai/index.html', 'kur-pavalgyti/index.html']) {
-    const h = page(out, p);
-    assert.match(h, /<button class="iconbtn sound" type="button" aria-pressed="false" aria-label="Įjungti garsą" data-fx="[a-z]+" data-wind="\d+"/, p);
-  }
+  assert.match(page(out, 'index.html'), /<h1 class="hero__title">[\s\S]*?<button class="sound" type="button" aria-pressed="false" aria-label="Įjungti Jonavos garsą"[^>]*><svg class="heart"/);
+  for (const p of ['renginiai/index.html', 'kur-pavalgyti/index.html']) assert.doesNotMatch(page(out, p), /class="[^"]*\bsound\b/, p);
   assert.ok(existsSync(join(out, 'js/garsas.js')));
 });
