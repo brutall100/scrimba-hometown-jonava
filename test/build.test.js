@@ -134,6 +134,23 @@ test('galerija: svetainės nuotraukos rodomos po panelės nuotraukų, su vietini
   assert.match(g, /data-value="vasara">Vasara</);
 });
 
+test('pradžios nuotrauka: iš panelės su autoriumi, o be jos – numatytoji', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  assert.match(page(out, 'index.html'), /hero__media"><img src="\/img\/hero\.webp"[\s\S]*Aidas U\./);
+
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({
+    themes: [{ slug: 'ziema', name: 'Žiema' }],
+    photos: [{ id: 1, theme: 'ziema', author: 'Jonas', caption: '', w: 2000, h: 1333, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-maza.webp', date: '' }],
+    hero: { id: 1, author: 'Jonas <b>', caption: 'Neris žiemą', w: 2000, h: 1333, src: 'https://r2.test/a.webp' },
+  }));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /hero__media"><img src="https:\/\/r2\.test\/a\.webp" alt="Neris žiemą" width="2000" height="1333"/);
+  assert.match(home, /Nuotrauka: Jonas &lt;b&gt;/);
+  assert.doesNotMatch(home, /Aidas U\./);
+});
+
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, localGallery: join(data, 'nera.json'), now: new Date('2026-12-11T08:00:00Z') });

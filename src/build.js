@@ -41,6 +41,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     stats: d('statistika.json', null) ?? readJson(join(ROOT, 'content/statistika-atsarginis.json'), null),
     places: readJson(join(ROOT, 'content/vietos.json'), []),
     gallery: mergeGallery(d('galerija.json', null), readJson(localGallery, null)),
+    hero: d('galerija.json', null)?.hero ?? null,
     status,
   };
   // Orų prognozė be praėjusių dienų

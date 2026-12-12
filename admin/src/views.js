@@ -70,7 +70,7 @@ export function login({ error, production, insecure }) {
 
 const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
 
-export function photos({ publicForm, user, pending, shown, themes, pendingUrl, shownUrl, ok, error }) {
+export function photos({ publicForm, user, pending, shown, themes, pendingUrl, shownUrl, heroId, ok, error }) {
   // Be viešos formos laukiančių nebūna, todėl skiltis rodoma tik kai forma įjungta (arba dar liko laukiančių)
   const body = html`
 ${publicForm || pending.length ? html`<section class="block" aria-labelledby="laukia-h">
@@ -91,10 +91,23 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
 </section>` : ''}
 <section class="block" aria-labelledby="rodoma-h">
   <h2 id="rodoma-h">Rodomos svetainėje <span class="count">${shown.length}</span></h2>
+  <div class="hero-note muted">Pradžios puslapio didžiąją nuotrauką galite pasirinkti iš šių. Geriausiai tinka gulsčia nuotrauka.
+    ${shown.some((p) => p.id === heroId) ? html`<form method="post" action="/valdymas/pradzia/numatyta" >${csrfField(user.csrf)}<button class="link" type="submit">Grąžinti numatytąją</button></form>` : 'Dabar rodoma numatytoji (tvenkinys).'}</div>
   ${shown.length ? html`<ul class="grid grid--small">${shown.map((p) => html`<li class="ph">
     <a href="${shownUrl(p.raktas)}" target="_blank" rel="noopener"><img src="${shownUrl(`${p.raktas}-maza`)}" alt="${p.aprasymas || `Nuotrauka, autorius ${p.autorius}`}" width="${p.plotis}" height="${p.aukstis}" loading="lazy"></a>
     <div class="ph__body">
       <p class="ph__who">${p.autorius} <span>${p.tema}</span></p>
+      ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
+      ${p.id === heroId ? html`<p class="badge">Rodoma pradžioje</p>`
+        : html`<form method="post" action="/valdymas/nuotraukos/${p.id}/pradzioje">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit">Rodyti pradžioje</button></form>`}
+      <details class="ph__edit"><summary>Taisyti</summary>
+        <form method="post" action="/valdymas/nuotraukos/${p.id}/taisyti" class="ph__form">${csrfField(user.csrf)}
+          <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}"></label>
+          <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${p.aprasymas}"></label>
+          <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
+          <button class="btn btn--small" type="submit">Išsaugoti</button>
+        </form>
+      </details>
       <form method="post" action="/valdymas/nuotraukos/${p.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti nuotrauką iš svetainės?">Ištrinti</button></form>
     </div>
   </li>`)}</ul>` : html`<p class="empty">Kol kas nėra. <a href="/valdymas/ikelti">Įkelkite pirmą nuotrauką</a>.</p>`}

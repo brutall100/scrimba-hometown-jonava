@@ -161,16 +161,19 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
     atmesta: 'Nuotrauka atmesta ir ištrinta.',
     istrinta: 'Nuotrauka ištrinta.',
     issaugota: 'Išsaugota.',
+    pradzia: 'Pradžios nuotrauka pakeista. Svetainėje ji atsiras per kelias minutes.',
+    numatyta: 'Pradžioje vėl rodoma numatytoji nuotrauka.',
     slaptazodis: 'Slaptažodis pakeistas.',
   };
   const ok = (req) => MSG[req.query.ok];
-  const ERR = { saugykla: 'Nepavyko išsiųsti nuotraukos į saugyklą (Cloudflare). Bandykite dar kartą po minutės.' };
+  const ERR = { saugykla: 'Nepavyko išsiųsti nuotraukos į saugyklą (Cloudflare). Bandykite dar kartą po minutės.', autorius: 'Įrašykite autoriaus vardą.' };
+  const heroId = () => Number(db.prepare("SELECT reiksme FROM nustatymai WHERE raktas = 'pradzios_nuotrauka'").get()?.reiksme);
 
   app.get('/valdymas/', (req, res) => {
     const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? ORDER BY n.sukurta DESC, n.id DESC`).all(status);
     html(res, v.photos({
       publicForm: cfg.publicForm,
-      user: req.user, pending: list('laukia'), shown: list('rodoma'), themes: themes(), ok: ok(req), error: ERR[req.query.klaida],
+      user: req.user, pending: list('laukia'), shown: list('rodoma'), heroId: heroId(), themes: themes(), ok: ok(req), error: ERR[req.query.klaida],
       pendingUrl: (k) => `/valdymas/laukia/${k}.webp`, shownUrl: (k) => storage.url(`nuotraukos/${k}.webp`),
     }));
   });
@@ -226,6 +229,37 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
         await storage.remove(`nuotraukos/${p.raktas}-maza.webp`);
       }
       res.redirect(303, '/valdymas/?ok=istrinta');
+    } catch (e) { next(e); }
+  });
+
+  app.post('/valdymas/nuotraukos/:id/taisyti', async (req, res, next) => {
+    try {
+      const p = photo(req.params.id);
+      if (p?.busena !== 'rodoma') return res.redirect(303, '/valdymas/');
+      const author = clean(req.body.autorius, 60);
+      if (!author) return res.redirect(303, '/valdymas/?klaida=autorius');
+      const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
+      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ? WHERE id = ?').run(author, clean(req.body.aprasymas, 140), theme.id, p.id);
+      await changed();
+      res.redirect(303, '/valdymas/?ok=issaugota');
+    } catch (e) { next(e); }
+  });
+
+  // Pradžios nuotrauka: keisti gali visi prisijungę (savininkas ir redaktoriai)
+  app.post('/valdymas/nuotraukos/:id/pradzioje', async (req, res, next) => {
+    try {
+      const p = photo(req.params.id);
+      if (p?.busena !== 'rodoma') return res.redirect(303, '/valdymas/');
+      db.prepare("INSERT INTO nustatymai (raktas, reiksme) VALUES ('pradzios_nuotrauka', ?) ON CONFLICT(raktas) DO UPDATE SET reiksme = excluded.reiksme").run(String(p.id));
+      await changed();
+      res.redirect(303, '/valdymas/?ok=pradzia');
+    } catch (e) { next(e); }
+  });
+  app.post('/valdymas/pradzia/numatyta', async (req, res, next) => {
+    try {
+      db.prepare("DELETE FROM nustatymai WHERE raktas = 'pradzios_nuotrauka'").run();
+      await changed();
+      res.redirect(303, '/valdymas/?ok=numatyta');
     } catch (e) { next(e); }
   });
 

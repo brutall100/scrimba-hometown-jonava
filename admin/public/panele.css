@@ -97,6 +97,11 @@ input:focus, select:focus { border-color: var(--river); outline: 2px solid var(-
 .ph__cap { font-size: .92rem; }
 .ph__meta { font-size: .85rem; color: var(--ink-2); }
 .ph__form { display: grid; gap: .7rem; }
+.ph__edit summary { cursor: pointer; font: 600 .9rem var(--sans); color: var(--river); }
+.ph__edit[open] summary { margin-bottom: .6rem; }
+.btn--small { min-height: 2.25rem; padding: .35rem .9rem; font-size: .88rem; }
+.badge { justify-self: start; padding: .2rem .7rem; border-radius: 99px; background: var(--river); color: #fff; font: 700 .82rem/1.5 var(--sans); }
+.hero-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; margin: -.4rem 0 1rem; }
 
 /* Sąrašai (temos, vartotojai) */
 .rows { margin: 1.5rem 0; padding: 0; list-style: none; border-top: 1px solid var(--line); max-width: 52rem; }

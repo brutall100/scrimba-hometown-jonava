@@ -29,3 +29,11 @@ test('galerija: netinkamas failas – klaida (lieka seni duomenys)', () => {
   assert.throws(() => parse({ photos: 'ne sąrašas' }));
   assert.throws(() => parse(null));
 });
+
+test('galerija: pradžios nuotrauka paliekama tik su http(s) nuoroda ir matmenimis', () => {
+  const hero = { id: 2, author: 'Jonas', caption: 'Neris', w: 2000, h: 1333, src: 'https://r2.test/nuotraukos/a.webp' };
+  assert.deepEqual(parse({ ...good, hero }).hero, hero);
+  assert.equal(parse({ ...good, hero: { ...hero, src: 'javascript:alert(1)' } }).hero, undefined);
+  assert.equal(parse({ ...good, hero: { ...hero, h: 0 } }).hero, undefined);
+  assert.equal(parse(good).hero, undefined);
+});

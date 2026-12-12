@@ -27,6 +27,7 @@ export function openDb(dataDir) {
     CREATE TABLE IF NOT EXISTS sesijos (
       zetonas TEXT PRIMARY KEY, vartotojas_id INTEGER NOT NULL REFERENCES vartotojai(id) ON DELETE CASCADE,
       csrf TEXT NOT NULL, galioja INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS nustatymai (raktas TEXT PRIMARY KEY, reiksme TEXT NOT NULL);
   `);
   if (!db.prepare('SELECT COUNT(*) n FROM temos').get().n) {
     const add = db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)');

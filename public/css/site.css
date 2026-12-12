@@ -146,7 +146,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* ---------- Pradinis ekranas ---------- */
 .hero { position: relative; display: grid; min-height: min(88svh, 820px); color: #fff; isolation: isolate; overflow: hidden; background: #0f2a2e; }
 .hero__media { position: absolute; inset: 0; z-index: -1; }
-.hero__media img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; transform: scale(1.06); animation: settle 2.4s var(--ease) both; }
+.hero__media img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; transform: scale(1.06); animation: settle 2.4s var(--ease) both, drift 26s 2.4s ease-in-out infinite alternate; will-change: transform; }
 .hero__media::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgb(8 26 29 / .1) 0%, rgb(8 26 29 / .25) 40%, rgb(8 26 29 / .86) 100%),
               linear-gradient(90deg, rgb(8 26 29 / .55) 0%, transparent 65%); }
@@ -161,6 +161,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero__credit a { color: inherit; }
 @keyframes draw { from { stroke-dashoffset: .55; } to { stroke-dashoffset: 0; } }
 @keyframes settle { from { transform: scale(1.12); } to { transform: scale(1.06); } }
+/* Lėtas „gyvas“ judesys: vos pastebimai priartėja ir pasislenka, po to grįžta */
+@keyframes drift { from { transform: scale(1.06); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
 
 .wx { display: grid; gap: .9rem; margin: 0 1.25rem 2.5rem; padding: 1.15rem 1.25rem; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 20px 50px -20px rgb(0 0 0 / .55); }
 .wx__date { font-size: .9rem; font-weight: 600; color: var(--ink-2); }
@@ -361,6 +363,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* ---------- Mažiau judesio ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .hero__media img { animation: none !important; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

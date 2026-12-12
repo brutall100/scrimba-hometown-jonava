@@ -210,6 +210,48 @@ test('gamyboje prisijungti per HTTP neleidžiama', async () => {
   assert.match(await res.text(), /tik per saugų ryšį/);
 });
 
+async function shownPhoto(author) {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  const fd = photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: author });
+  assert.equal((await post('/valdymas/ikelti', fd, cookie)).status, 303);
+  return db.prepare('SELECT * FROM nuotraukos WHERE autorius = ? ORDER BY id DESC').get(author);
+}
+
+test('pradžios nuotrauką keičia ir redaktorius; galima grąžinti numatytąją; ištrynus nuotrauką grįžta numatytoji', async () => {
+  const p = await shownPhoto('Pradžios Autorius');
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  assert.match(await (await get('/valdymas/', cookie)).text(), /Rodyti pradžioje/);
+  assert.equal((await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({}), cookie)).status, 403); // be CSRF
+  assert.equal((await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({ _csrf: csrf }), cookie)).status, 303);
+  const h = manifest().hero;
+  assert.equal(h.id, p.id);
+  assert.equal(h.author, 'Pradžios Autorius');
+  assert.match(h.src, new RegExp(`nuotraukos/${p.raktas}\\.webp$`));
+  assert.equal(h.w, p.plotis);
+  assert.match(await (await get('/valdymas/', cookie)).text(), /Rodoma pradžioje/);
+
+  assert.equal((await post('/valdymas/pradzia/numatyta', new URLSearchParams({ _csrf: csrf }), cookie)).status, 303);
+  assert.equal(manifest().hero, undefined);
+
+  await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({ _csrf: csrf }), cookie);
+  await post(`/valdymas/nuotraukos/${p.id}/istrinti`, new URLSearchParams({ _csrf: csrf }), cookie);
+  assert.equal(manifest().hero, undefined);
+});
+
+test('redaktorius pataiso rodomos nuotraukos autorių, aprašymą ir temą; tuščias autorius neleidžiamas', async () => {
+  const p = await shownPhoto('Senas Autorius');
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  const fix = (f) => post(`/valdymas/nuotraukos/${p.id}/taisyti`, new URLSearchParams({ _csrf: csrf, ...f }), cookie);
+  assert.equal((await fix({ autorius: 'Naujas Autorius', aprasymas: 'Neris rudenį', tema_id: theme('ruduo') })).status, 303);
+  const m = manifest().photos.find((x) => x.id === p.id);
+  assert.deepEqual([m.author, m.caption, m.theme], ['Naujas Autorius', 'Neris rudenį', 'ruduo']);
+
+  const bad = await fix({ autorius: '  ', aprasymas: 'x', tema_id: theme('ruduo') });
+  assert.equal(bad.status, 303);
+  assert.match(bad.headers.get('location'), /klaida=autorius/);
+  assert.equal(manifest().photos.find((x) => x.id === p.id).author, 'Naujas Autorius');
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));
@@ -235,3 +277,4 @@ test('vieša forma numatytai išjungta: /siusti/ nerandama, panelėje nėra lauk
     rmSync(dir, { recursive: true, force: true });
   }
 });
+

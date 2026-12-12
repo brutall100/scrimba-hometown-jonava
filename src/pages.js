@@ -312,10 +312,13 @@ export function home(ctx) {
   const agenda = (week.length >= 4 ? week : events).slice(0, 6);
   const featured = HOME_PLACES.map((s) => places.find((p) => p.slug === s)).filter(Boolean);
   const foodPick = [...food].sort((a, b) => Boolean(b.hours) - Boolean(a.hours)).slice(0, 6);
+  const h = ctx.hero;
 
   const body = html`
 <section class="hero">
-  <div class="hero__media"><img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high"></div>
+  <div class="hero__media">${h
+    ? html`<img src="${safeUrl(h.src)}" alt="${h.caption || `Jonava, nuotraukos autorius ${h.author}`}" width="${h.w}" height="${h.h}" fetchpriority="high">`
+    : html`<img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high">`}</div>
   <div class="hero__inner wrap">
     <h1 class="hero__title">Jonava</h1>
     ${river('hero__river')}
@@ -334,7 +337,7 @@ export function home(ctx) {
     </div>
     <ol class="wx__days">${w.days.slice(1, 5).map((d) => html`<li><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></li>`)}</ol>
   </aside>` : ''}
-  <p class="hero__credit">Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg" rel="noopener">Aidas U.</a>, CC BY 3.0</p>
+  <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg" rel="noopener">Aidas U.</a>, CC BY 3.0`}</p>
 </section>
 
 <section class="section wrap split" id="savaite" aria-labelledby="savaite-h">
