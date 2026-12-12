@@ -1,6 +1,7 @@
 import cfg from './site.config.js';
 import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
+import { effect } from './fetch/orai.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -313,12 +314,14 @@ export function home(ctx) {
   const featured = HOME_PLACES.map((s) => places.find((p) => p.slug === s)).filter(Boolean);
   const foodPick = [...food].sort((a, b) => Boolean(b.hours) - Boolean(a.hours)).slice(0, 6);
   const h = ctx.hero;
+  const [fx, power] = w ? effect(w.now.code) : ['', 1];
 
   const body = html`
-<section class="hero">
+<section class="hero" data-fx="${fx}" data-fx-power="${power}">
   <div class="hero__media">${h
     ? html`<img src="${safeUrl(h.src)}" alt="${h.caption || `Jonava, nuotraukos autorius ${h.author}`}" width="${h.w}" height="${h.h}" fetchpriority="high">`
     : html`<img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high">`}</div>
+  ${w ? raw('<canvas class="hero__fx" aria-hidden="true"></canvas>') : ''}
   <div class="hero__inner wrap">
     <h1 class="hero__title">Jonava</h1>
     ${river('hero__river')}
@@ -330,12 +333,16 @@ export function home(ctx) {
   </div>
   ${w ? html`<aside class="wx" aria-label="Orai Jonavoje">
     <p class="wx__date">${capitalize(day.weekday(ctx.today))}, ${day.long(ctx.today)}</p>
-    <div class="wx__now">
+    <div class="wx__now" aria-live="polite">
       ${icon(`w-${w.now.icon}`, 'wx__icon')}
       <p class="wx__temp">${fmtTemp(w.now.temp)}</p>
       <p class="wx__text">${w.now.text}<span>Jaučiasi kaip ${fmtTemp(w.now.feels)} · vėjas ${w.now.wind} m/s</span></p>
     </div>
-    <ol class="wx__days">${w.days.slice(1, 5).map((d) => html`<li><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></li>`)}</ol>
+    <ol class="wx__days">${w.days.slice(1, 5).map((d) => {
+      const [dfx, dpower] = effect(d.code);
+      return html`<li><button type="button" class="wx__day" data-fx="${dfx}" data-fx-power="${dpower}" data-date="${capitalize(day.weekday(d.date))}, ${day.long(d.date)}" data-temp="${fmtTemp(d.max)}" data-text="${d.text}" data-sub="Naktį ${fmtTemp(d.min)}" aria-pressed="false"><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></button></li>`;
+    })}</ol>
+    ${fx ? raw('<button type="button" class="wx__toggle" hidden>Išjungti oro efektą</button>') : ''}
   </aside>` : ''}
   <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg" rel="noopener">Aidas U.</a>, CC BY 3.0`}</p>
 </section>

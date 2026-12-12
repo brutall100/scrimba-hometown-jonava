@@ -4,6 +4,9 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const root = document.documentElement;
 
+// Oras pradžios ekrano fone (tik pradžios puslapyje)
+if ($('.hero__fx')) import('./oras.js');
+
 // Šviesus / tamsus režimas
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 $('.theme')?.addEventListener('click', () => {

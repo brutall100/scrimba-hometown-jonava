@@ -151,6 +151,19 @@ test('pradžios nuotrauka: iš panelės su autoriumi, o be jos – numatytoji', 
   assert.doesNotMatch(home, /Aidas U\./);
 });
 
+test('pradžia: oro efektas fone ir spaudžiamos dienos orų kortelėje', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /<section class="hero" data-fx="cloud" data-fx-power="1">/);
+  assert.match(home, /<canvas class="hero__fx" aria-hidden="true"><\/canvas>/);
+  const days = home.match(/<button type="button" class="wx__day"[^>]*>/g);
+  assert.equal(days.length, 4);
+  assert.match(days[1], /data-fx="snow" data-fx-power="1.6"/);
+  assert.match(days[1], /aria-pressed="false"/);
+  assert.match(home, /class="wx__toggle"/);
+});
+
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, localGallery: join(data, 'nera.json'), now: new Date('2026-12-11T08:00:00Z') });

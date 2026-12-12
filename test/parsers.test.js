@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse as parseEvents } from '../src/fetch/renginiai.js';
 import { parse as parseNews } from '../src/fetch/naujienos.js';
-import { parse as parseWeather } from '../src/fetch/orai.js';
+import { parse as parseWeather, effect } from '../src/fetch/orai.js';
 import { parse as parseFood } from '../src/fetch/maistas.js';
 
 const fx = (f) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
@@ -67,4 +67,16 @@ test('maistas: pavadinimas privalomas, tipai išversti', () => {
   assert.equal(f.find((x) => x.name === 'Testinis restoranas').lat, 55.072);
   // surikiuota pagal abėcėlę
   assert.deepEqual(f.map((x) => x.name), [...f.map((x) => x.name)].sort((a, b) => a.localeCompare(b, 'lt')));
+});
+
+test('orai: pagal orą parenkamas fono efektas ir jo stiprumas', () => {
+  assert.deepEqual(effect('heavy-snow'), ['snow', 1.6]);
+  assert.deepEqual(effect('light-snow'), ['snow', 0.6]);
+  assert.deepEqual(effect('rain'), ['rain', 1]);
+  assert.deepEqual(effect('thunderstorms'), ['rain', 1.6]);
+  assert.deepEqual(effect('sleet'), ['rain', 1]);
+  assert.deepEqual(effect('clear'), ['sun', 1]);
+  assert.deepEqual(effect('cloudy-with-sunny-intervals'), ['cloud', 1]);
+  assert.deepEqual(effect('fog'), ['cloud', 1]);
+  assert.deepEqual(effect('nezinomas'), ['', 1]);
 });

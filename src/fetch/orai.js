@@ -25,6 +25,15 @@ export const CONDITIONS = {
 };
 const describe = (code) => CONDITIONS[code] ?? ['', 'cloud'];
 
+// Fono efektas pradžios ekrane: [rūšis, stiprumas]. Šlapdriba ir kruša rodomos kaip lietus.
+const EFFECTS = {
+  clear: 'sun', 'partly-cloudy': 'sun', 'cloudy-with-sunny-intervals': 'cloud', cloudy: 'cloud', fog: 'cloud',
+  'light-rain': 'rain .6', rain: 'rain', 'heavy-rain': 'rain 1.6', 'freezing-rain': 'rain', 'light-sleet': 'rain .6', sleet: 'rain', hail: 'rain',
+  thunder: 'rain', 'isolated-thunderstorms': 'rain', thunderstorms: 'rain 1.6', 'heavy-rain-with-thunderstorms': 'rain 1.6',
+  'light-snow': 'snow .6', snow: 'snow', 'heavy-snow': 'snow 1.6',
+};
+export const effect = (code) => { const [kind = '', power = '1'] = (EFFECTS[code] ?? '').split(' '); return [kind, Number(power)]; };
+
 // LHMT laikas – UTC; dieną skaičiuojam pagal Lietuvos laiką
 const ltDate = (d) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' });
 
