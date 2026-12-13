@@ -663,10 +663,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* ---------- Galerija ---------- */
 .btn--line { justify-self: start; border-color: var(--ink); color: var(--ink); background: transparent; }
 .btn--line:hover { background: var(--ink); color: var(--paper); }
-.gal { columns: 3 300px; column-gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
-.gal__item { break-inside: avoid; margin-bottom: 1.25rem; }
+/* Tinklelis, ne „columns“: su keliomis nuotraukomis stulpeliai nelieka tušti, tvarka – iš kairės į dešinę */
+.gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.gal__item { margin: 0; }
 .gal__item a { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); color: #fff; text-decoration: none; }
-.gal__item img { width: 100%; transition: transform .6s var(--ease); }
+.gal__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .6s var(--ease); }
 .gal__item a:hover img { transform: scale(1.03); }
 /* Autorius – kampe; užvedus pelę iš apačios išlenda tamsi juosta su aprašymu ir oranžine linija */
 .gal__by { position: absolute; right: .6rem; bottom: .6rem; padding: .15rem .55rem; border-radius: 99px; background: rgb(7 23 26 / .8); color: #f2ad4a; font-size: .8rem; font-weight: 700; line-height: 1.5; transition: opacity .25s var(--ease); }
@@ -684,11 +685,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .gal--band .gal__by { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .gal__band { transition: none; } }
-.gal--band { columns: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+.gal--band { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 @media (min-width: 800px) { .gal--band { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; } }
-.gal--band .gal__item { margin: 0; }
-.gal--band .gal__item a { aspect-ratio: 4 / 3; }
-.gal--band .gal__item img { height: 100%; object-fit: cover; }
 .gal__links { display: flex; flex-wrap: wrap; gap: 0 2rem; }
 
 .lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(6 18 20 / .97); color: #eef2ec; }
