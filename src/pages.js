@@ -172,6 +172,19 @@ const agendaItem = (e, ctx) => html`<li class="agenda__item">
   </a>
 </li>`;
 
+// Google renginių paieškai: trumpas aprašymas ir kaina eurais („Nuo 24,60 €“ → 24.60, nemokamas → 0)
+const eventDescription = (e) => {
+  const text = (e.details?.about ?? []).join(' ').replace(/\s+/g, ' ').trim();
+  if (text) return text.length > 300 ? `${text.slice(0, 297).replace(/\s+\S*$/, '')}…` : text;
+  return `${e.title} – renginys Jonavos kultūros centre${e.venue ? ` (${e.venue})` : ''}.`;
+};
+const eventOffer = (e) => {
+  const price = e.details?.price ?? '';
+  const amount = /nemok/i.test(price) ? 0 : Number(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|eur)/i.exec(price)?.[1].replace(',', '.'));
+  if (!Number.isFinite(amount)) return {};
+  const url = e.details?.tickets ? safeUrl(e.details.tickets) : `${cfg.siteUrl}/renginiai/${e.slug}/`;
+  return { offers: { '@type': 'Offer', url, price: amount.toFixed(2), priceCurrency: 'EUR', availability: 'https://schema.org/InStock' } };
+};
 const eventLd = (e) => ({
   '@type': 'Event',
   name: e.title,
@@ -180,7 +193,8 @@ const eventLd = (e) => ({
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   url: `${cfg.siteUrl}/renginiai/${e.slug}/`,
   ...(e.details?.image ? { image: safeUrl(e.details.image) } : {}),
-  ...(e.details?.tickets ? { offers: { '@type': 'Offer', url: safeUrl(e.details.tickets) } } : {}),
+  description: eventDescription(e),
+  ...eventOffer(e),
   location: {
     '@type': 'Place',
     name: e.venue ? `Jonavos kultūros centras, ${e.venue}` : 'Jonavos kultūros centras',

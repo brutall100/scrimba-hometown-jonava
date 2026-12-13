@@ -236,6 +236,14 @@ test('renginiai turi savo puslapius su kalendoriaus failu', async () => {
   assert.match(p, /href="\/lankytinos-vietos\/kulturos-centras\/"/);
   assert.match(p, /Kaip nuvykti/);
   assert.match(p, /"@type":"Event"/);
+  // Google renginių aprašymas: tekstas, kaina eurais, bilietų nuoroda
+  const ld = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  const ev = ld(p);
+  assert.equal(ev.description, 'Muzikinis spektaklis apie drąsą, draugystę ir svajones.');
+  assert.deepEqual(ev.offers, { '@type': 'Offer', url: 'https://kakava.lt/renginys/drugeliai/1/2', price: '12.00', priceCurrency: 'EUR', availability: 'https://schema.org/InStock' });
+  const other = ld(page(out, `renginiai/${slug}-2026-12-12/index.html`));
+  assert.match(other.description, /^PREMJERA! Laisvi drugeliai, Jonava – renginys Jonavos kultūros centre/);
+  assert.equal(other.offers, undefined);
 
   const ics = page(out, `renginiai/${slug}/renginys.ics`);
   assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
@@ -282,6 +290,10 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
 
   const ev = page(out, 'renginiai/index.html');
+  // Nemokamas renginys Google aprašyme: kaina 0, nuoroda – į renginio puslapį (bilietų nėra)
+  const free = JSON.parse(ev.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'].find((x) => x.name === 'Kino filmas „Tėvas“');
+  assert.equal(free.offers.price, '0.00');
+  assert.match(free.offers.url, /^https:\/\/[^#]+\/renginiai\/[a-z0-9-]+\/$/);
   assert.match(ev, /class="evtop"/); // artimiausias renginys
   assert.match(ev, /<a class="evc"[^>]*data-tags="[^"]*"/);
   assert.match(ev, /data-tags="[^"]*\bkinas\b[^"]*\bnemokami\b[^"]*"[^>]*>[\s\S]*?Kino filmas „Tėvas“/);
