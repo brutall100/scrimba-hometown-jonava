@@ -335,7 +335,7 @@ test('priartinimas: vietos nuotrauka ir renginio plakatas atsidaro per visą ekr
   const ev = page(out, `renginiai/${slug}/index.html`);
   assert.match(ev, /<img class="evd__img"[^>]*data-zoom/);
   assert.match(ev, /<dialog class="lb"/);
-  assert.match(page(out, 'css/site.css'), /animation-timeline: scroll\(root\)/);
+  assert.match(page(out, 'css/site.css'), /animation-timeline: auto, auto, scroll\(root\)/);
 });
 
 test('kavinių kortelės: nuotrauka iš panelės, o be jos – žemėlapio gabalėlis su tašku', async () => {
@@ -362,6 +362,9 @@ test('juosta netrūkčioja: judančiai pradžios nuotraukai nededamas filtras (j
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
   assert.doesNotMatch(page(out, 'css/site.css'), /hero__media img \{[^}]*filter/);
   assert.doesNotMatch(page(out, 'css/site.css'), /\.wx \{[^}]*backdrop-filter/);
+  // Priartinimas slenkant – ant paveikslėlio, ne ant viso bloko su perdangomis (kitaip slenkant krenta kadrai)
+  assert.match(page(out, 'css/site.css'), /\.hero__media img \{[^}]*hero-zoom[^}]*animation-timeline: auto, auto, scroll\(root\)/);
+  assert.doesNotMatch(page(out, 'css/site.css'), /\.hero__media \{[^}]*hero-zoom/);
 });
 
 test('garsas: įjungiamas paspaudus širdelę užraše „J♥nava“ pradžioje; kituose puslapiuose mygtuko nėra', async () => {

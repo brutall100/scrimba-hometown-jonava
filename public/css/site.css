@@ -703,10 +703,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .lb__img { touch-action: pinch-zoom; }
 [data-zoom] { cursor: zoom-in; }
 
-/* Slenkant žemyn pradžios nuotrauka lėtai artėja (naršyklė pati susieja su slinkimu; senesnėse – nieko) */
+/* Slenkant žemyn pradžios nuotrauka lėtai artėja (naršyklė pati susieja su slinkimu; senesnėse – nieko).
+   Priartinamas tik paveikslėlis (jis jau atskirame sluoksnyje): didinant visą .hero__media su perdangomis
+   naršyklė kas kadrą jį perpiešia iš naujo, ir slenkant trūkčioja bėganti juosta. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    .hero__media { animation: hero-zoom linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+    .hero__media img { animation: settle 2.4s var(--ease) both, drift 26s 2.4s ease-in-out infinite alternate, hero-zoom linear both; animation-timeline: auto, auto, scroll(root); animation-range: normal, normal, 0 100vh; }
   }
 }
 @keyframes hero-zoom { to { scale: 1.22; } }
