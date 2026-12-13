@@ -80,7 +80,7 @@ export function captioner({ key, model, places, fetch = globalThis.fetch, timeou
         }),
         signal: AbortSignal.timeout(timeout),
       });
-      if (!res.ok) throw new Error(`Gemini atsakė ${res.status}`);
+      if (!res.ok) throw new Error(`Gemini atsakė ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
       const data = await res.json();
       const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(' ')
         .replace(/[„“"”«»]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');

@@ -47,3 +47,14 @@ test('DI aprašymas: naudoja Gemini, nepavykus – aprašymas iš duomenų', asy
   assert.equal(await noKey({ exif, preview: buf }), 'Joninių slėnis, 2026 m. sausis');
   assert.equal(called, false);
 });
+
+test('raktas tinka ir GEMINI_API, ir GEMINI_API_KEY pavadinimu', async () => {
+  const { default: config } = await import('../src/config.js');
+  const old = { ...process.env };
+  try {
+    delete process.env.GEMINI_API_KEY; process.env.GEMINI_API = 'AQ.vienas';
+    assert.equal(config().gemini.key, 'AQ.vienas');
+    process.env.GEMINI_API_KEY = 'AQ.du';
+    assert.equal(config().gemini.key, 'AQ.du');
+  } finally { process.env = old; }
+});
