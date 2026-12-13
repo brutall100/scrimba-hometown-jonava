@@ -666,6 +666,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* Tinklelis, ne „columns“: su keliomis nuotraukomis stulpeliai nelieka tušti, tvarka – iš kairės į dešinę */
 .gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .gal__item { margin: 0; }
+/* Galerijos puslapyje – tarpas iki poraštės, kaip naujienų ir renginių sąrašuose */
+.gal:not(.gal--band) { padding-bottom: 5rem; }
 .gal__item a { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); color: #fff; text-decoration: none; }
 .gal__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .6s var(--ease); }
 .gal__item a:hover img { transform: scale(1.03); }
