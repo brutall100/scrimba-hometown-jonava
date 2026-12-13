@@ -672,7 +672,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .gal__info { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; gap: .75rem; padding: 2.5rem .75rem .65rem; pointer-events: none; }
 .gal__info::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgb(0 0 0 / .72)); opacity: 0; transition: opacity .35s var(--ease); }
 .gal__cap { position: relative; flex: 1; font-size: .92rem; line-height: 1.35; text-shadow: 0 1px 3px rgb(0 0 0 / .6); opacity: 0; transform: translateY(.5rem); transition: opacity .35s var(--ease), transform .35s var(--ease); }
-.gal__by { position: relative; margin-left: auto; flex: none; padding: .15rem .55rem; border-radius: 99px; background: rgb(0 0 0 / .45); font-size: .78rem; line-height: 1.5; }
+.gal__by { position: relative; margin-left: auto; flex: none; padding: .15rem .55rem; border-radius: 99px; background: rgb(0 0 0 / .45); color: #f2ad4a; font-size: .8rem; font-weight: 700; line-height: 1.5; }
 .gal__item a:is(:hover, :focus-visible) .gal__info::before,
 .gal__item a:is(:hover, :focus-visible) .gal__cap { opacity: 1; transform: none; }
 .gal__item a:is(:hover, :focus-visible) .gal__by { background: transparent; }
