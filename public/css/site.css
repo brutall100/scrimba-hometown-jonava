@@ -664,18 +664,30 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn--line { justify-self: start; border-color: var(--ink); color: var(--ink); background: transparent; }
 .btn--line:hover { background: var(--ink); color: var(--paper); }
 .gal { columns: 3 300px; column-gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
-.gal__item { break-inside: avoid; margin-bottom: 1.5rem; }
-.gal__item a { display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); }
+.gal__item { break-inside: avoid; margin-bottom: 1.25rem; }
+.gal__item a { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); color: #fff; }
 .gal__item img { width: 100%; transition: transform .6s var(--ease); }
 .gal__item a:hover img { transform: scale(1.03); }
-.gal__cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; margin: .55rem .15rem 0; font-size: .92rem; }
-.gal__by { color: var(--ink-2); font-size: .85rem; }
+/* Ant nuotraukos: aprašymas kairėje (užvedus pelę), autorius dešinėje (visada) */
+.gal__info { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; gap: .75rem; padding: 2.5rem .75rem .65rem; pointer-events: none; }
+.gal__info::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgb(0 0 0 / .72)); opacity: 0; transition: opacity .35s var(--ease); }
+.gal__cap { position: relative; flex: 1; font-size: .92rem; line-height: 1.35; text-shadow: 0 1px 3px rgb(0 0 0 / .6); opacity: 0; transform: translateY(.5rem); transition: opacity .35s var(--ease), transform .35s var(--ease); }
+.gal__by { position: relative; margin-left: auto; flex: none; padding: .15rem .55rem; border-radius: 99px; background: rgb(0 0 0 / .45); font-size: .78rem; line-height: 1.5; }
+.gal__item a:is(:hover, :focus-visible) .gal__info::before,
+.gal__item a:is(:hover, :focus-visible) .gal__cap { opacity: 1; transform: none; }
+.gal__item a:is(:hover, :focus-visible) .gal__by { background: transparent; }
+@media (hover: none) {
+  .gal__info::before, .gal__cap { opacity: 1; transform: none; }
+  .gal__by { background: transparent; }
+  /* Pradžios juostoje telefone nuotraukos mažos – paliekam tik autorių */
+  .gal--band .gal__cap, .gal--band .gal__info::before { display: none; }
+  .gal--band .gal__by { background: rgb(0 0 0 / .45); }
+}
 .gal--band { columns: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 @media (min-width: 800px) { .gal--band { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; } }
 .gal--band .gal__item { margin: 0; }
 .gal--band .gal__item a { aspect-ratio: 4 / 3; }
 .gal--band .gal__item img { height: 100%; object-fit: cover; }
-.gal--band .gal__cap span:not(.gal__by) { display: none; }
 .gal__links { display: flex; flex-wrap: wrap; gap: 0 2rem; }
 
 .lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(6 18 20 / .97); color: #eef2ec; }

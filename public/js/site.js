@@ -150,7 +150,7 @@ if (lb) {
   let at = 0;
   const fromGallery = (li) => {
     const a = $('a', li);
-    return { src: a.dataset.full, w: a.dataset.w, h: a.dataset.h, alt: $('img', a).alt, cap: [...$('.gal__cap', li).children].map((s) => s.textContent.trim()).join(' · ') };
+    return { src: a.dataset.full, w: a.dataset.w, h: a.dataset.h, alt: $('img', a).alt, cap: a.dataset.cap };
   };
   const show = (i) => {
     at = (i + items.length) % items.length;
