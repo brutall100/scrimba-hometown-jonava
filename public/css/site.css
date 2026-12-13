@@ -665,24 +665,25 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn--line:hover { background: var(--ink); color: var(--paper); }
 .gal { columns: 3 300px; column-gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
 .gal__item { break-inside: avoid; margin-bottom: 1.25rem; }
-.gal__item a { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); color: #fff; }
+.gal__item a { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); color: #fff; text-decoration: none; }
 .gal__item img { width: 100%; transition: transform .6s var(--ease); }
 .gal__item a:hover img { transform: scale(1.03); }
-/* Ant nuotraukos: aprašymas kairėje (užvedus pelę), autorius dešinėje (visada) */
-.gal__info { position: absolute; inset: auto 0 0; display: flex; align-items: flex-end; gap: .75rem; padding: 2.5rem .75rem .65rem; pointer-events: none; }
-.gal__info::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, rgb(0 0 0 / .72)); opacity: 0; transition: opacity .35s var(--ease); }
-.gal__cap { position: relative; flex: 1; font-size: .92rem; line-height: 1.35; text-shadow: 0 1px 3px rgb(0 0 0 / .6); opacity: 0; transform: translateY(.5rem); transition: opacity .35s var(--ease), transform .35s var(--ease); }
-.gal__by { position: relative; margin-left: auto; flex: none; padding: .15rem .55rem; border-radius: 99px; background: rgb(0 0 0 / .45); color: #f2ad4a; font-size: .8rem; font-weight: 700; line-height: 1.5; }
-.gal__item a:is(:hover, :focus-visible) .gal__info::before,
-.gal__item a:is(:hover, :focus-visible) .gal__cap { opacity: 1; transform: none; }
-.gal__item a:is(:hover, :focus-visible) .gal__by { background: transparent; }
+/* Autorius – kampe; užvedus pelę iš apačios išlenda tamsi juosta su aprašymu ir oranžine linija */
+.gal__by { position: absolute; right: .6rem; bottom: .6rem; padding: .15rem .55rem; border-radius: 99px; background: rgb(7 23 26 / .8); color: #f2ad4a; font-size: .8rem; font-weight: 700; line-height: 1.5; transition: opacity .25s var(--ease); }
+.gal__band { position: absolute; inset: auto 0 0; display: block; padding: .7rem .85rem .75rem; border-top: 3px solid #e39a2b; background: #07171a; transform: translateY(101%); transition: transform .4s var(--ease); }
+.gal__cap { display: block; font-size: .9rem; line-height: 1.38; color: #eef2ec; }
+.gal__band-by { display: block; margin-top: .3rem; color: #f2ad4a; font-size: .8rem; font-weight: 700; }
+.gal__item a:is(:hover, :focus-visible) .gal__band { transform: none; }
+.gal__item a:is(:hover, :focus-visible) .gal__by:has(+ .gal__band) { opacity: 0; }
 @media (hover: none) {
-  .gal__info::before, .gal__cap { opacity: 1; transform: none; }
-  .gal__by { background: transparent; }
+  /* Telefone pelės nėra – juosta matoma visada */
+  .gal__band { position: static; transform: none; }
+  .gal__by:has(+ .gal__band) { display: none; }
   /* Pradžios juostoje telefone nuotraukos mažos – paliekam tik autorių */
-  .gal--band .gal__cap, .gal--band .gal__info::before { display: none; }
-  .gal--band .gal__by { background: rgb(0 0 0 / .45); }
+  .gal--band .gal__band { display: none; }
+  .gal--band .gal__by { display: block; }
 }
+@media (prefers-reduced-motion: reduce) { .gal__band { transition: none; } }
 .gal--band { columns: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 @media (min-width: 800px) { .gal--band { grid-template-columns: repeat(3, 1fr); gap: 1.25rem; } }
 .gal--band .gal__item { margin: 0; }

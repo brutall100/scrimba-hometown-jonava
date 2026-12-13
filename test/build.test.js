@@ -104,8 +104,8 @@ test('galerija: puslapis, juosta pradžioje ir meniu punktas, kai yra nuotraukų
   const g = page(out, 'galerija/index.html');
   assert.match(g, /data-value="ziema">Žiema</);
   assert.match(g, /src="https:\/\/r2\.test\/a-maza\.webp"/);
-  // Autorius – nuotraukos viduje, aprašymas – ant nuotraukos (rodomas užvedus pelę); lange – „Autorius: …“
-  assert.match(g, /<a [^>]*data-cap="Neris sausį · Autorius: Jonas &lt;script&gt;"[^>]*>\s*<img[^>]*>\s*<span class="gal__info"><span class="gal__cap">Neris sausį<\/span><span class="gal__by"><span class="sr-only">Autorius: <\/span>Jonas &lt;script&gt;<\/span><\/span>/);
+  // Autorius – nuotraukos kampe; aprašymas – juostoje, kuri išlenda užvedus pelę; lange – „Autorius: …“
+  assert.match(g, /<a [^>]*data-cap="Neris sausį · Autorius: Jonas &lt;script&gt;"[^>]*>\s*<img[^>]*>\s*<span class="gal__by"><span class="sr-only">Autorius: <\/span>Jonas &lt;script&gt;<\/span><span class="gal__band"><span class="gal__cap">Neris sausį<\/span><span class="gal__band-by" aria-hidden="true">Jonas &lt;script&gt;<\/span><\/span>/);
   assert.doesNotMatch(g, /Nuotr\./);
   assert.doesNotMatch(g, /Jonas <script>/);
   const home = page(out, 'index.html');
