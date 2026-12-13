@@ -128,7 +128,7 @@ export function upload({ user, themes, ok, error, values = {} }) {
     <small>JPG, PNG arba WebP, iki 15 MB. Galima pasirinkti iki 10 iš karto. Veidai bus sulieti automatiškai.</small></label>
   <label>Tema<select name="tema_id" required><option value="">Pasirinkite temą</option>${themeOptions(themes, values.tema_id)}</select></label>
   <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? user.vardas}"></label>
-  <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}"></label>
+  <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}"><small>Jei paliksite tuščią, aprašymą parašysime patys pagal nuotrauką. Vėliau jį galėsite pataisyti.</small></label>
   <button class="btn" type="submit">Įkelti</button>
 </form>`;
   return panel({ title: 'Įkelti nuotraukas', user, path: '/valdymas/ikelti', body, ok, error });

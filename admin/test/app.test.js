@@ -9,12 +9,13 @@ import { hashPassword } from '../src/auth.js';
 
 const CREW = readFileSync(new URL('./fixtures/igula.jpg', import.meta.url));
 let server, base, db, dataDir, turnstileAnswer = true;
+const aiCalls = [];
 
 before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'panele-'));
   writeFileSync(join(dataDir, 'maistas.json'), JSON.stringify([{ name: 'Kavinė „Upė“', type: 'Kavinė' }, { name: 'Alaus savanoriai', type: 'Baras' }]));
-  const made = createApp({ dataDir, foodFile: join(dataDir, 'maistas.json'), publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', publicForm: true, turnstile: { siteKey: 'raktas', secret: 'paslaptis' } },
-    { verifyTurnstile: async () => turnstileAnswer });
+  const made = createApp({ dataDir, foodFile: join(dataDir, 'maistas.json'), publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', publicForm: true, turnstile: { siteKey: 'raktas', secret: 'paslaptis' }, gemini: { key: 'testas', model: 'modelis' } },
+    { verifyTurnstile: async () => turnstileAnswer, fetchAi: async (url, opt) => { aiCalls.push(JSON.parse(opt.body)); return Response.json({ candidates: [{ content: { parts: [{ text: 'Žmonės prie upės' }] } }] }); } });
   db = made.db;
   const add = db.prepare('INSERT INTO vartotojai (prisijungimas, vardas, slaptazodis, role) VALUES (?, ?, ?, ?)');
   add.run('savininkas', 'Aldas', hashPassword('labai-slaptas-1'), 'savininkas');
@@ -193,6 +194,23 @@ test('panelėje įkeltos nuotraukos rodomos iš karto; blogas failas – aiški 
   assert.equal(res.status, 400);
   assert.match(await res.text(), /Įkelta: 1\. Neįkelta: blogas\.jpg/);
   assert.ok(manifest().photos.some((x) => x.theme === 'ziema' && x.author === 'Aldas'));
+});
+
+test('be aprašymo jį parašo DI (nuotrauka su sulietais veidais); parašytas aprašymas nekeičiamas', async () => {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  aiCalls.length = 0;
+  assert.equal((await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'DI testas' }), cookie)).status, 303);
+  assert.equal(db.prepare("SELECT aprasymas FROM nuotraukos WHERE autorius = 'DI testas'").get().aprasymas, 'Žmonės prie upės');
+  assert.equal(aiCalls.length, 1);
+  const img = Buffer.from(aiCalls[0].contents[0].parts[0].inline_data.data, 'base64');
+  const meta = await sharp(img).metadata();
+  assert.equal(meta.format, 'jpeg');
+  assert.ok(Math.max(meta.width, meta.height) <= 1024 && !meta.exif, 'DI gauna mažą JPEG be EXIF');
+
+  assert.equal((await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Savas', aprasymas: 'Mano tekstas' }), cookie)).status, 303);
+  assert.equal(db.prepare("SELECT aprasymas FROM nuotraukos WHERE autorius = 'Savas'").get().aprasymas, 'Mano tekstas');
+  assert.equal(aiCalls.length, 1);
+  assert.match(await (await get('/valdymas/ikelti', cookie)).text(), /Jei paliksite tuščią/);
 });
 
 test('įkėlimas be CSRF žetono atmetamas', async () => {

@@ -63,6 +63,8 @@ Vieša forma `/siusti/` jonaviečiams yra, bet numatytai išjungta (įjungiama `
 
 Nuotraukai skiltyje „Taisyti“ galima pasirinkti „Kavinės kortelė“ – tada ji rodoma tos vietos kortelėje puslapyje „Kur pavalgyti“. Kavinių sąrašą panelė ima iš svetainės `data/maistas.json` (kitą kelią galima nurodyti `FOOD_FILE`).
 
+Jei autorius nepalieka aprašymo, panelė jį sukuria pati. Iš nuotraukos duomenų paima artimiausią lankytiną vietą (iki 250 m, kitaip „Jonava“) ir mėnesį, pvz. „Joninių slėnis, 2026 m. sausis“. Jei nurodytas `GEMINI_API_KEY`, Google Gemini parašo trumpą sakinį, kas matyti nuotraukoje. Jam siunčiama sumažinta kopija su jau sulietais veidais ir be EXIF. Modelį galima pakeisti `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`). Tikslios GPS vietos niekur nesaugomos. Jei DI neatsako, lieka aprašymas iš duomenų.
+
 Temas ir vartotojus tvarko savininkas panelėje. Jei vieša forma įjungta, lankytojų nuotraukos laukia patvirtinimo.
 
 ```bash

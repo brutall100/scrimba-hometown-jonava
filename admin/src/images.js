@@ -41,5 +41,7 @@ async function run(buf) {
   const { width, height } = await img.metadata();
   const full = await img.clone().webp({ quality: 80 }).toBuffer();
   const thumb = await img.clone().resize(THUMB, THUMB, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 72 }).toBuffer();
-  return { full, thumb, width, height, faces: faces.length };
+  // Mažas JPEG aprašymui su DI – jau su sulietais veidais ir be EXIF
+  const preview = await img.clone().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 75 }).toBuffer();
+  return { full, thumb, width, height, faces: faces.length, preview, exif: meta.exif };
 }

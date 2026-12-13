@@ -25,6 +25,9 @@ export default function config(over = {}) {
     rebuildCwd: env.REBUILD_CWD ?? join(ROOT, '..'),
     // Svetainės kavinių sąrašas: iš jo panelė siūlo, kuriai kavinei priskirti nuotrauką
     foodFile: env.FOOD_FILE ?? join(env.REBUILD_CWD ?? join(ROOT, '..'), 'data', 'maistas.json'),
+    // Aprašymas su DI (Google Gemini), kai autorius jo neparašė. Be rakto – tik vieta ir mėnuo iš nuotraukos.
+    gemini: { key: env.GEMINI_API_KEY ?? '', model: env.GEMINI_MODEL ?? 'gemini-flash-lite-latest' },
+    placesFile: env.PLACES_FILE ?? join(ROOT, '..', 'content', 'vietos.json'),
     ...over,
   };
 }

@@ -11,10 +11,11 @@ import { r2Storage, localStorage } from './storage.js';
 import { publish, rebuilder } from './gallery.js';
 import * as v from './views.js';
 import { foodKey } from '../../src/util.js';
+import { captioner } from './aprasymas.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
+export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fetch } = {}) {
   const db = cfg.db ?? openDb(cfg.dataDir);
   const pendingDir = join(cfg.dataDir, 'laukia');
   const localDir = join(cfg.dataDir, 'viesa');
@@ -22,6 +23,11 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
   const storage = cfg.storage ?? (cfg.r2 ? r2Storage(cfg.r2) : localStorage(localDir, `${cfg.publicUrl}/viesa`));
   const rebuild = rebuilder(cfg.rebuildCmd, cfg.rebuildCwd);
   const changed = async () => { await publish(db, storage); rebuild(); };
+  // Svetainės lankytinos vietos (pavadinimas + koordinatės) – aprašymui pagal nuotraukos vietą
+  let sights = [];
+  try { sights = JSON.parse(readFileSync(cfg.placesFile ?? '', 'utf8')).filter((x) => Number.isFinite(x?.lat)).map(({ name, lat, lon }) => ({ name, lat, lon })); } catch { /* be vietų */ }
+  const describe = captioner({ ...(cfg.gemini ?? {}), places: sights, fetch: fetchAi });
+  const caption = async (text, p) => clean(text, 140) || clean(await describe(p), 140);
 
   const app = express();
   app.disable('x-powered-by');
@@ -116,7 +122,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
           writeFileSync(join(pendingDir, `${key}.webp`), p.full);
           writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
           db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, clean(values.aprasymas, 140), key, p.width, p.height, p.faces);
+            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, await caption(values.aprasymas, p), key, p.width, p.height, p.faces);
           res.redirect(303, '/siusti/aciu');
         } catch (e) {
           if (e instanceof PhotoError) return fail(e.message);
@@ -296,7 +302,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck } = {}) {
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
             db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele')`).run(theme.id, author, clean(values.aprasymas, 140), key, p.width, p.height, p.faces);
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele')`).run(theme.id, author, await caption(values.aprasymas, p), key, p.width, p.height, p.faces);
             done++;
           } catch (e) {
             if (!(e instanceof PhotoError)) console.error(e);
