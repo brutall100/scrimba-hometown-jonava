@@ -124,9 +124,11 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
 export function upload({ user, themes, ok, error, values = {} }) {
   const body = html`<form method="post" action="/valdymas/ikelti" enctype="multipart/form-data" class="form card" data-busy="Apdorojama… Veidų liejimas gali užtrukti kelias sekundes kiekvienai nuotraukai.">
   ${csrfField(user.csrf)}
-  <label>Nuotraukos<input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required>
+  <label>Nuotraukos<input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required data-preview="#previews">
     <small>JPG, PNG arba WebP, iki 15 MB. Galima pasirinkti iki 10 iš karto. Veidai bus sulieti automatiškai.</small></label>
-  <label>Tema<select name="tema_id" required><option value="">Pasirinkite temą</option>${themeOptions(themes, values.tema_id)}</select></label>
+  <ul class="previews" id="previews" aria-label="Pasirinktos nuotraukos" hidden></ul>
+  <label><span>Tema <span class="opt">(nebūtina)</span></span><select name="tema_id"><option value="">Parinkti automatiškai</option>${themeOptions(themes, values.tema_id)}</select>
+    <small>Nepasirinkus temą parinks DI pagal tai, kas nuotraukoje, arba pagal metų laiką.</small></label>
   <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? user.vardas}"></label>
   <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}"><small>Jei paliksite tuščią, aprašymą parašysime patys pagal nuotrauką. Vėliau jį galėsite pataisyti.</small></label>
   <button class="btn" type="submit">Įkelti</button>

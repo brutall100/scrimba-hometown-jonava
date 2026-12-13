@@ -65,6 +65,8 @@ Nuotraukai skiltyje „Taisyti“ galima pasirinkti „Kavinės kortelė“ – 
 
 Jei autorius nepalieka aprašymo, panelė jį sukuria pati. Iš nuotraukos duomenų paima artimiausią lankytiną vietą (iki 250 m, kitaip „Jonava“) ir mėnesį, pvz. „Joninių slėnis, 2026 m. sausis“. Jei nurodytas `GEMINI_API_KEY` (arba `GEMINI_API`), Google Gemini parašo trumpą sakinį, kas matyti nuotraukoje. Jam siunčiama sumažinta kopija su jau sulietais veidais ir be EXIF. Modelį galima pakeisti `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`). Tikslios GPS vietos niekur nesaugomos. Jei DI neatsako, lieka aprašymas iš duomenų.
 
+Tema panelėje nebūtina. Nepasirinkus jos, Gemini parenka temą iš sąrašo pagal tai, kas nuotraukoje (tuo pačiu kreipimusi, kaip ir aprašymas). Be DI tema parenkama pagal nuotraukos mėnesį (žiema, pavasaris, vasara, ruduo). Jei datos nėra, tema bus „Miestas ir architektūra“. Įkėlimo formoje pasirinktos nuotraukos iškart rodomos miniatiūromis.
+
 Temas ir vartotojus tvarko savininkas panelėje. Jei vieša forma įjungta, lankytojų nuotraukos laukia patvirtinimo.
 
 ```bash

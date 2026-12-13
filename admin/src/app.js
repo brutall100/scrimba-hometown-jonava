@@ -27,14 +27,20 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   let sights = [];
   try { sights = JSON.parse(readFileSync(cfg.placesFile ?? '', 'utf8')).filter((x) => Number.isFinite(x?.lat)).map(({ name, lat, lon }) => ({ name, lat, lon })); } catch { /* be vietų */ }
   const describe = captioner({ ...(cfg.gemini ?? {}), places: sights, fetch: fetchAi });
-  const caption = async (text, p) => clean(text, 140) || clean(await describe(p), 140);
+  // Ko autorius nenurodė (aprašymo ar temos), parenka DI arba nuotraukos duomenys. Jei viskas nurodyta – DI nekviečiamas.
+  const fill = async (text, theme, p) => {
+    const caption = clean(text, 140);
+    if (caption && theme) return { caption, themeId: theme.id };
+    const auto = await describe({ ...p, themes: themes() });
+    return { caption: caption || clean(auto.caption, 140), themeId: theme?.id ?? auto.themeId };
+  };
 
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback'); // Caddy tame pačiame serveryje
 
   // ---------- Saugumo antraštės ----------
-  const imgSrc = ["'self'", 'data:', cfg.r2?.publicUrl ? new URL(cfg.r2.publicUrl).origin : ''].filter(Boolean).join(' ');
+  const imgSrc = ["'self'", 'data:', 'blob:', cfg.r2?.publicUrl ? new URL(cfg.r2.publicUrl).origin : ''].filter(Boolean).join(' ');
   const csp = [
     "default-src 'self'", `img-src ${imgSrc}`, "style-src 'self'",
     "script-src 'self' https://challenges.cloudflare.com", 'frame-src https://challenges.cloudflare.com',
@@ -122,7 +128,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
           writeFileSync(join(pendingDir, `${key}.webp`), p.full);
           writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
           db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, await caption(values.aprasymas, p), key, p.width, p.height, p.faces);
+            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, (await fill(values.aprasymas, theme, p)).caption, key, p.width, p.height, p.faces);
           res.redirect(303, '/siusti/aciu');
         } catch (e) {
           if (e instanceof PhotoError) return fail(e.message);
@@ -291,8 +297,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         if (!csrfOk(req)) return fail('Puslapis paseno. Atnaujinkite jį ir bandykite dar kartą.', 403);
         if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failų. Bandykite dar kartą.');
         if (!req.files?.length) return fail('Pasirinkite bent vieną nuotrauką.');
-        const theme = themeById(values.tema_id);
-        if (!theme) return fail('Pasirinkite temą.');
+        // Tema nebūtina: nepasirinkus ją parenka DI arba metų laikas
+        const theme = values.tema_id ? themeById(values.tema_id) : null;
+        if (values.tema_id && !theme) return fail('Tokios temos nėra. Pasirinkite kitą.');
         const author = clean(values.autorius, 60) || req.user.vardas;
         const errors = [];
         let done = 0;
@@ -301,8 +308,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
             const p = await processPhoto(file.buffer);
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
+            const f = await fill(values.aprasymas, theme, p);
             db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele')`).run(theme.id, author, await caption(values.aprasymas, p), key, p.width, p.height, p.faces);
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele')`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces);
             done++;
           } catch (e) {
             if (!(e instanceof PhotoError)) console.error(e);

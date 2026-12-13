@@ -60,33 +60,48 @@ const monthText = (m) => (m ? `${m.slice(0, 4)} m. ${MONTHS[+m.slice(5) - 1]}` :
 
 export const metaCaption = (info, places) => [placeName(info, places), monthText(info.month)].filter(Boolean).join(', ');
 
-// Grąžina funkciją ({ exif, preview }) => aprašymas. preview – nedidelis JPEG jau su sulietais veidais.
+// Tema pagal metų laiką (iš EXIF mėnesio); be datos arba be tokios temos – „Miestas ir architektūra“ arba pirma tema.
+const SEASONS = ['ziema', 'ziema', 'pavasaris', 'pavasaris', 'pavasaris', 'vasara', 'vasara', 'vasara', 'ruduo', 'ruduo', 'ruduo', 'ziema'];
+export function seasonTheme(month, themes) {
+  const bySlug = (slug) => themes.find((t) => t.slug === slug)?.id;
+  return (month && bySlug(SEASONS[+month.slice(5) - 1])) ?? bySlug('miestas-ir-architektura') ?? themes[0]?.id;
+}
+
+const tidy = (s) => String(s ?? '').replace(/[„“"”«»]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
+
+// Grąžina funkciją ({ exif, preview, themes }) => { caption, themeId }.
+// preview – nedidelis JPEG jau su sulietais veidais. Gemini vienu kartu parašo aprašymą ir parenka temą iš sąrašo.
 export function captioner({ key, model, places, fetch = globalThis.fetch, timeout = 12000 }) {
-  return async ({ exif, preview }) => {
+  return async ({ exif, preview, themes = [] }) => {
     const info = readExif(exif);
-    const fallback = metaCaption(info, places);
+    const fallback = { caption: metaCaption(info, places), themeId: seasonTheme(info.month, themes) };
     if (!key || !preview) return fallback;
     try {
       const place = placeName(info, places);
-      const prompt = 'Parašyk vieną trumpą sakinį lietuviškai (iki 90 ženklų): kas matyti šioje Jonavos miesto nuotraukoje. '
-        + 'Be kabučių, be žodžių „nuotraukoje“, „matome“, „vaizdas“. Neišgalvok vietų ir žmonių vardų. '
-        + (place && place !== 'Jonava' ? `Nuotrauka daryta vietoje „${place}“ – gali ją paminėti.` : '');
+      const prompt = 'Tai Jonavos miesto nuotrauka. Atsakyk JSON: {"aprasymas": "…", "tema": "…"}. '
+        + 'aprasymas – vienas trumpas sakinys lietuviškai (iki 90 ženklų), kas matyti. Be kabučių, be žodžių „nuotraukoje“, „matome“, „vaizdas“. Neišgalvok vietų ir žmonių vardų. '
+        + (place && place !== 'Jonava' ? `Nuotrauka daryta vietoje „${place}“ – gali ją paminėti. ` : '')
+        + (themes.length ? `tema – tiksliai viena iš: ${themes.map((t) => `„${t.pavadinimas}“`).join(', ')}. Metų laiko temą rinkis, kai jis aiškiai matyti (sniegas, žydėjimas, rudens lapai).` : '');
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           contents: [{ parts: [{ inline_data: { mime_type: 'image/jpeg', data: preview.toString('base64') } }, { text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 400 },
+          generationConfig: { temperature: 0.4, maxOutputTokens: 400, responseMimeType: 'application/json' },
         }),
         signal: AbortSignal.timeout(timeout),
       });
       if (!res.ok) throw new Error(`Gemini atsakė ${res.status}: ${(await res.text().catch(() => '')).slice(0, 300)}`);
       const data = await res.json();
-      const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(' ')
-        .replace(/[„“"”«»]/g, '').replace(/\s+/g, ' ').trim().replace(/[.!]+$/, '');
-      if (!text) return fallback;
+      const raw = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join(' ');
+      let ans;
+      try { ans = JSON.parse(raw); } catch { ans = { aprasymas: raw }; } // ne JSON – visas tekstas yra aprašymas
+      const name = tidy(ans?.tema).toLowerCase();
+      const themeId = themes.find((t) => t.pavadinimas.toLowerCase() === name)?.id ?? fallback.themeId;
+      const text = tidy(ans?.aprasymas);
+      if (!text) return { ...fallback, themeId };
       const month = monthText(info.month);
-      return (month && text.length + month.length + 2 <= 140 ? `${text}, ${month}` : text).slice(0, 140);
+      return { caption: (month && text.length + month.length + 2 <= 140 ? `${text}, ${month}` : text).slice(0, 140), themeId };
     } catch (e) {
       console.error('Aprašymo su DI nepavyko:', e.message);
       return fallback;

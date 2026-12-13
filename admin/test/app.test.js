@@ -15,7 +15,7 @@ before(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'panele-'));
   writeFileSync(join(dataDir, 'maistas.json'), JSON.stringify([{ name: 'Kavinė „Upė“', type: 'Kavinė' }, { name: 'Alaus savanoriai', type: 'Baras' }]));
   const made = createApp({ dataDir, foodFile: join(dataDir, 'maistas.json'), publicUrl: 'http://panele.test', siteUrl: 'https://svetaine.test', production: false, rebuildCmd: '', publicForm: true, turnstile: { siteKey: 'raktas', secret: 'paslaptis' }, gemini: { key: 'testas', model: 'modelis' } },
-    { verifyTurnstile: async () => turnstileAnswer, fetchAi: async (url, opt) => { aiCalls.push(JSON.parse(opt.body)); return Response.json({ candidates: [{ content: { parts: [{ text: 'Žmonės prie upės' }] } }] }); } });
+    { verifyTurnstile: async () => turnstileAnswer, fetchAi: async (url, opt) => { aiCalls.push(JSON.parse(opt.body)); return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ aprasymas: 'Žmonės prie upės', tema: 'Gamta ir Neris' }) }] } }] }); } });
   db = made.db;
   const add = db.prepare('INSERT INTO vartotojai (prisijungimas, vardas, slaptazodis, role) VALUES (?, ?, ?, ?)');
   add.run('savininkas', 'Aldas', hashPassword('labai-slaptas-1'), 'savininkas');
@@ -210,7 +210,17 @@ test('be aprašymo jį parašo DI (nuotrauka su sulietais veidais); parašytas a
   assert.equal((await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Savas', aprasymas: 'Mano tekstas' }), cookie)).status, 303);
   assert.equal(db.prepare("SELECT aprasymas FROM nuotraukos WHERE autorius = 'Savas'").get().aprasymas, 'Mano tekstas');
   assert.equal(aiCalls.length, 1);
-  assert.match(await (await get('/valdymas/ikelti', cookie)).text(), /Jei paliksite tuščią/);
+  const form = await (await get('/valdymas/ikelti', cookie)).text();
+  assert.match(form, /Jei paliksite tuščią/);
+  assert.match(form, /<select name="tema_id"><option value="">Parinkti automatiškai<\/option>/);
+  assert.match(form, /class="previews"/);
+
+  // Be temos – temą parenka DI
+  aiCalls.length = 0;
+  assert.equal((await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: '', autorius: 'Be temos', aprasymas: 'Savas tekstas' }), cookie)).status, 303);
+  const row = db.prepare("SELECT n.aprasymas, t.slug FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE n.autorius = 'Be temos'").get();
+  assert.deepEqual({ ...row }, { aprasymas: 'Savas tekstas', slug: 'gamta-ir-neris' });
+  assert.equal(aiCalls.length, 1);
 });
 
 test('įkėlimas be CSRF žetono atmetamas', async () => {

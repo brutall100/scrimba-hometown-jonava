@@ -16,3 +16,22 @@ document.addEventListener('submit', (e) => {
   note.textContent = f.dataset.busy;
   btn.after(note);
 });
+
+// Pasirinktų nuotraukų miniatiūros prieš įkeliant
+document.addEventListener('change', (e) => {
+  const input = e.target.closest('input[type="file"][data-preview]');
+  if (!input) return;
+  const list = document.querySelector(input.dataset.preview);
+  for (const img of list.querySelectorAll('img')) URL.revokeObjectURL(img.src);
+  list.replaceChildren(...[...input.files].map((f) => {
+    const li = document.createElement('li');
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(f);
+    img.alt = f.name;
+    const name = document.createElement('span');
+    name.textContent = f.name;
+    li.append(img, name);
+    return li;
+  }));
+  list.hidden = !input.files.length;
+});
