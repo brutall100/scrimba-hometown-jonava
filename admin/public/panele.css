@@ -64,9 +64,10 @@ h2 { font-size: 1.45rem; }
 label { display: grid; gap: .35rem; font-weight: 600; font-size: .95rem; }
 label small { font-weight: 400; color: var(--ink-2); font-size: .85rem; }
 .opt { font-weight: 400; color: var(--ink-2); }
-input, select { font: inherit; font-weight: 400; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem; min-height: 2.75rem; width: 100%; }
+input, select, textarea { font: inherit; font-weight: 400; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .75rem; min-height: 2.75rem; width: 100%; }
+textarea { resize: vertical; line-height: 1.45; }
 input[type='file'] { padding: .5rem; background: var(--card); }
-input:focus, select:focus { border-color: var(--river); outline: 2px solid var(--river-soft); }
+input:focus, select:focus, textarea:focus { border-color: var(--river); outline: 2px solid var(--river-soft); }
 .check { display: flex; align-items: flex-start; gap: .6rem; font-weight: 400; }
 .check input { width: 1.2rem; height: 1.2rem; min-height: 0; margin: .15rem 0 0; accent-color: var(--river); flex: none; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -87,7 +88,7 @@ input:focus, select:focus { border-color: var(--river); outline: 2px solid var(-
 
 /* Nuotraukų tinklelis */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
-.grid--small { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; }
+.grid--small { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 1.25rem; align-items: start; }
 .ph { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
 .ph img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--paper-2); }
 .ph__body { padding: .8rem 1rem 1rem; display: grid; gap: .5rem; }

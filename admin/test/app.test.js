@@ -282,6 +282,8 @@ test('redaktorius pataiso rodomos nuotraukos autorių, aprašymą ir temą; tuš
   assert.equal((await fix({ autorius: 'Naujas Autorius', aprasymas: 'Neris rudenį', tema_id: theme('ruduo') })).status, 303);
   const m = manifest().photos.find((x) => x.id === p.id);
   assert.deepEqual([m.author, m.caption, m.theme], ['Naujas Autorius', 'Neris rudenį', 'ruduo']);
+  // Aprašymas taisomas keliose eilutėse
+  assert.match(await (await get('/valdymas/', cookie)).text(), /<textarea name="aprasymas" maxlength="140" rows="4">Neris rudenį<\/textarea>/);
 
   const bad = await fix({ autorius: '  ', aprasymas: 'x', tema_id: theme('ruduo') });
   assert.equal(bad.status, 303);

@@ -107,7 +107,7 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
       <details class="ph__edit"><summary>Taisyti</summary>
         <form method="post" action="/valdymas/nuotraukos/${p.id}/taisyti" class="ph__form">${csrfField(user.csrf)}
           <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}"></label>
-          <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${p.aprasymas}"></label>
+          <label><span>Aprašymas <span class="opt">(nebūtina, iki 140 ženklų)</span></span><textarea name="aprasymas" maxlength="140" rows="4">${p.aprasymas}</textarea></label>
           <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
           ${places.length ? html`<label><span>Kavinės kortelė <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, p.vieta)}</select>
             <small>Nuotrauka bus rodoma šios vietos kortelėje puslapyje „Kur pavalgyti“.</small></label>` : ''}
