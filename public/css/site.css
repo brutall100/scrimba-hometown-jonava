@@ -669,20 +669,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .gal__item a { position: relative; display: block; border-radius: var(--radius); overflow: hidden; background: var(--paper-2); color: #fff; text-decoration: none; }
 .gal__item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transition: transform .6s var(--ease); }
 .gal__item a:hover img { transform: scale(1.03); }
-/* Autorius – kampe; užvedus pelę iš apačios išlenda tamsi juosta su aprašymu ir oranžine linija */
-.gal__by { position: absolute; right: .6rem; bottom: .6rem; padding: .15rem .55rem; border-radius: 99px; background: rgb(7 23 26 / .8); color: #f2ad4a; font-size: .8rem; font-weight: 700; line-height: 1.5; transition: opacity .25s var(--ease); }
+/* Užvedus pelę iš apačios išlenda tamsi juosta su oranžine linija: aprašymas ir autorius dešinėje */
 .gal__band { position: absolute; inset: auto 0 0; display: block; padding: .7rem .85rem .75rem; border-top: 3px solid #e39a2b; background: #07171a; transform: translateY(101%); transition: transform .4s var(--ease); }
 .gal__cap { display: block; font-size: .9rem; line-height: 1.38; color: #eef2ec; }
-.gal__band-by { display: block; margin-top: .3rem; color: #f2ad4a; font-size: .8rem; font-weight: 700; }
+.gal__band-by { display: block; margin-top: .3rem; text-align: right; color: #f2ad4a; font-size: .8rem; font-weight: 700; }
 .gal__item a:is(:hover, :focus-visible) .gal__band { transform: none; }
-.gal__item a:is(:hover, :focus-visible) .gal__by:has(+ .gal__band) { opacity: 0; }
 @media (hover: none) {
-  /* Telefone pelės nėra – juosta matoma visada */
+  /* Telefone pelės nėra – juosta matoma visada; pradžios juostoje nuotraukos mažos – be teksto */
   .gal__band { position: static; transform: none; }
-  .gal__by:has(+ .gal__band) { display: none; }
-  /* Pradžios juostoje telefone nuotraukos mažos – paliekam tik autorių */
   .gal--band .gal__band { display: none; }
-  .gal--band .gal__by { display: block; }
 }
 @media (prefers-reduced-motion: reduce) { .gal__band { transition: none; } }
 .gal--band { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
