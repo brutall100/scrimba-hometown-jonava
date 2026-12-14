@@ -12,7 +12,7 @@ Savaime atsinaujinantis Jonavos miesto gidas: ką pamatyti, kas vyksta, kur pava
 - **Jonavos garsas:** paspaudus širdelę užraše „J♥nava“ (pradžioje) pasigirsta miestas: visada teka Neris, ant jos – oras (vėjas gūsiais, lietus, griaustinis), gyvybė pagal metų ir paros laiką (žiemą zylės ir varnos, šiltuoju metu paukščiai, naktį pelėda), retkarčiais tolimas bažnyčios varpas. Viskas kuriama naršyklėje atsitiktinai (Web Audio, `public/js/garsas.js`), failų nėra. Numatytai išjungtas, pasirinkimas įsimenamas; seka pasirinktą dieną ir peržiūrą `?oras=…`.
 - **Renginiai:** visi artimiausi Jonavos kultūros centro renginiai pagal dienas (su schema.org žymomis Google'ui). Kiekvienas renginys turi savo puslapį `/renginiai/<pavadinimas>/`: nuotrauka, trumpas aprašymas, kaina, „Pirkti bilietus“, „Įsidėti į kalendorių“ (`renginys.ics`, su priminimu prieš 2 val.), „Kaip nuvykti“, kavinės netoliese ir kiti renginiai. Sąraše – afiša: artimiausias renginys didelis, kiti kortelėmis su plakatais, filtrai „Šią savaitę“, „Savaitgalį“, „Kinas“, „Nemokami“. Visus renginius galima užsiprenumeruoti telefono kalendoriuje (`/renginiai/kalendorius.ics`: mygtukai „Prenumeruoti“ – webcal://, „Google kalendorius“, „Atsisiųsti failą“); kalendorius pats atsinaujina.
 - **Savaitgalio planas:** pradžioje mygtukas „Sudaryti planą“ sudėlioja savaitgalio dieną: ką pamatyti (lyjant – po stogu), kur pavalgyti netoliese (tuo metu atidaryta) ir renginys; „Kitas variantas“ ir „Pasidalinti“. Planą sudaro lankytojo naršyklė (`src/planas.js`, testai `test/planas.test.js`), todėl jis atsitiktinis ir pagal dabartinį laiką.
-- **Naujienos:** didžiausia naujausia, kitos kortelėmis su nuotraukomis (iš RSS arba straipsnio og:image; jei svetainė nuotraukos neduoda – langelis su šaltinio pavadinimu), filtras pagal šaltinį. Atsidaro naujame skirtuke.
+- **Naujienos:** didžiausia naujausia, kitos kortelėmis, filtras pagal šaltinį. Rodoma tik antraštė, trumpa RSS ištrauka ir nuoroda; portalų nuotraukų nerodome (vietoj jų – langelis su šaltinio pavadinimu). Atsidaro naujame skirtuke.
 - **Kur pavalgyti:** kortelės su tipo spalva ir piešinuku, ženkliukas „Atidaryta / Uždaryta“, kiek vietų dabar atidaryta. Kortelės viršuje – vietos nuotrauka iš valdymo panelės, o kol jos nėra – žemėlapio gabalėlis (OpenStreetMap) su tašku.
 - **Priartinimas:** vietos nuotrauka, renginio plakatas ir kavinės nuotrauka paspaudus atsidaro per visą ekraną (telefone galima didinti pirštais), pradžios nuotrauka slenkant žemyn lėtai artėja.
 - **Perėjimai:** tarp puslapių – naršyklės View Transitions (renginio plakatas „išskrenda“ į renginio puslapį), slenkant kortelės švelniai išnyra. Su „mažiau judesio“ nustatymu abu išjungti.
@@ -96,10 +96,10 @@ Kaip įjungti serveryje su Cloudflare R2: [docs/diegimas.md](docs/diegimas.md), 
 
 ## Šaltiniai ir licencijos
 
-- Renginiai: [Jonavos kultūros centras](https://www.jkc.lt/renginiai). Rodomas pavadinimas, laikas, kaina, nuotrauka (iš jkc.lt) ir 1–3 aprašymo pastraipos su nuoroda į visą aprašymą.
-- Naujienos: [Jonavos žinios](https://www.jonavoszinios.lt), [Jonavos naujienos](https://www.jonavosnaujienos.lt). Rodoma antraštė, trumpa ištrauka ir nuoroda.
+- Renginiai: [Jonavos kultūros centras](https://www.jkc.lt/renginiai). Rodomas pavadinimas, laikas, kaina, plakatas (iš jkc.lt) ir tik aprašymo pradžia (pirma pastraipa, iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“.
+- Naujienos: [Jonavos žinios](https://www.jonavoszinios.lt), [Jonavos naujienos](https://www.jonavosnaujienos.lt). Rodoma antraštė, trumpa ištrauka iš RSS ir nuoroda; portalų nuotraukų nerodome.
 - Orai: [LHMT](https://api.meteo.lt).
-- Kavinės ir žemėlapis: © [OpenStreetMap](https://www.openstreetmap.org/copyright) bendraautoriai (ODbL).
+- Kavinės ir žemėlapis: © [OpenStreetMap](https://www.openstreetmap.org/copyright) bendraautoriai (ODbL). Užrašas yra ir prie kavinių kortelių žemėlapių.
 - Nuotraukos: [Wikimedia Commons](https://commons.wikimedia.org), autoriai ir licencijos nurodyti prie kiekvienos nuotraukos. Galerijos nuotraukos – jas atsiuntusių žmonių.
 - Veidų paieška: YuNet modelis iš [OpenCV Zoo](https://github.com/opencv/opencv_zoo) (MIT). Bandymų nuotrauka – NASA (vieša nuosavybė).
 - Šriftai: Newsreader ir Manrope (SIL Open Font License), laikomi savo serveryje.

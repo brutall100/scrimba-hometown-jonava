@@ -218,7 +218,7 @@ test('renginiai turi savo puslapius su kalendoriaus failu', async () => {
   const { data, out } = setup();
   const list = events(fx('jkc-renginiai.html'));
   const i = list.findIndex((e) => e.title.includes('Laisvi drugeliai'));
-  list[i].details = { image: 'https://www.jkc.lt/storage/1/drugeliai-item-1280.jpg', about: ['Muzikinis spektaklis apie drąsą, draugystę ir svajones.'], price: 'Nuo 12 €', tickets: 'https://kakava.lt/renginys/drugeliai/1/2' };
+  list[i].details = { image: 'https://www.jkc.lt/storage/1/drugeliai-item-1280.jpg', about: ['Muzikinis spektaklis apie drąsą, draugystę ir svajones.', 'Antra pastraipa – tik jkc.lt.'], price: 'Nuo 12 €', tickets: 'https://kakava.lt/renginys/drugeliai/1/2' };
   list[i].title = 'PREMJERA! Laisvi drugeliai, Jonava';
   // Tas pats renginys kitą dieną – kitas adresas
   list.push({ ...list[i], date: '2026-12-12', details: undefined });
@@ -230,6 +230,9 @@ test('renginiai turi savo puslapius su kalendoriaus failu', async () => {
   assert.match(p, /<h1[^>]*>PREMJERA! Laisvi drugeliai, Jonava<\/h1>/);
   assert.match(p, /Nuo 12 €/);
   assert.match(p, /Muzikinis spektaklis apie drąsą/);
+  // Iš jkc.lt – tik aprašymo pradžia, visas tekstas – jų svetainėje
+  assert.doesNotMatch(p, /Antra pastraipa/);
+  assert.match(p, /Skaityti visą aprašymą – jkc\.lt/);
   assert.match(p, /<img[^>]+src="https:\/\/www\.jkc\.lt\/storage\/1\/drugeliai-item-1280\.jpg"/);
   assert.match(p, /<a[^>]+href="https:\/\/kakava\.lt\/renginys\/drugeliai\/1\/2"[^>]+target="_blank"[^>]*>[\s\S]*?Pirkti bilietus/);
   assert.match(p, /href="\/renginiai\/premjera-muzikinis-spektaklis-laisvi-drugeliai-jonava\/renginys\.ics" download/);
@@ -298,7 +301,9 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   assert.match(ev, /class="evtop"/); // artimiausias renginys
   assert.match(ev, /<a class="evc"[^>]*data-tags="[^"]*"/);
   assert.match(ev, /data-tags="[^"]*\bkinas\b[^"]*\bnemokami\b[^"]*"[^>]*>[\s\S]*?Kino filmas „Tėvas“/);
-  assert.match(ev, /<img[^>]+src="https:\/\/www\.jkc\.lt\/storage\/[^"]+\.jpg"[^>]+referrerpolicy="no-referrer"/);
+  // Plakatai rodomi atvirai (be referrerpolicy – nesislepiame nuo jkc.lt)
+  assert.match(ev, /<img[^>]+src="https:\/\/www\.jkc\.lt\/storage\/[^"]+\.jpg"/);
+  assert.doesNotMatch(ev, /referrerpolicy/);
   for (const chip of ['Šią savaitę', 'Savaitgalį', 'Kinas', 'Nemokami']) assert.match(ev, new RegExp(`class="chip"[^>]*>${chip}<`), chip);
   assert.match(ev, /data-group/);
   // Plakatas „išskrenda“ į renginio puslapį: tas pats perėjimo vardas sąraše ir puslapyje
@@ -308,14 +313,17 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   assert.ok(page(out, `renginiai/${slug}/index.html`).includes(name));
 
   const nw = page(out, 'naujienos/index.html');
-  assert.match(nw, /class="nwlead"[\s\S]*?<img[^>]+src="https:\/\/www\.jonavoszinios\.lt\/storage\/a-hw\.jpg"/);
+  // Naujienų portalų nuotraukų nerodome (žurnalistų darbas) – visur langelis su šaltinio pavadinimu
+  assert.doesNotMatch(nw, /jonavoszinios\.lt\/storage/);
+  assert.match(nw, /class="nwlead"[\s\S]*?class="nph"/);
   assert.match(nw, /class="nwc"/);
-  assert.match(nw, /class="nph"/); // be nuotraukos – langelis su šaltiniu
 
   const fd = page(out, 'kur-pavalgyti/index.html');
   assert.match(fd, /<article class="fdc"[^>]*data-type="Kavinė"/);
   assert.match(fd, /class="fdico"/);
   assert.match(fd, /id="atidaryta-dabar"/);
+  // Prie mažųjų žemėlapių – OpenStreetMap užrašas
+  assert.match(fd, /Žemėlapiai: <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>© OpenStreetMap<\/a>/);
 
   const css = page(out, 'css/site.css');
   assert.match(css, /@view-transition\s*{\s*navigation: auto;/);

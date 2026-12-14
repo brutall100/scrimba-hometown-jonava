@@ -173,9 +173,14 @@ const agendaItem = (e, ctx) => html`<li class="agenda__item">
 </li>`;
 
 // Google renginių paieškai: trumpas aprašymas ir kaina eurais („Nuo 24,60 €“ → 24.60, nemokamas → 0)
+// Iš jkc.lt rodome tik aprašymo pradžią (pirma pastraipa, iki 300 ženklų) – visas tekstas lieka jų svetainėje
+const excerpt = (e) => {
+  const text = String((e.details?.about ?? []).find((t) => String(t).trim()) ?? '').replace(/\s+/g, ' ').trim();
+  return text.length > 300 ? `${text.slice(0, 297).replace(/\s+\S*$/, '')}…` : text;
+};
 const eventDescription = (e) => {
-  const text = (e.details?.about ?? []).join(' ').replace(/\s+/g, ' ').trim();
-  if (text) return text.length > 300 ? `${text.slice(0, 297).replace(/\s+\S*$/, '')}…` : text;
+  const text = excerpt(e);
+  if (text) return text;
   return `${e.title} – renginys Jonavos kultūros centre${e.venue ? ` (${e.venue})` : ''}.`;
 };
 const eventOffer = (e) => {
@@ -509,7 +514,7 @@ const eventCard = (e, ctx) => {
   const price = priceLabel(e.details?.price);
   return html`<a class="evc" href="${eventHref(e)}" data-tags="${eventTags(e, ctx)}">
   <span class="evc__img">${e.details?.image
-    ? html`<img src="${safeUrl(e.details.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(e)}">`
+    ? html`<img src="${safeUrl(e.details.image)}" alt="" loading="lazy" decoding="async" style="${posterStyle(e)}">`
     : phBox(e.title.charAt(0))}
     <span class="evc__date"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</span>
     ${price ? html`<span class="evc__price${price === 'Nemokamai' ? ' is-free' : ''}">${price}</span>` : ''}
@@ -555,7 +560,7 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonav
 <div class="wrap evpage">
   ${first ? html`<article class="evtop">
     <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${fd.image
-      ? html`<img src="${safeUrl(fd.image)}" alt="" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(first)}">`
+      ? html`<img src="${safeUrl(fd.image)}" alt="" decoding="async" style="${posterStyle(first)}">`
       : phBox(first.title.charAt(0))}</a>
     <div class="evtop__text">
       <p class="evtop__kicker"><span class="live-dot"></span>Artimiausias renginys · ${whenLabel(first.date, ctx.today, ctx.tomorrow)}${first.time ? html` ${first.time}` : ''}</p>
@@ -612,9 +617,9 @@ export function eventPage(e, ctx) {
       <nav class="crumbs" aria-label="Kelias"><a href="${u('/renginiai/')}">Renginiai</a><span aria-hidden="true">/</span><span>${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span></nav>
       <h1 class="evd__title">${e.title}</h1>
       <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
-      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" referrerpolicy="no-referrer" style="${posterStyle(e)}" data-zoom data-full="${safeUrl(d.image)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
-      ${d.about?.length ? html`<div class="prose">${d.about.map((t) => html`<p>${t}</p>`)}</div>` : ''}
-      <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Visas aprašymas – jkc.lt ${icon('i-ext')}</a></p>
+      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${safeUrl(d.image)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
+      ${excerpt(e) ? html`<div class="prose"><p>${excerpt(e)}</p></div>` : ''}
+      <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Skaityti visą aprašymą – jkc.lt ${icon('i-ext')}</a></p>
     </div>
     <aside class="evd__side">
       <dl class="facts">
@@ -929,7 +934,7 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
   ${ctx.food.length ? html`<div class="fdgrid" id="maistas" data-attr="type">${ctx.food.map((f) => foodCard(f, photoOf(f)))}</div>` : empty('Sąrašas ruošiamas. Užsukite vėliau.')}
   ${ctx.food.some(photoOf) ? lightbox : ''}
   <p class="empty" id="maistas-tuscia" hidden>Pagal pasirinktus filtrus vietų nėra. Pabandykite kitą tipą.</p>
-  <p class="note">Duomenys iš <a href="https://www.openstreetmap.org"${NEW_TAB}>OpenStreetMap</a>. Juos pildo savanoriai, todėl darbo laikas gali būti netikslus. Radote klaidą? Pataisyti galite openstreetmap.org.</p>
+  <p class="note">Žemėlapiai: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a> bendraautoriai. Duomenys iš <a href="https://www.openstreetmap.org"${NEW_TAB}>OpenStreetMap</a>. Juos pildo savanoriai, todėl darbo laikas gali būti netikslus. Radote klaidą? Pataisyti galite openstreetmap.org.</p>
   ${ctx.food.length ? html`<section class="section" aria-labelledby="fmap-h">
     <h2 class="h2" id="fmap-h">Žemėlapyje</h2>
     ${mapBlock(ctx.food.map((f) => ({ n: f.name, lat: f.lat, lon: f.lon, url: mapsLink(f.lat, f.lon), food: 1 })), 'Kavinių ir restoranų žemėlapis')}
@@ -944,10 +949,8 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
   });
 }
 
-// Po nuotrauka visada yra langelis su šaltinio pavadinimu: jei nuotraukos nėra arba svetainė jos neduoda, matosi jis
-const newsImg = (n) => html`<span class="nph" aria-hidden="true">${river('ph__river')}<b>${n.source}</b></span>${n.image
-  ? html`<img src="${safeUrl(n.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
-  : ''}`;
+// Portalų nuotraukų nerodome (tai žurnalistų darbas) – vietoj jos langelis su šaltinio pavadinimu
+const newsImg = (n) => html`<span class="nph" aria-hidden="true">${river('ph__river')}<b>${n.source}</b></span>`;
 
 export function newsPage(ctx) {
   const [lead, ...rest] = ctx.news;
