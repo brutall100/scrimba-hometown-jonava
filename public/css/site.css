@@ -157,7 +157,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .hero__media::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgb(8 26 29 / .1) 0%, rgb(8 26 29 / .25) 40%, rgb(8 26 29 / .86) 100%),
               linear-gradient(90deg, rgb(8 26 29 / .55) 0%, transparent 65%); }
-.hero__inner { align-self: end; display: grid; gap: 1.1rem; padding-block: 7rem 2.5rem; }
+.hero__inner { align-self: end; display: grid; gap: 1.1rem; padding-block: 2rem 2.5rem; }
 .hero__title { font: 700 clamp(4rem, 15vw, 6rem)/.9 var(--display); letter-spacing: -.04em; font-variation-settings: 'opsz' 72; text-shadow: 0 2px 30px rgb(0 0 0 / .25); }
 .hero__river { width: min(560px, 90%); height: 46px; margin-top: -.4rem; overflow: visible; }
 .hero__river path, .foot__river path, .ph__river path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }

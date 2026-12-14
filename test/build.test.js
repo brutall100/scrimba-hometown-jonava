@@ -384,6 +384,14 @@ test('juosta netrūkčioja: judančiai pradžios nuotraukai nededamas filtras (j
   assert.doesNotMatch(page(out, 'css/site.css'), /\.hero__media \{[^}]*hero-zoom/);
 });
 
+test('telefone pradžioje nėra didelio tuščio tarpo virš užrašo „Gyvai“ (kompiuteryje – erdviau)', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const css = page(out, 'css/site.css');
+  assert.match(css, /\.hero__inner \{[^}]*padding-block: 2rem 2\.5rem/);
+  assert.match(css, /@media \(min-width: 900px\) \{\s*\.hero__inner \{ padding-block: 8rem 5rem; \}/);
+});
+
 test('garsas: įjungiamas paspaudus širdelę užraše „J♥nava“ pradžioje; kituose puslapiuose mygtuko nėra', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
