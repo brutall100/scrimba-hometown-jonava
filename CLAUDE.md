@@ -1,0 +1,75 @@
+# CLAUDE.md – Jonavos gidas (jonava.eu)
+
+Šį failą DI perskaito kiekvienos sesijos pradžioje. Išsamus aprašas – `README.md`, diegimas – `docs/diegimas.md`, užduotys serverio DI – `docs/DI-S.md`.
+
+## Apie projektą
+
+- Savaime atsinaujinantis Jonavos miesto gidas: renginiai, lankytinos vietos, kavinės, naujienos, orai, galerija, maršrutai, viktorina.
+- Svetainė „kepama“: kas valandą parsiunčiami duomenys (`src/fetch/*` → `data/*.json`), `src/build.js` sugeneruoja statinį `dist/`.
+- Šaknis – Node 22 **be jokių paketų**. Valdymo panelė `admin/` – atskira programa (Express, `node:sqlite`, sharp, veidų liejimas, Gemini).
+- Žmonės: Aldas – savininkas; Vidmantas Kalita – kelia nuotraukas per panelę.
+
+## Kaip dirbti
+
+- Kalbėk lietuviškai, trumpai, paprastais žodžiais (kaip vaikui).
+- Lankytojui matomi tekstai – lietuviškai: kabutės „…“, brūkšnys –, mygtukai – veiksmažodžiai („Išsaugoti“).
+- Prieš didelį pakeitimą parodyk planą. Kai yra pasirinkimų – pasiūlyk 2–3 variantus su rekomendacija.
+- Testą rašyk pirma (TDD). Klaidos priežastį rask matuodamas, ne spėdamas.
+- Po vizualių pakeitimų tikrink Playwright: kompiuteris 1440 (ar 1900) px ir telefonas 390 px; `dist/` tiekiamas vietiniu http serveriu.
+- Baigus: `npm test` (ir `cd admin && npm test`, jei liesta panelė) → commit → push į `main`. Be PR.
+
+## Komandos
+
+```bash
+npm test                 # svetainės testai (test/*.test.js)
+npm run build            # dist/ iš data/ (be interneto)
+npm run update           # parsiųsti duomenis + build
+npm run dev              # build + http://localhost:8000
+cd admin && npm test     # panelės testai
+```
+
+## Diegimas
+
+- Tikra svetainė: https://jonava.eu (Hostinger VPS, HestiaCP). Serverį tvarko **kitas DI („DI S“)**; šioje sesijoje prieigos prie serverio nėra.
+- Serveryje kas valandą **:07** – git pull iš `main`, update, build; pakitus `admin/` – panelė persikrauna pati.
+- Rankiniu būdu (paleidžia DI S): `/home/jonava/bin/deploy.sh`.
+- Pastaba DI S: nginx `.ics` failus turi tiekti kaip `text/calendar`.
+
+## Ko neliesti
+
+- Duomenų neištrinti, `.env` nekeisti be leidimo. `data/`, `admin/data/`, `dist/` – niekada necommit'inti.
+- Raktai ir slaptažodžiai (Cloudflare, Gemini) – niekada į pokalbį, git ar žurnalus.
+- Panelės (`admin/`) spalvų nekeisti.
+- Naršyklėje veikiantys moduliai (`src/hours.js`, `gyvai.js`, `planas.js`, `viktorina.js`) kopijuojami į `dist/js` – jie turi likti gryni: be Node modulių, importuoti gali tik vienas kitą (pvz. `planas.js` → `hours.js`).
+
+## Našumas (yra testai)
+
+- Judančiai pradžios nuotraukai – jokio `filter`; `.wx` – jokio `backdrop-filter`.
+- Priartinimas slenkant – ant `.hero__media img`, ne ant viso `.hero__media` bloko. Kitaip slenkant trūkčioja bėganti juosta.
+- Matavimas: Playwright tracing, `PipelineReporter` būsena `STATE_DROPPED`, CPU sulėtintas 4×.
+
+## Šaltiniai ir teisės
+
+- jkc.lt: rodomi faktai, plakatas ir tik aprašymo pradžia (iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“.
+- Naujienų portalai: tik antraštė, RSS ištrauka ir nuoroda. Jų nuotraukų nerodome – vietoj jų mūsų nuotrauka su užrašu „Iliustracija“.
+- OpenStreetMap: užrašas „© OpenStreetMap“ prie žemėlapių. Wikimedia nuotraukoms – autorius ir licencija.
+- 2026-12-14 išsiųsti laiškai JKC, „Jonavos žinioms“ ir „Jonavos naujienoms“ dėl leidimo. Leidus – galima rodyti visą aprašymą ar portalų nuotraukas.
+
+## Kur ką keisti
+
+| Ką | Failas |
+|---|---|
+| Puslapių HTML (`html` šablonas viską escapina; `raw()` – tik patikimam) | `src/pages.js` |
+| Generavimas, sitemap, failų kopijavimas | `src/build.js` |
+| Stiliai / naršyklės JS | `public/css/site.css` / `public/js/site.js` (kiti JS kraunami dinamiškai) |
+| Oro efektai, garsas | `public/js/oras.js`, `public/js/garsas.js` |
+| Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
+| Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
+| Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
+| Panelė: EXIF + Gemini aprašymas ir tema | `admin/src/aprasymas.js` |
+| Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
+
+## Nustatymai (aplinkos kintamieji)
+
+- Svetainė: `SITE_URL`, `BASE_PATH`, `DATA_DIR`, `GALLERY_URL`, `PANEL_URL`, `PUBLIC_FORM`, `QUIZ_LIVE_URL` (numatytai `https://viktorina.live`), `CREATOR_URL`.
+- Panelė: `GEMINI_API` arba `GEMINI_API_KEY`, `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`), `R2_*`, `PANEL_URL`, `SITE_URL`, `PUBLIC_FORM`, `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`, `REBUILD_CMD`, `REBUILD_CWD`, `FOOD_FILE`, `PLACES_FILE`, `DATA_DIR`, `PORT`.
