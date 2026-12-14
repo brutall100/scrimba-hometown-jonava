@@ -444,6 +444,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .nwc__img { display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--band); }
 .nwc__body { display: grid; gap: .5rem; align-content: start; padding: 1rem 1.1rem 1.25rem; }
 .nwc__title { font-weight: 700; font-size: 1.05rem; line-height: 1.35; }
+/* „Iliustracija“ – mūsų Jonavos nuotrauka vietoj portalo nuotraukos */
+.nwill { position: absolute; left: .5rem; bottom: .5rem; max-width: calc(100% - 1rem); padding: .12rem .5rem; border-radius: 99px; background: rgb(7 23 26 / .72); color: #dfe8e4; font-size: .7rem; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nph { position: relative; display: grid; place-items: center; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 85% 10%, #1f6f78 0%, #133d43 45%, #0d272b 100%); }
 .nph b { position: relative; padding: 0 1rem; font: 700 1.45rem/1.1 var(--display); color: #eef2ec; text-align: center; }
 

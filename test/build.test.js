@@ -290,6 +290,7 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   writeFileSync(join(data, 'renginiai.json'), JSON.stringify(list));
   const nws = news(fx('jonavoszinios.xml'), 'Jonavos žinios');
   nws[0].image = 'https://www.jonavoszinios.lt/storage/a-hw.jpg';
+  nws[1].title = 'Joninių slėnyje atnaujinti takai';
   writeFileSync(join(data, 'naujienos.json'), JSON.stringify(nws));
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
 
@@ -313,10 +314,18 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   assert.ok(page(out, `renginiai/${slug}/index.html`).includes(name));
 
   const nw = page(out, 'naujienos/index.html');
-  // Naujienų portalų nuotraukų nerodome (žurnalistų darbas) – visur langelis su šaltinio pavadinimu
+  // Portalų nuotraukų nerodome – vietoj jų mūsų Jonavos nuotrauka su užrašu „Iliustracija“ ir autoriumi
   assert.doesNotMatch(nw, /jonavoszinios\.lt\/storage/);
-  assert.match(nw, /class="nwlead"[\s\S]*?class="nph"/);
+  assert.match(nw, /class="nwlead"[\s\S]*?<img[^>]+src="\/img\/vietos\/[^"]+\.webp"/);
   assert.match(nw, /class="nwc"/);
+  const cards = nw.match(/<a class="nw(?:lead|c)"[\s\S]*?<\/a>/g);
+  assert.equal(cards.length, nws.length);
+  for (const c of cards) assert.match(c, /<img[^>]+src="\/img\/vietos\/[^"]+"[\s\S]*?class="nwill">Iliustracija · [^<]+</, c.slice(0, 200));
+  // Naujienoje minima vieta – tos vietos nuotrauka
+  assert.match(cards.find((c) => c.includes('Joninių slėnyje')), /src="\/img\/vietos\/joniniu-slenis\.webp"/);
+  // Gretimos kortelės – ne ta pati nuotrauka
+  const srcs = cards.map((c) => c.match(/src="([^"]+)"/)[1]);
+  srcs.forEach((x, i) => i && assert.notEqual(x, srcs[i - 1]));
 
   const fd = page(out, 'kur-pavalgyti/index.html');
   assert.match(fd, /<article class="fdc"[^>]*data-type="Kavinė"/);

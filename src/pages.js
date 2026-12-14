@@ -949,17 +949,40 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
   });
 }
 
-// Portalų nuotraukų nerodome (tai žurnalistų darbas) – vietoj jos langelis su šaltinio pavadinimu
-const newsImg = (n) => html`<span class="nph" aria-hidden="true">${river('ph__river')}<b>${n.source}</b></span>`;
+// Portalų nuotraukų nerodome (tai žurnalistų darbas). Vietoj jų – mūsų Jonavos nuotrauka su užrašu „Iliustracija“:
+// jei naujienoje minima lankytina vieta – tos vietos, kitaip – pastovi pagal naujienos adresą (gretimos nesikartoja).
+const stems = (name) => name.toLowerCase().split(/[^a-ząčęėįšųūž]+/).filter((w) => w.length >= 4 && !w.startsWith('jonav')).map((w) => w.slice(0, Math.max(4, w.length - 2)));
+const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+function newsPictures(ctx) {
+  const places = ctx.places.filter((p) => p.image).map((p) => ({ src: u(`/img/vietos/${p.image.file}`), credit: `${p.image.author}, ${p.image.license}`, stems: stems(p.name) }));
+  const pool = [...places, ...(ctx.gallery?.photos ?? []).map((p) => ({ src: photoUrl(p.thumb), credit: p.author }))];
+  let prev = null;
+  return (n) => {
+    if (!pool.length) return null;
+    const text = `${n.title} ${n.summary ?? ''}`.toLowerCase();
+    let pic = places.find((p) => p.stems.length && p.stems.every((st) => text.includes(st)));
+    if (!pic) {
+      let i = hash(n.url) % pool.length;
+      if (pool[i] === prev && pool.length > 1) i = (i + 1) % pool.length;
+      pic = pool[i];
+    }
+    prev = pic;
+    return pic;
+  };
+}
+const newsImg = (n, pic) => (pic
+  ? html`<img src="${pic.src}" alt="" loading="lazy" decoding="async"><span class="nwill">Iliustracija · ${pic.credit}</span>`
+  : html`<span class="nph" aria-hidden="true">${river('ph__river')}<b>${n.source}</b></span>`);
 
 export function newsPage(ctx) {
   const [lead, ...rest] = ctx.news;
   const sources = [...new Set(rest.map((n) => n.source))];
+  const pick = newsPictures(ctx);
   const body = html`
 ${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas straipsnis atsidaro naujame skirtuke.')}
 <div class="wrap">
   ${lead ? html`<a class="nwlead" href="${safeUrl(lead.url)}"${NEW_TAB}>
-    <span class="nwlead__img">${newsImg(lead)}</span>
+    <span class="nwlead__img">${newsImg(lead, pick(lead))}</span>
     <span class="nwlead__text">
       <span class="nwsrc">${lead.source} · ${relative(lead.date, ctx.now)}</span>
       <span class="nwlead__title">${lead.title}</span>
@@ -973,7 +996,7 @@ ${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas s
   </div>` : ''}
   <ul class="nwgrid" id="naujienos" data-attr="src">${rest.map((n) => html`<li data-src="${n.source}">
     <a class="nwc" href="${safeUrl(n.url)}"${NEW_TAB}>
-      <span class="nwc__img">${newsImg(n)}</span>
+      <span class="nwc__img">${newsImg(n, pick(n))}</span>
       <span class="nwc__body"><span class="nwsrc">${n.source} · ${relative(n.date, ctx.now)}</span><span class="nwc__title">${n.title}</span></span>
     </a>
   </li>`)}</ul>` : ''}
