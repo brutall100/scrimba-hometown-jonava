@@ -1,0 +1,12 @@
+[
+  { "date": "01-01", "name": "Naujieji metai", "iki": "Naujųjų metų", "emoji": "🎆" },
+  { "date": "02-16", "name": "Vasario 16-oji", "iki": "Vasario 16-osios", "emoji": "🇱🇹" },
+  { "date": "03-11", "name": "Kovo 11-oji", "iki": "Kovo 11-osios", "emoji": "🇱🇹" },
+  { "date": "2027-02-09", "name": "Užgavėnės", "iki": "Užgavėnių", "emoji": "🥞" },
+  { "date": "2028-02-29", "name": "Užgavėnės", "iki": "Užgavėnių", "emoji": "🥞" },
+  { "date": "2027-03-28", "name": "Velykos", "iki": "Velykų", "emoji": "🐣" },
+  { "date": "2028-04-16", "name": "Velykos", "iki": "Velykų", "emoji": "🐣" },
+  { "date": "06-23", "name": "Joninės", "iki": "Joninių", "emoji": "🔥" },
+  { "date": "07-06", "name": "Valstybės diena", "iki": "Valstybės dienos", "emoji": "👑" },
+  { "date": "12-25", "name": "Kalėdos", "iki": "Kalėdų", "emoji": "🎄" }
+]

@@ -186,7 +186,19 @@ test('pradžia: gyva svetainė – bėganti juosta, pulsas, paros laikas; be „
   const hero = home.match(/<section class="hero"[^>]*>/)[0];
   assert.match(hero, /data-phase="naktis"/);
   assert.match(hero, /style="--beat: [\d.]+s"/);
-  assert.match(home, /class="hero__live"[\s\S]*?Gyvai[\s\S]*?miesto pulsas \d+/);
+  // Pulsas – nebe „Gyvai“ eilutėje, o ženkliuke prie upės linijos; paspaudus – kodėl toks
+  assert.match(home, /class="hero__live"[\s\S]*?Gyvai/);
+  assert.doesNotMatch(home.match(/<p class="hero__live">[\s\S]*?<\/p>/)[0], /pulsas/);
+  const bpm = Number(hero.match(/--beat: ([\d.]+)s/)[1]);
+  const badge = home.match(/<button type="button" class="pulse" aria-expanded="false" aria-controls="pulsas"[^>]*>([\s\S]*?)<\/button>/);
+  assert.ok(badge, 'pulso ženkliukas');
+  assert.match(badge[1], /<svg class="pulse__ecg"/);
+  const n = Number(badge[1].match(/<span class="pulse__bpm">(\d+)<\/span>/)[1]);
+  assert.ok(n >= 50 && n <= 100);
+  assert.equal(bpm, Number((60 / n).toFixed(2)));
+  const tip = home.match(/<div class="pulse__tip" id="pulsas" role="tooltip">([\s\S]*?)<\/div>/)[1];
+  assert.match(tip, new RegExp(`Miesto pulsas ${n}`));
+  assert.match(tip, /<li><span aria-hidden="true">🎭<\/span> \d+ rengini\S* šią savaitę <b>\+\d+<\/b><\/li>/);
   // Bėganti juosta: naujienos ir renginiai, antra kopija paslėpta nuo ekrano skaitytuvų
   const ticker = home.match(/<div class="ticker"[\s\S]*?<\/div>\s*<\/div>/)[0];
   assert.match(ticker, /Naujiena ·/);
@@ -382,6 +394,9 @@ test('juosta netrūkčioja: judančiai pradžios nuotraukai nededamas filtras (j
   // Priartinimas slenkant – ant paveikslėlio, ne ant viso bloko su perdangomis (kitaip slenkant krenta kadrai)
   assert.match(page(out, 'css/site.css'), /\.hero__media img \{[^}]*hero-zoom[^}]*animation-timeline: auto, auto, scroll\(root\)/);
   assert.doesNotMatch(page(out, 'css/site.css'), /\.hero__media \{[^}]*hero-zoom/);
+  // Pulso ženkliuko ratilas plečiasi transform / opacity, ne šešėliu (šešėlį tektų piešti kas kadrą)
+  assert.match(page(out, 'css/site.css'), /@keyframes pulse-ring \{[^}]*transform: scale/);
+  assert.doesNotMatch(page(out, 'css/site.css'), /@keyframes pulse-ring \{[^@]*box-shadow/);
 });
 
 test('telefone pradžioje nėra didelio tuščio tarpo virš užrašo „Gyvai“ (kompiuteryje – erdviau)', async () => {

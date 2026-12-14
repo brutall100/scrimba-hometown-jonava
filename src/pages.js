@@ -3,7 +3,7 @@ import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, 
 import { parseHours, formatHours } from './hours.js';
 import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
-import { vilnius, beat, phase, agoText } from './gyvai.js';
+import { vilnius, pulse, phase, agoText } from './gyvai.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -38,6 +38,9 @@ const RIVER = 'M-20 132C88 70 168 58 262 96s170 92 286 62 160-118 286-112 190 92
 const river = (cls) => html`<svg class="${cls}" viewBox="0 0 1240 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${RIVER}"/></svg>`;
 
 // Logotipo širdelė vietoje „o“ (J♥nava)
+// Kardiograma pulso ženkliuke: blankus pagrindas ir juo bėgantis ryškus dūžis
+const ECG_D = 'M1 9h9l3-6 4 12 4-10 3 4h15';
+const ECG = raw(`<svg class="pulse__ecg" viewBox="0 0 40 16" aria-hidden="true"><path d="${ECG_D}"/><path class="pulse__beat" pathLength="1" d="${ECG_D}"/></svg>`);
 const HEART = raw('<svg class="heart" viewBox="0 0 48 48"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></svg>');
 
 // ---------- Bendras išdėstymas ----------
@@ -387,7 +390,7 @@ export function home(ctx) {
   const foodPick = [...food].sort((a, b) => Boolean(b.hours) - Boolean(a.hours)).slice(0, 6);
   const h = ctx.hero;
   const [fx, power] = w ? effect(w.now.code) : ['', 1];
-  const bpm = beat(week.length);
+  const { bpm, parts } = pulse({ now: ctx.now, events, holidays: ctx.holidays, news: ctx.news, weather: w });
 
   const body = html`
 <section class="hero" data-fx="${fx}" data-fx-power="${power}" data-frost="${w && w.now.temp <= FROST ? 1 : 0}" data-wind="${w ? Math.round(w.now.wind) : 0}" data-phase="${phase(vilnius(ctx.now).hour)}" style="--beat: ${(60 / bpm).toFixed(2)}s">
@@ -396,9 +399,17 @@ export function home(ctx) {
     : html`<img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high">`}</div>
   ${w ? raw('<canvas class="hero__fx" aria-hidden="true"></canvas>') : ''}
   <div class="hero__inner wrap">
-    <p class="hero__live"><span class="live-dot" aria-hidden="true"></span>Gyvai${ctx.updated ? html` · atnaujinta <time datetime="${ctx.updated.toISOString()}" data-ago>${agoText(ctx.now - ctx.updated)}</time>` : ''} · miesto pulsas ${bpm}</p>
+    <p class="hero__live"><span class="live-dot" aria-hidden="true"></span>Gyvai${ctx.updated ? html` · atnaujinta <time datetime="${ctx.updated.toISOString()}" data-ago>${agoText(ctx.now - ctx.updated)}</time>` : ''}</p>
     <h1 class="hero__title"><span class="sr-only">Jonava</span><span aria-hidden="true">J</span><button class="sound" type="button" aria-pressed="false" aria-label="Įjungti Jonavos garsą" title="Paspauskite – išgirsite Jonavą">${HEART}</button><span aria-hidden="true">nava</span></h1>
-    <svg class="hero__river" viewBox="0 0 1240 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${RIVER}"/><path class="hero__spark" pathLength="1" d="${RIVER}"/></svg>
+    <div class="hero__pulse">
+      <svg class="hero__river" viewBox="0 0 1240 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${RIVER}"/><path class="hero__spark" pathLength="1" d="${RIVER}"/></svg>
+      <button type="button" class="pulse" aria-expanded="false" aria-controls="pulsas" aria-label="Miesto pulsas ${bpm} – kodėl toks?">${ECG}<span class="pulse__bpm">${bpm}</span></button>
+      <div class="pulse__tip" id="pulsas" role="tooltip">
+        <p class="pulse__title"><span aria-hidden="true">♥</span> Miesto pulsas ${bpm}</p>
+        <ul>${parts.map((x) => html`<li><span aria-hidden="true">${x.emoji}</span> ${x.text} <b>${x.value > 0 ? `+${x.value}` : x.value < 0 ? `−${-x.value}` : '±0'}</b></li>`)}</ul>
+        <p class="pulse__note">Ramus miestas – 60. Pulsas kas valandą perskaičiuojamas pagal renginius, šventes, naujienas ir orus.</p>
+      </div>
+    </div>
     <p class="hero__lead">Miestas prie Neries. Ką pamatyti, kas vyksta ir kur pavalgyti – vienoje vietoje, kasdien atnaujinama.</p>
     <div class="hero__actions">
       <a class="btn btn--primary" href="#savaite">Kas vyksta šią savaitę ${icon('i-arrow')}</a>

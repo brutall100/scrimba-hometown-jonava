@@ -159,7 +159,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
               linear-gradient(90deg, rgb(8 26 29 / .55) 0%, transparent 65%); }
 .hero__inner { align-self: end; display: grid; gap: 1.1rem; padding-block: 2rem 2.5rem; }
 .hero__title { font: 700 clamp(4rem, 15vw, 6rem)/.9 var(--display); letter-spacing: -.04em; font-variation-settings: 'opsz' 72; text-shadow: 0 2px 30px rgb(0 0 0 / .25); }
-.hero__river { width: min(560px, 90%); height: 46px; margin-top: -.4rem; overflow: visible; }
+.hero__pulse { position: relative; width: min(560px, 90%); margin-top: -.4rem; }
+.hero__river { display: block; width: 100%; height: 46px; overflow: visible; }
 .hero__river path, .foot__river path, .ph__river path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .hero__river path { stroke: var(--amber); stroke-width: 3.5; stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw 2.2s .2s var(--ease) both; }
 .hero__lead { max-width: 34ch; font-size: clamp(1.1rem, 2.2vw, 1.3rem); line-height: 1.5; color: #e9f0ec; }
@@ -210,6 +211,31 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 .hero__river .hero__spark { stroke: #fff3d1; stroke-width: 5; stroke-dasharray: .05 1.2; stroke-dashoffset: .05; animation: spark calc(var(--beat, .8s) * 4) 2.4s linear infinite; opacity: .9; }
 @keyframes spark { from { stroke-dashoffset: .05; } to { stroke-dashoffset: -1; } }
+
+/* Miesto pulso ženkliukas upės gale: kardiogramos dūžis bėga linija, o ratilas plečiasi kiekvienu dūžiu.
+   Judinami tik transform / opacity ir maža SVG linija – kad nestrigtų bėganti juosta. */
+.pulse { position: absolute; right: 2%; bottom: -16px; display: inline-flex; align-items: center; gap: .35rem; padding: .32rem .75rem .32rem .55rem; border: 0; border-radius: 99px; background: var(--amber); color: #2a1a04; font: 800 .95rem/1 var(--sans); font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+.pulse::before { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--amber); pointer-events: none; animation: pulse-ring var(--beat, .8s) ease-out infinite; }
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(1.3, 1.7); opacity: 0; } }
+.pulse:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.pulse__ecg { width: 34px; height: 16px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.pulse__ecg path:first-child { opacity: .28; }
+.pulse__beat { stroke-dasharray: .4 1; stroke-dashoffset: .4; animation: ecg var(--beat, .8s) linear infinite; }
+@keyframes ecg { from { stroke-dashoffset: .4; } to { stroke-dashoffset: -1; } }
+/* Paaiškinimas: užvedus pelę (kompiuteryje) arba paspaudus (telefone) */
+.pulse__tip { position: absolute; right: -.25rem; top: calc(100% + 26px); z-index: 5; width: min(300px, 88vw); padding: .85rem 1rem .8rem; border-radius: 16px; background: #fff; color: #16302f; font-size: .88rem; line-height: 1.4; text-shadow: none; box-shadow: 0 14px 34px rgb(0 0 0 / .35); opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .2s, transform .2s, visibility .2s; }
+.pulse__tip::before { content: ''; position: absolute; right: 2.2rem; top: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); }
+.pulse[aria-expanded='true'] + .pulse__tip, .pulse:focus-visible + .pulse__tip { opacity: 1; visibility: visible; transform: none; }
+@media (hover: hover) { .pulse:hover + .pulse__tip { opacity: 1; visibility: visible; transform: none; } }
+/* Kompiuteryje paaiškinimas iššoka į viršų – apačioje jis būtų nukirptas ties nuotraukos kraštu */
+@media (min-width: 900px) {
+  .pulse__tip { top: auto; bottom: calc(100% + 26px); transform: translateY(6px); }
+  .pulse__tip::before { top: auto; bottom: -6px; }
+}
+.pulse__title { margin-bottom: .4rem; font-weight: 800; font-size: .98rem; color: #a8640c; }
+.pulse__tip li { display: flex; gap: .45rem; padding: .18rem 0; }
+.pulse__tip li b { margin-left: auto; padding-left: .6rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pulse__note { margin-top: .5rem; padding-top: .45rem; border-top: 1px solid #e3ebe8; font-size: .74rem; color: #5b6b6a; }
 
 /* Paros kvėpavimas: atspalvis pagal paros laiką ir lėtas „įkvėpimas“ */
 .hero__media::before { content: ''; position: absolute; inset: 0; pointer-events: none; transition: background-color 3s; animation: breathe 8s ease-in-out infinite alternate; }
@@ -639,6 +665,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .ticker__track { width: auto; overflow-x: auto; }
   .ticker__list[aria-hidden] { display: none; }
   .hero__spark { display: none; }
+  .pulse::before, .pulse__beat { animation: none !important; }
+  .pulse__beat { stroke-dasharray: none; }
 }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

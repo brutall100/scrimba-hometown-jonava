@@ -11,6 +11,15 @@ if ($('.sound')) import('./garsas.js');
 if ($('#planas')) import('./savaitgalis.js');
 if ($('#quiz')) import('./zaidimas.js');
 
+// Miesto pulsas: paspaudus ženkliuką – paaiškinimas, paspaudus kitur ar Esc – paslepiamas
+const pulseBtn = $('.pulse');
+if (pulseBtn) {
+  const setPulse = (open) => pulseBtn.setAttribute('aria-expanded', open);
+  pulseBtn.addEventListener('click', (e) => { e.stopPropagation(); setPulse(pulseBtn.getAttribute('aria-expanded') !== 'true'); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.pulse__tip')) setPulse(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setPulse(false); });
+}
+
 // Šviesus / tamsus režimas
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 $('.theme')?.addEventListener('click', () => {
