@@ -91,8 +91,13 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   const hasGallery = Boolean(ctx.gallery?.photos?.length);
   if (hasGallery) write('galerija/index.html', pages.galleryPage(ctx));
   write('404.html', pages.notFound(ctx));
+  // Programėlė: manifestas, „variklis“ (svetainės šaknyje – kad apimtų visus puslapius) ir puslapis be interneto
+  write('manifest.webmanifest', pages.manifest());
+  write('sw.js', `const BASE = '${cfg.basePath}';\n${readFileSync(join(ROOT, 'src/sw.js'), 'utf8')}`);
+  write('neprisijungus.html', pages.offlinePage(ctx));
+  write('programele/index.html', pages.appPage(ctx));
 
-  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`), ...ctx.events.map((e) => `/renginiai/${e.slug}/`), '/viktorina/', ...(ctx.routes.length ? ['/marsrutai/', ...ctx.routes.map((r) => `/marsrutai/${r.slug}/`)] : [])];
+  const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`), ...ctx.events.map((e) => `/renginiai/${e.slug}/`), '/viktorina/', '/programele/', ...(ctx.routes.length ? ['/marsrutai/', ...ctx.routes.map((r) => `/marsrutai/${r.slug}/`)] : [])];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${cfg.siteUrl}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`);
   return { pages: urls.length };

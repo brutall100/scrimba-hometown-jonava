@@ -77,6 +77,9 @@ export function layout({ path, title, description, body, ld, image, ctx }) {
 <meta name="theme-color" content="#dde3df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1d20" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="${u('/img/favicon.svg')}" type="image/svg+xml">
+<link rel="manifest" href="${u('/manifest.webmanifest')}">
+<link rel="apple-touch-icon" href="${u('/img/icons/apple-touch-icon.png')}">
+<meta name="apple-mobile-web-app-title" content="Jonava">
 <link rel="preload" href="${u('/fonts/newsreader-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${u('/fonts/manrope-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${u('/css/site.css')}?v=${ctx.version}">
@@ -113,7 +116,8 @@ ${body}
       <h2>Puslapiai</h2>
       <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}">${label}</a></li>`)}
         <li><a href="${u('/marsrutai/')}">Pasivaikščiojimo maršrutai</a></li>
-        <li><a href="${u('/viktorina/')}">Viktorina „Ar pažįsti Jonavą?“</a></li></ul>
+        <li><a href="${u('/viktorina/')}">Viktorina „Ar pažįsti Jonavą?“</a></li>
+        <li><a href="${u('/programele/')}">Programėlė ir pranešimai</a></li></ul>
     </nav>
     <div class="foot__col">
       <h2>Iš kur informacija</h2>
@@ -1019,6 +1023,78 @@ ${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas s
     body,
     ctx,
   });
+}
+
+// ---------- Programėlė (PWA) ----------
+export const manifest = () => JSON.stringify({
+  name: 'Jonava – miesto gidas',
+  short_name: 'Jonava',
+  description: 'Renginiai, lankytinos vietos, kavinės, naujienos ir orai Jonavoje.',
+  lang: 'lt',
+  dir: 'ltr',
+  start_url: u('/?is=programeles'),
+  scope: u('/'),
+  id: u('/'),
+  display: 'standalone',
+  background_color: '#0f2a2e',
+  theme_color: '#0f2a2e',
+  categories: ['travel', 'news', 'lifestyle'],
+  icons: [
+    { src: u('/img/icons/icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: u('/img/icons/icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: u('/img/icons/maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+  ],
+  shortcuts: [
+    { name: 'Renginiai', url: u('/renginiai/'), icons: [{ src: u('/img/icons/icon-192.png'), sizes: '192x192' }] },
+    { name: 'Kur pavalgyti', url: u('/kur-pavalgyti/'), icons: [{ src: u('/img/icons/icon-192.png'), sizes: '192x192' }] },
+  ],
+}, null, 2);
+
+export const TOPICS = [
+  ['renginiai', '🎭', 'Rytojaus renginiai', 'Vakare, apie 18 val., jei rytoj Jonavoje vyks renginių.'],
+  ['sventes', '🎉', 'Artėjanti šventė', 'Likus 3 dienoms iki Joninių, Kalėdų ir kitų švenčių.'],
+  ['orai', '⚠️', 'Orų perspėjimai', 'Tik ypatingais atvejais: rytoj labai šalta ar karšta, perkūnija, lijundra, pūga.'],
+  ['pulsas', '♥', 'Miesto pulso šuolis', 'Kai Jonavos pulsas pakyla iki 85 ir daugiau – mieste verda gyvenimas.'],
+];
+
+export function appPage(ctx) {
+  const body = html`${pageHead('Programėlė ir pranešimai', 'Jonava jūsų telefone: atsidaro vienu paspaudimu ir praneša, kas įdomaus vyksta mieste.')}
+<section class="appx wrap">
+  <div class="appx__card" id="diegti">
+    <h2>📱 Įsidiegti programėlę</h2>
+    <p>Jonavos ženkliukas atsiras telefono ekrane. Atsidarys visu ekranu, be naršyklės juostos, o be interneto parodys paskutinius matytus puslapius.</p>
+    <p class="appx__state" data-install-state hidden></p>
+    <p><button class="btn btn--primary" type="button" data-install hidden>Įsidiegti programėlę</button></p>
+    <div class="appx__how" data-install-how>
+      <h3>Kaip įsidiegti</h3>
+      <ul>
+        <li><b>Android (Chrome):</b> meniu ⋮ → „Įdiegti programą“ arba „Pridėti prie pradžios ekrano“.</li>
+        <li><b>iPhone (Safari):</b> mygtukas „Bendrinti“ (kvadratėlis su rodykle) → „Į pradžios ekraną“.</li>
+        <li><b>Kompiuteryje (Chrome, Edge):</b> adreso juostos dešinėje – ženkliukas „Įdiegti“.</li>
+      </ul>
+    </div>
+  </div>
+  <form class="appx__card" id="pranesimai" data-api="${cfg.pushApi}">
+    <h2>🔔 Pranešimai</h2>
+    <p>Ne daugiau kaip vienas pranešimas per dieną (orų perspėjimai – tik ypatingais atvejais). Pasirinkite, ką norite gauti:</p>
+    <fieldset class="appx__topics">
+      <legend class="sr-only">Pranešimų temos</legend>
+      ${TOPICS.map(([id, emoji, title, about]) => html`<label class="appx__topic"><input type="checkbox" name="temos" value="${id}" checked><span><b><span aria-hidden="true">${emoji}</span> ${title}</b><small>${about}</small></span></label>`)}
+    </fieldset>
+    <p class="appx__state" data-push-state role="status" aria-live="polite">Pranešimai šiame įrenginyje išjungti.</p>
+    <div class="appx__actions">
+      <button class="btn btn--primary" type="submit" data-push-on>Įjungti pranešimus</button>
+      <button class="btn btn--line" type="button" data-push-off hidden>Išjungti pranešimus</button>
+    </div>
+    <p class="appx__note">Nesaugome jokių asmens duomenų – tik anoniminį telefono pranešimų adresą. Išjungus pranešimus jis ištrinamas. Išjungti galima ir tiesiai iš pranešimo – mygtuku „Išjungti pranešimus“.</p>
+  </form>
+</section>`;
+  return layout({ path: '/programele/', title: 'Programėlė ir pranešimai', description: 'Įsidiekite Jonavos gidą į telefoną ir gaukite pranešimus apie renginius, šventes ir orus.', body, ctx });
+}
+
+export function offlinePage(ctx) {
+  const body = html`${pageHead('Nėra interneto', 'Šio puslapio dar neatsidarėte be interneto. Kai ryšys grįš – viskas veiks kaip įprastai.', html`<p><a class="btn btn--primary" href="${u('/')}">Į pradžią ${icon('i-arrow')}</a></p>`)}`;
+  return layout({ path: '/neprisijungus.html', title: 'Nėra interneto', description: 'Nėra interneto ryšio.', body, ctx });
 }
 
 export function notFound(ctx) {

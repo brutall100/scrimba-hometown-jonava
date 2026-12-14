@@ -480,3 +480,34 @@ test('viktorina: puslapis su duomenimis naršyklei, nuoroda į viktorina.live, k
   assert.match(page(out, 'renginiai/index.html'), /href="\/viktorina\/"/); // poraštėje
   assert.match(page(out, 'sitemap.xml'), /\/viktorina\//);
 });
+
+test('programėlė (PWA): manifestas, ikonos, service worker ir puslapis „Programėlė ir pranešimai“', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const m = JSON.parse(page(out, 'manifest.webmanifest'));
+  assert.equal(m.short_name, 'Jonava');
+  assert.equal(m.lang, 'lt');
+  assert.equal(m.display, 'standalone');
+  assert.equal(m.start_url, '/?is=programeles');
+  assert.equal(m.scope, '/');
+  for (const i of m.icons) assert.ok(existsSync(join(out, i.src.replace(/^\//, ''))), i.src);
+  assert.ok(m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'maskable'));
+  assert.ok(m.icons.some((i) => i.sizes === '192x192' && i.purpose === 'any'));
+  const home = page(out, 'index.html');
+  assert.match(home, /<link rel="manifest" href="\/manifest\.webmanifest">/);
+  assert.match(home, /<link rel="apple-touch-icon" href="\/img\/icons\/apple-touch-icon\.png">/);
+  // Service worker – svetainės šaknyje, kad veiktų visiems puslapiams; moka parodyti pranešimą
+  const sw = page(out, 'sw.js');
+  assert.match(sw, /^const BASE = '';/);
+  assert.match(sw, /addEventListener\('push'/);
+  assert.match(sw, /addEventListener\('notificationclick'/);
+  assert.match(page(out, 'neprisijungus.html'), /Nėra interneto/);
+  // Puslapis su diegimu ir pranešimų nustatymais, nuoroda poraštėje
+  const app = page(out, 'programele/index.html');
+  assert.match(app, /Įsidiegti programėlę/);
+  for (const t of ['renginiai', 'sventes', 'orai', 'pulsas']) assert.match(app, new RegExp(`<input type="checkbox" name="temos" value="${t}" checked>`));
+  assert.match(app, /Išjungti pranešimus/);
+  assert.match(app, /data-api="\/pranesimai"/);
+  assert.match(home, /<a href="\/programele\/">Programėlė ir pranešimai<\/a>/);
+  assert.match(page(out, 'sitemap.xml'), /\/programele\//);
+});

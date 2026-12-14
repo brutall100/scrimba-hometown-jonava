@@ -10,6 +10,18 @@ if ($('.hero__live')) import('./pulsas.js');
 if ($('.sound')) import('./garsas.js');
 if ($('#planas')) import('./savaitgalis.js');
 if ($('#quiz')) import('./zaidimas.js');
+if ($('#pranesimai')) import('./programele.js');
+
+// Programėlė: „variklis“ (service worker) ir Chrome pasiūlymas įsidiegti (pasidedamas mygtukui „Įsidiegti programėlę“)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const base = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+  navigator.serviceWorker.register(`${base}/sw.js`).catch(() => {});
+}
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.jonavaInstall = e;
+  dispatchEvent(new Event('jonava:install'));
+});
 
 // Miesto pulsas: paspaudus ženkliuką – paaiškinimas, paspaudus kitur ar Esc – paslepiamas
 const pulseBtn = $('.pulse');

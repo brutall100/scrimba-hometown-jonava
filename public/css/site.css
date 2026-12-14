@@ -765,3 +765,19 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .reveal .rv.is-in { animation: rise .7s var(--ease) var(--d, 0ms) both; }
 @keyframes rise { from { opacity: 0; translate: 0 22px; } }
 @media print { .reveal .rv { opacity: 1 !important; animation: none !important; } }
+
+/* ---------- Programėlė ir pranešimai ---------- */
+.appx { display: grid; gap: 1.5rem; padding-block: 0 4rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.appx__card { padding: 1.5rem; border: 1px solid var(--line); border-radius: 22px; background: var(--paper-2); }
+.appx__card h2 { margin-bottom: .6rem; font: 700 1.5rem/1.2 var(--display); }
+.appx__card h3 { margin: 1rem 0 .4rem; font-size: 1rem; }
+.appx__card p { margin-bottom: .8rem; }
+.appx__how li { margin-bottom: .45rem; }
+.appx__topics { display: grid; gap: .6rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.appx__topic { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); cursor: pointer; }
+.appx__topic input { width: 1.25rem; height: 1.25rem; margin-top: .15rem; flex: none; accent-color: var(--amber); }
+.appx__topic b { display: block; }
+.appx__topic small { display: block; color: var(--ink-2); font-size: .88rem; line-height: 1.4; }
+.appx__state { font-weight: 600; }
+.appx__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.appx__note { font-size: .85rem; color: var(--ink-2); }
