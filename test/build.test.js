@@ -510,4 +510,9 @@ test('programėlė (PWA): manifestas, ikonos, service worker ir puslapis „Prog
   assert.match(app, /data-api="\/pranesimai"/);
   assert.match(home, /<a href="\/programele\/">Programėlė ir pranešimai<\/a>/);
   assert.match(page(out, 'sitemap.xml'), /\/programele\//);
+  // Ką šiandien pranešti – panelė šį failą skaito ir išsiunčia
+  const push = JSON.parse(page(out, 'pranesimai.json'));
+  assert.equal(push.generated, '2026-12-11T08:00:00.000Z');
+  assert.ok(Array.isArray(push.items));
+  assert.ok(push.items.every((x) => x.id && x.topic && x.after && x.title && x.url));
 });

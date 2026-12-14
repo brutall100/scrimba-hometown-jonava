@@ -12,6 +12,7 @@ import { publish, rebuilder } from './gallery.js';
 import * as v from './views.js';
 import { foodKey } from '../../src/util.js';
 import { captioner } from './aprasymas.js';
+import { pushRoutes } from './pranesimai.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -405,6 +406,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     db.prepare('DELETE FROM sesijos WHERE vartotojas_id = ? AND zetonas != ?').run(me.id, req.user.zetonas);
     res.redirect(303, '/valdymas/slaptazodis?ok=slaptazodis');
   });
+
+  // ---------- Pranešimai į telefonus ----------
+  pushRoutes(app, { db, cfg, ip });
 
   // ---------- Klaidos ----------
   app.use((req, res) => html(res, v.plain({ title: 'Puslapis nerastas', text: 'Tokio puslapio nėra.' }), 404));

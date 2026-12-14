@@ -5,6 +5,7 @@ import cfg from './site.config.js';
 import { ltDate, ltTime } from './html.js';
 import * as pages from './pages.js';
 import { routes } from './marsrutai.js';
+import { plan } from './pranesimai.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file, fallback) => {
@@ -96,6 +97,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   write('sw.js', `const BASE = '${cfg.basePath}';\n${readFileSync(join(ROOT, 'src/sw.js'), 'utf8')}`);
   write('neprisijungus.html', pages.offlinePage(ctx));
   write('programele/index.html', pages.appPage(ctx));
+  write('pranesimai.json', JSON.stringify({ generated: now.toISOString(), items: plan({ now, events: ctx.events, holidays: ctx.holidays, news: ctx.news, weather: ctx.weather }) }, null, 1));
 
   const urls = ['/', '/renginiai/', '/lankytinos-vietos/', '/kur-pavalgyti/', '/naujienos/', ...(hasGallery ? ['/galerija/'] : []), ...ctx.places.map((p) => `/lankytinos-vietos/${p.slug}/`), ...ctx.events.map((e) => `/renginiai/${e.slug}/`), '/viktorina/', '/programele/', ...(ctx.routes.length ? ['/marsrutai/', ...ctx.routes.map((r) => `/marsrutai/${r.slug}/`)] : [])];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((p) => `  <url><loc>${cfg.siteUrl}${p}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);

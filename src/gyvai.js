@@ -15,15 +15,21 @@ export function vilnius(date = new Date()) {
 export const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && (n % 100 < 10 || n % 100 > 20) ? few : many);
 
 const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+// Kiek dienų iki šventės: „MM-DD“ kartojasi kasmet, „YYYY-MM-DD“ – vienkartinė (praėjusi – neigiamas skaičius)
+export function daysUntil(today, h) {
+  if (h.date.length !== 5) return days(today, h.date);
+  const date = `${today.slice(0, 4)}-${h.date}`;
+  return days(today, date < today ? `${+today.slice(0, 4) + 1}-${h.date}` : date);
+}
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // Naujienos „apie Jonavą“ – jei antraštėje ar santraukoje minimas miestas ar rajono vietovė
 const LOCAL = /jonav|rukl|upnink|žeimi|kulv|bukon|šveicar|užusal|dumsi|batėgal/i;
 const BAD = /avarij|promil|girt|gaisr|ugniagesi|vagys|vagi[sš]\b|pavog|sulaiky|nusikal|smurt|žuv[oę]|žuvus|mirt|sužalo|sužeis|apiplėš|narkot|sukči|nelaim|užpuol|incident/i;
 const GOOD = /atidar|apdovanoj|laimėj|parod|festival|koncert|pergal|medal|nugalėt|čempion|rekord|padėk|savanor|įvertin|pretend|švent|džiaug|gimė/i;
-const SUNNY = new Set(['clear', 'partly-cloudy']);
-const RAINY = new Set(['light-rain', 'rain', 'heavy-rain', 'freezing-rain', 'light-sleet', 'sleet', 'hail']);
-const STORMY = new Set(['thunder', 'isolated-thunderstorms', 'thunderstorms', 'heavy-rain-with-thunderstorms']);
-const deg = (t) => `${Math.round(t) < 0 ? '−' : ''}${Math.abs(Math.round(t))}°`;
+export const SUNNY = new Set(['clear', 'partly-cloudy']);
+export const RAINY = new Set(['light-rain', 'rain', 'heavy-rain', 'freezing-rain', 'light-sleet', 'sleet', 'hail']);
+export const STORMY = new Set(['thunder', 'isolated-thunderstorms', 'thunderstorms', 'heavy-rain-with-thunderstorms']);
+export const deg = (t) => `${Math.round(t) < 0 ? '−' : ''}${Math.abs(Math.round(t))}°`;
 
 // Miesto pulsas (50–100 k./min.): ramus miestas – 60, o renginiai, šventės, naujienos, orai ir savaitgalis jį keičia.
 // Grąžina skaičių ir priežastis (parts), kurias lankytojas mato paspaudęs ženkliuką.
@@ -40,9 +46,7 @@ export function pulse({ now = new Date(), events = [], holidays = [], news = [],
 
   // Artimiausia šventė per 2 savaites: kuo arčiau, tuo daugiau (šventės dieną +15)
   const next = holidays.map((h) => {
-    let date = h.date.length === 5 ? `${today.slice(0, 4)}-${h.date}` : h.date;
-    if (h.date.length === 5 && date < today) date = `${+today.slice(0, 4) + 1}-${h.date}`;
-    const d = days(today, date);
+    const d = daysUntil(today, h);
     return { ...h, d, value: d >= 0 && d < 14 ? Math.round(15 * (1 - d / 14)) : 0 };
   }).filter((h) => h.value > 0).sort((a, b) => b.value - a.value)[0];
   if (next) add(next.emoji, next.d === 0 ? `Šiandien – ${next.name}!` : next.d === 1 ? `Rytoj – ${next.name}!` : `Iki ${next.iki} ${next.d} d.`, next.value);

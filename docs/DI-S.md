@@ -145,6 +145,49 @@ Viešos formos (`PUBLIC_FORM`) **nejunkite**, kol savininkas nepaprašys.
 
 Hestia savo atsarginėse kopijose (`v-backup-user`) apima `/home/jonava`, todėl ir šios kopijos pateks ten.
 
+## 5 etapas. Programėlė ir pranešimai į telefonus
+
+Svetainė jau yra programėlė (PWA): ją galima įsidiegti iš https://jonava.eu/programele/. Kad veiktų **pranešimai**,
+panelei reikia raktų ir nginx turi perduoti jai adresą `/pranesimai`. Ką ir kada siųsti, svetainė kas valandą
+įrašo į `dist/pranesimai.json`, o panelė kas 5 min. patikrina ir išsiunčia (nuo 21:30 iki ryto – tyla).
+
+1. Atnaujinkite panelę (kaip skyriuje „Kai DI PC atnaujina kodą“). Naujų paketų nėra.
+2. Raktai – **vieną kartą**, išvestis iškart į env failą (raktas neturi pasirodyti ekrane, ataskaitoje ar žurnaluose):
+   ```bash
+   cd /home/jonava/jonava/admin
+   grep -q '^VAPID_PUBLIC=' /etc/jonava-panele.env || sudo -u jonava env PATH=/opt/node22/bin:/usr/bin:/bin npm run -s vapid >> /etc/jonava-panele.env
+   ```
+   **Raktų niekada nekeiskite ir neištrinkite**: pakeitus visi užsisakę telefonai nustos gauti pranešimus.
+   Į atsarginę kopiją `/etc/jonava-panele.env` turi patekti (jei Hestia jo neapima – nukopijuokite į `/home/jonava/` su `chmod 600`).
+3. nginx (tame pačiame `nginx.ssl.conf_…` faile, kur `/valdymas`):
+   ```nginx
+   location ^~ /pranesimai {
+       proxy_pass http://127.0.0.1:3100;
+       proxy_set_header Host $host;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       client_max_body_size 8k;
+       proxy_intercept_errors off;
+   }
+   # Programėlės „variklis“ – visada naujausias (kitaip telefonai ilgai laikytų seną)
+   location = /sw.js { add_header Cache-Control "no-cache"; try_files $uri =404; }
+   location = /manifest.webmanifest { default_type application/manifest+json; add_header Cache-Control "no-cache"; try_files $uri =404; }
+   ```
+   Jei `/sw.js` ir `/manifest.webmanifest` svetainės failus tiekia apache, o ne nginx – vietoj `try_files` naudokite
+   tą patį būdą, kaip tiekiama visa svetainė; svarbiausia – `no-cache` ir manifestui `application/manifest+json`.
+4. `nginx -t && systemctl reload nginx`, `systemctl restart jonava-panele`.
+
+**Patikrinkite:**
+- `journalctl -u jonava-panele -n 20 --no-pager` – yra eilutė `Pranešimai įjungti (planas: /home/jonava/jonava/dist/pranesimai.json)`;
+- `curl -s https://jonava.eu/pranesimai/raktas` → `{"key":"B…"}` (viešas raktas – jį rodyti galima);
+- `curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"subscription":{"endpoint":"https://evil.example.com/x"},"topics":["orai"]}' https://jonava.eu/pranesimai/prenumerata` → `400`;
+- `curl -sI https://jonava.eu/sw.js | grep -i cache-control` → `no-cache`;
+- `curl -sI https://jonava.eu/manifest.webmanifest | grep -i content-type` → `application/manifest+json`;
+- `curl -s https://jonava.eu/pranesimai.json | head -c 200` – JSON su `"items"`;
+- savininkas telefone (Chrome) atsidaro https://jonava.eu/programele/, spaudžia „Įjungti pranešimus“ → mato „🔔 Išsaugota!“;
+- `sqlite3 /home/jonava/panele-data/panele.sqlite 'SELECT COUNT(*) FROM prenumeratos'` → `1` ar daugiau;
+- kitos 3 svetainės atsako kaip anksčiau.
+
 ## Kai DI PC atnaujina kodą
 
 Cron kas valandą daro `git pull`, todėl svetainės pakeitimai atsiranda patys. Jei pakeista **panelė** (`admin/`):

@@ -28,6 +28,13 @@ export function openDb(dataDir) {
       zetonas TEXT PRIMARY KEY, vartotojas_id INTEGER NOT NULL REFERENCES vartotojai(id) ON DELETE CASCADE,
       csrf TEXT NOT NULL, galioja INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS nustatymai (raktas TEXT PRIMARY KEY, reiksme TEXT NOT NULL);
+    -- Pranešimai: anoniminis telefono adresas, raktai šifravimui, pasirinktos temos, kurią dieną gavo paskutinį
+    CREATE TABLE IF NOT EXISTS prenumeratos (
+      endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, temos TEXT NOT NULL,
+      diena TEXT NOT NULL DEFAULT '', sukurta TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));
+    CREATE TABLE IF NOT EXISTS issiusta (
+      endpoint TEXT NOT NULL REFERENCES prenumeratos(endpoint) ON DELETE CASCADE, pranesimas TEXT NOT NULL, diena TEXT NOT NULL,
+      PRIMARY KEY (endpoint, pranesimas));
   `);
   // Vieta: kavinės ar baro raktas (foodKey), jei nuotrauka rodoma jos kortelėje svetainėje
   if (!db.prepare('PRAGMA table_info(nuotraukos)').all().some((c) => c.name === 'vieta')) {

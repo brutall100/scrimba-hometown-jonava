@@ -40,7 +40,7 @@ cd admin && npm test     # panelės testai
 - Duomenų neištrinti, `.env` nekeisti be leidimo. `data/`, `admin/data/`, `dist/` – niekada necommit'inti.
 - Raktai ir slaptažodžiai (Cloudflare, Gemini) – niekada į pokalbį, git ar žurnalus.
 - Panelės (`admin/`) spalvų nekeisti.
-- Naršyklėje veikiantys moduliai (`src/hours.js`, `gyvai.js`, `planas.js`, `viktorina.js`) kopijuojami į `dist/js` – jie turi likti gryni: be Node modulių, importuoti gali tik vienas kitą (pvz. `planas.js` → `hours.js`).
+- Naršyklėje veikiantys moduliai (`src/hours.js`, `gyvai.js`, `planas.js`, `viktorina.js`, `sw.js`) kopijuojami į `dist/js` – jie turi likti gryni: be Node modulių, importuoti gali tik vienas kitą (pvz. `planas.js` → `hours.js`).
 
 ## Našumas (yra testai)
 
@@ -68,8 +68,12 @@ cd admin && npm test     # panelės testai
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF + Gemini aprašymas ir tema | `admin/src/aprasymas.js` |
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
+| Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |
+| Programėlė (PWA): manifestas, „variklis“, puslapis `/programele/` | `src/sw.js`, `src/pages.js`, `public/js/programele.js` |
+| Pranešimai: ką siųsti (svetainė → `dist/pranesimai.json`) | `src/pranesimai.js` |
+| Pranešimai: prenumeratos, siuntėjas, šifravimas | `admin/src/pranesimai.js`, `admin/src/webpush.js` |
 
 ## Nustatymai (aplinkos kintamieji)
 
-- Svetainė: `SITE_URL`, `BASE_PATH`, `DATA_DIR`, `GALLERY_URL`, `PANEL_URL`, `PUBLIC_FORM`, `QUIZ_LIVE_URL` (numatytai `https://viktorina.live`), `CREATOR_URL`.
-- Panelė: `GEMINI_API` arba `GEMINI_API_KEY`, `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`), `R2_*`, `PANEL_URL`, `SITE_URL`, `PUBLIC_FORM`, `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`, `REBUILD_CMD`, `REBUILD_CWD`, `FOOD_FILE`, `PLACES_FILE`, `DATA_DIR`, `PORT`.
+- Svetainė: `SITE_URL`, `BASE_PATH`, `DATA_DIR`, `GALLERY_URL`, `PANEL_URL`, `PUBLIC_FORM`, `QUIZ_LIVE_URL` (numatytai `https://viktorina.live`), `CREATOR_URL`, `PUSH_API` (numatytai `/pranesimai`).
+- Panelė: `GEMINI_API` arba `GEMINI_API_KEY`, `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`), `R2_*`, `PANEL_URL`, `SITE_URL`, `PUBLIC_FORM`, `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`, `REBUILD_CMD`, `REBUILD_CWD`, `FOOD_FILE`, `PLACES_FILE`, `DATA_DIR`, `PORT`, `VAPID_PUBLIC` / `VAPID_PRIVATE` (pranešimų raktai, sukuriami `npm run vapid`; niekada nekeisti), `VAPID_SUBJECT`, `PUSH_PLAN`.

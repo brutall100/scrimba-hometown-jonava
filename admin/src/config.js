@@ -28,6 +28,12 @@ export default function config(over = {}) {
     // Aprašymas su DI (Google Gemini), kai autorius jo neparašė. Be rakto – tik vieta ir mėnuo iš nuotraukos.
     gemini: { key: (env.GEMINI_API_KEY || env.GEMINI_API || '').trim(), model: env.GEMINI_MODEL ?? 'gemini-flash-lite-latest' },
     placesFile: env.PLACES_FILE ?? join(ROOT, '..', 'content', 'vietos.json'),
+    // Pranešimai į telefonus: raktai sukuriami vieną kartą (npm run vapid). Be jų pranešimai išjungti.
+    vapid: env.VAPID_PUBLIC && env.VAPID_PRIVATE
+      ? { publicKey: env.VAPID_PUBLIC.trim(), privateKey: env.VAPID_PRIVATE.trim(), subject: env.VAPID_SUBJECT ?? (env.SITE_URL ?? 'https://jonava.eu').replace(/\/$/, '') }
+      : null,
+    // Ką šiandien siųsti – svetainė tai įrašo kas valandą
+    pushPlan: env.PUSH_PLAN ?? join(env.REBUILD_CWD ?? join(ROOT, '..'), 'dist', 'pranesimai.json'),
     ...over,
   };
 }
