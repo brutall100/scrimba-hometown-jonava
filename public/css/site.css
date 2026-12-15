@@ -194,6 +194,20 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .wx__mini { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wx__toggle { justify-self: start; padding: .2rem 0; border: 0; background: none; color: rgb(255 255 255 / .75); font: 600 .78rem var(--sans); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .wx__toggle:hover { color: #fff; }
+/* Telefone orų kortelė kompaktiškesnė */
+@media (max-width: 899px) {
+  .wx { align-self: end; gap: .45rem; padding: .7rem .9rem .5rem; border-radius: 16px; } /* neišsitempia per laisvą vietą */
+  .wx__date { font-size: .8rem; }
+  .wx__now { gap: .6rem; }
+  .wx__icon { width: 32px; height: 32px; }
+  .wx__temp { font-size: 2.1rem; }
+  .wx__text { font-size: .95rem; }
+  .wx__text span { font-size: .78rem; margin-top: .05rem; }
+  .wx__days { padding-top: .4rem; }
+  .wx__day { gap: .05rem; padding: .2rem .1rem; font-size: .78rem; }
+  .wx__mini { width: 20px; height: 20px; }
+  .wx__toggle { padding: 0; font-size: .74rem; }
+}
 @keyframes swap { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- Gyva pradžia ---------- */

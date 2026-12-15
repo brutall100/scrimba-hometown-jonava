@@ -556,3 +556,12 @@ test('telefono vaizdo plokštė neperkraunama: page-fx išjungtas, kol nereikia;
   assert.ok(items.some((t) => t.endsWith('…')));
   assert.ok(items.every((t) => !/\| Jonava$/.test(t)));
 });
+
+test('telefone orų kortelė kompaktiškesnė (kompiuteryje – kaip buvo)', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const css = page(out, 'css/site.css');
+  const m = css.match(/\/\* Telefone orų kortelė kompaktiškesnė \*\/\n@media \(max-width: 899px\) \{([\s\S]*?)\n\}/);
+  assert.ok(m, 'telefono taisyklės');
+  for (const sel of ['.wx {', '.wx__temp {', '.wx__icon {', '.wx__day {']) assert.ok(m[1].includes(sel), sel);
+});
