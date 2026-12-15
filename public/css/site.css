@@ -420,7 +420,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .newslist--pics { display: grid; gap: 1.1rem; border: 0; }
 .newslist--pics .news { border: 0; }
 .newslist--pics .news a { grid-template-columns: 92px 1fr; align-items: start; column-gap: .9rem; row-gap: .2rem; padding: 0; }
-.newslist--pics .news__img { grid-row: 1 / span 3; display: block; width: 92px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: rgb(255 255 255 / .06); }
+.newslist--pics .news__img { position: relative; grid-row: 1 / span 3; display: block; width: 92px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: rgb(255 255 255 / .06); }
 .newslist--pics .news__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease); }
 .newslist--pics a:hover .news__img img { scale: 1.05; }
 .newslist--pics .news__title, .newslist--pics .news__sum { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -542,8 +542,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .nwc__title { font-weight: 700; font-size: 1.05rem; line-height: 1.35; }
 /* „Iliustracija“ – mūsų Jonavos nuotrauka vietoj portalo nuotraukos */
 .nwill { position: absolute; left: .5rem; bottom: .5rem; max-width: calc(100% - 1rem); padding: .12rem .5rem; border-radius: 99px; background: rgb(7 23 26 / .72); color: #dfe8e4; font-size: .7rem; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nph { position: relative; display: grid; place-items: center; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 85% 10%, #1f6f78 0%, #133d43 45%, #0d272b 100%); }
-.nph b { position: relative; padding: 0 1rem; font: 700 1.45rem/1.1 var(--display); color: #eef2ec; text-align: center; }
+/* Temos kortelė vietoj nuotraukos: spalva pagal temą, ženkliukas ir upės linija */
+.ntile { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: radial-gradient(120% 90% at 80% 10%, var(--c) 0%, color-mix(in srgb, var(--c) 45%, #07171a) 58%, #0b2124 100%); }
+.ntile__icon { position: relative; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1; filter: drop-shadow(0 4px 10px rgb(0 0 0 / .35)); }
+.ntile__label { position: absolute; left: .7rem; top: .6rem; color: #fff; font: 800 .66rem/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; opacity: .92; }
+.ntile__river { position: absolute; left: -5%; bottom: 12%; width: 110%; height: 30%; overflow: visible; }
+.ntile__river path { fill: none; stroke: #f2ad4a; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .55; }
 
 /* Kur pavalgyti kortelėmis */
 .fdico { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--c); color: var(--k); }

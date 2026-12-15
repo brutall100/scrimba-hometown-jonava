@@ -327,18 +327,22 @@ test('renginiai, naujienos ir kavinės – kortelės su paveikslėliais', async 
   assert.ok(page(out, `renginiai/${slug}/index.html`).includes(name));
 
   const nw = page(out, 'naujienos/index.html');
-  // Portalų nuotraukų nerodome – vietoj jų mūsų Jonavos nuotrauka su užrašu „Iliustracija“ ir autoriumi
+  // Portalų nuotraukų nerodome. Mūsų vietos nuotrauka – tik jei naujienoje ta vieta minima, kitaip – temos kortelė
   assert.doesNotMatch(nw, /jonavoszinios\.lt\/storage/);
-  assert.match(nw, /class="nwlead"[\s\S]*?<img[^>]+src="\/img\/vietos\/[^"]+\.webp"/);
   assert.match(nw, /class="nwc"/);
   const cards = nw.match(/<a class="nw(?:lead|c)"[\s\S]*?<\/a>/g);
   assert.equal(cards.length, nws.length);
-  for (const c of cards) assert.match(c, /<img[^>]+src="\/img\/vietos\/[^"]+"[\s\S]*?class="nwill">Iliustracija · [^<]+</, c.slice(0, 200));
+  for (const c of cards) {
+    assert.ok(/<img[^>]+src="\/img\/vietos\/[^"]+"[\s\S]*?class="nwill">Iliustracija · [^<]+</.test(c) || /<span class="ntile" style="--c: #[0-9a-f]{6}" data-tema="[^"]+">/.test(c), c.slice(0, 300));
+  }
   // Naujienoje minima vieta – tos vietos nuotrauka
   assert.match(cards.find((c) => c.includes('Joninių slėnyje')), /src="\/img\/vietos\/joniniu-slenis\.webp"/);
-  // Gretimos kortelės – ne ta pati nuotrauka
-  const srcs = cards.map((c) => c.match(/src="([^"]+)"/)[1]);
-  srcs.forEach((x, i) => i && assert.notEqual(x, srcs[i - 1]));
+  // Vieta minima, bet jos nuotraukos neturime (Ramybės skveras) – temos kortelė, ne kita nuotrauka
+  assert.match(cards.find((c) => c.includes('Ramybės skvere')), /class="ntile"/);
+  // Be vietos – ne atsitiktinė nuotrauka, o temos kortelė (kainos → „Pinigai“)
+  const price = cards.find((c) => c.includes('Dažno vartojimo prekių'));
+  assert.doesNotMatch(price, /<img/);
+  assert.match(price, /data-tema="Pinigai"[\s\S]*?<span class="ntile__label">Pinigai<\/span>/);
 
   const fd = page(out, 'kur-pavalgyti/index.html');
   assert.match(fd, /<article class="fdc"[^>]*data-type="Kavinė"/);
@@ -604,8 +608,11 @@ test('pradžios naujienos: su mūsų nuotraukomis („Iliustracija“), telefone
   assert.match(items[0], /class="news news--big"/);
   for (const it of items) {
     // Tik mūsų nuotraukos (vietų arba galerijos), niekada portalų
-    assert.match(it, /<span class="news__img"><img src="\/img\/(vietos|galerija)\/[^"]+" alt="" loading="lazy" decoding="async"><\/span>/);
-    assert.match(it, /<span class="news__ill">Iliustracija · [^<]+<\/span>/);
+    // Vietos nuotrauka su „Iliustracija“ arba temos kortelė (be „Iliustracija“ užrašo)
+    const photo = /<span class="news__img"><img src="\/img\/vietos\/[^"]+" alt="" loading="lazy" decoding="async"><\/span>/.test(it);
+    const tile = /<span class="news__img"><span class="ntile" style="--c: #[0-9a-f]{6}" data-tema="[^"]+">/.test(it);
+    assert.ok(photo !== tile, it.slice(0, 300));
+    assert.equal(/<span class="news__ill">Iliustracija · [^<]+<\/span>/.test(it), photo);
     assert.doesNotMatch(it, /jonavoszinios\.lt\/[^"]*\.(jpe?g|png|webp)|jonavosnaujienos\.lt\/[^"]*\.(jpe?g|png|webp)/);
   }
   assert.match(items[0], /class="news__sum"/);
@@ -613,4 +620,26 @@ test('pradžios naujienos: su mūsų nuotraukomis („Iliustracija“), telefone
   const css = page(out, 'css/site.css');
   assert.match(css, /@media \(min-width: 900px\) \{[^@]*\.newslist--pics \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/);
   assert.match(css, /\.newsnav \{ display: none;/);
+});
+
+test('naujienos tema pagal antraštę: įvykiai, sportas, sveikata, švietimas, kultūra, pinigai, savivalda, gamta, kita', async () => {
+  const { newsTopic } = await import('../src/pages.js');
+  const t = (title, summary = '') => newsTopic({ title, summary }).label;
+  assert.equal(t('Jonavos rajone ugniagesiai šalino ant kelių nuvirtusius medžius'), 'Įvykiai');
+  assert.equal(t('FK „Jonava“ pratęsė sutartį su Aurimu Raginiu'), 'Sportas');
+  assert.equal(t('Eilėms pas gydytojus mažinti – naujos priemonės'), 'Sveikata');
+  assert.equal(t('Gimnazijos mokiniai laimėjo olimpiadą'), 'Švietimas');
+  assert.equal(t('Atidaryta Jonavos menininkų darbų paroda'), 'Kultūra');
+  assert.equal(t('Dažno vartojimo prekių krepšelių kainos gali skirtis ženkliai'), 'Pinigai');
+  assert.equal(t('Savivaldybės taryba patvirtino biudžetą'), 'Savivalda');
+  assert.equal(t('Miškininkai ragina atidėti pasivaikščiojimus miškuose'), 'Gamta');
+  assert.equal(t('Jonavos daugiabučių gyventojams – perspėjimas prieš šventes'), 'Jonava');
+  assert.equal(t('„Regitra“ ir mokslininkai sutaria: vyresnis amžius – ne priežastis'), 'Keliai');
+  assert.equal(t('Kurjeris nepasiekė namų. Tai, kokiomis padangomis važiavo'), 'Keliai');
+  assert.equal(t('Kaip gyvybės draudimas padeda užtikrinti šeimos saugumą?'), 'Pinigai');
+  // Tik antraštė: santraukose per daug pašalinių žodžių (pvz., „slauga“ žinutėje apie daugiabučius)
+  assert.equal(t('Jonavos daugiabučių gyventojams – perspėjimas', 'Slaugos ir pinigų reikalai'), 'Jonava');
+  const x = newsTopic({ title: 'FK Jonava' });
+  assert.match(x.color, /^#[0-9a-f]{6}$/);
+  assert.ok(x.emoji);
 });
