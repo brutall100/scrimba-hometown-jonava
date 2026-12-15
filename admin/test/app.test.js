@@ -75,6 +75,18 @@ test('saugumo antraštės ir sesijos slapukas', async () => {
   assert.equal(page.headers.get('x-frame-options'), 'DENY');
 });
 
+test('prisijungus paliekama žyma „valdytojas“: svetainė parodo ⚙ mygtuką (žymoje – jokios paslapties)', async () => {
+  const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));
+  const all = res.headers.getSetCookie();
+  assert.match(all[0], /^sesija=/);
+  const mark = all.find((c) => c.startsWith('valdytojas='));
+  assert.match(mark, /^valdytojas=1; Path=\/; SameSite=Lax; Max-Age=31536000/);
+  assert.doesNotMatch(mark, /HttpOnly/);
+  // Neteisingas slaptažodis – žymos nėra
+  const bad = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'netinka-visai' }));
+  assert.ok(!bad.headers.getSetCookie().some((c) => c.startsWith('valdytojas=')));
+});
+
 test('be CSRF žetono forma atmetama', async () => {
   const { cookie } = await login('savininkas', 'labai-slaptas-1');
   const res = await post('/valdymas/temos', new URLSearchParams({ pavadinimas: 'Sportas' }), cookie);

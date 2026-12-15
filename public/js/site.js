@@ -32,6 +32,21 @@ if (pulseBtn) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setPulse(false); });
 }
 
+// Valdymo skydas: 5 paspaudimai ant logotipo per kelias sekundes atidaro prisijungimą.
+// Paprastas paspaudimas veikia kaip visada (į pradžią), tik ~0,5 s vėliau – kad spėtume suskaičiuoti.
+const brand = $('.brand');
+const gear = $('.gear');
+if (brand && gear) {
+  let taps = 0, timer = 0;
+  brand.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    clearTimeout(timer);
+    if (++taps >= 5) { taps = 0; location.href = gear.href; return; }
+    timer = setTimeout(() => { taps = 0; location.href = brand.href; }, 500);
+  });
+}
+
 // Šviesus / tamsus režimas
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 $('.theme')?.addEventListener('click', () => {

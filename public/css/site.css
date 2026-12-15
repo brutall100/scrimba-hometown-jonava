@@ -127,6 +127,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .nav a[aria-current='page'] { background: var(--ink); color: var(--paper); }
 .iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 99px; background: transparent; color: var(--ink); cursor: pointer; transition: background-color .2s; }
 .iconbtn:hover { background: var(--paper-2); }
+/* ⚙ Valdymo skydas – tik įrenginyje, kuriame prisijungta prie panelės (žyma „valdytojas“) */
+.gear { display: none; }
+:root[data-admin] .gear { display: inline-grid; }
+.brand__word { white-space: nowrap; }
+/* Siaurame telefone su ⚙ – keturi mygtukai: kiek mažesni, kad „J♥nava“ nelūžtų */
+@media (max-width: 400px) {
+  :root[data-admin] .top__inner { gap: .2rem; }
+  :root[data-admin] .iconbtn { width: 38px; }
+}
 .iconbtn .icon { width: 22px; height: 22px; }
 /* Širdelė užraše „J♥nava“ – garso jungiklis. Skambant ji švyti. */
 .hero__title .sound { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; border-radius: 50%; }

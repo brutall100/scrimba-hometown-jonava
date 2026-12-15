@@ -565,3 +565,17 @@ test('telefone orų kortelė kompaktiškesnė (kompiuteryje – kaip buvo)', asy
   assert.ok(m, 'telefono taisyklės');
   for (const sel of ['.wx {', '.wx__temp {', '.wx__icon {', '.wx__day {']) assert.ok(m[1].includes(sel), sel);
 });
+
+test('⚙ „Valdymo skydas“: yra antraštėje, bet paslėptas – rodomas tik įrenginyje su žyma „valdytojas“', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /<a class="iconbtn gear" href="\/valdymas\/" rel="nofollow" aria-label="Valdymo skydas" title="Valdymo skydas">[\s\S]*?#i-gear/);
+  // Žyma patikrinama dar prieš piešiant puslapį – mygtukas nesumirga
+  assert.match(home, /<script>[^<]*valdytojas=1[^<]*dataset\.admin[^<]*<\/script>[\s\S]*<\/head>/);
+  const css = page(out, 'css/site.css');
+  assert.match(css, /\.gear \{ display: none; \}/);
+  assert.match(css, /:root\[data-admin\] \.gear \{ display: inline-grid; \}/);
+  // 5 paspaudimai ant logotipo – site.js
+  assert.match(page(out, 'js/site.js'), /Valdymo skydas: 5 paspaudimai/);
+});

@@ -156,6 +156,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       return fail('Neteisingas prisijungimo vardas arba slaptažodis. Patikrinkite ir bandykite dar kartą.');
     }
     setCookie(req, res, createSession(db, user.id), 7 * 86400);
+    // Žyma svetainei: šiame įrenginyje rodyti ⚙ „Valdymo skydas“. Joje nėra jokios paslapties – tik „1“; lieka ir atsijungus
+    res.append('Set-Cookie', `valdytojas=1; Path=/; SameSite=Lax; Max-Age=31536000${req.secure ? '; Secure' : ''}`);
     res.redirect(303, '/valdymas/');
   });
 

@@ -11,6 +11,8 @@ export default {
   submitUrl: process.env.PUBLIC_FORM === '1' && process.env.PANEL_URL ? `${process.env.PANEL_URL.replace(/\/$/, '')}/siusti/` : '',
   center: [55.0737, 24.2757],
   // Gyva viktorina, į kurią kviečiama po „Ar pažįsti Jonavą?“ (tuščia – mygtuko nėra)
+  // Valdymo skydas (⚙ mygtukas rodomas tik įrenginyje, kuriame bent kartą prisijungta prie panelės)
+  adminUrl: process.env.PANEL_URL ? `${process.env.PANEL_URL.replace(/\/$/, '')}/valdymas/` : '/valdymas/',
   // Pranešimų nustatymų adresas (panelėje, tame pačiame domene). Kol panelė jo neturi – puslapis taip ir parašo.
   pushApi: (process.env.PUSH_API ?? '/pranesimai').replace(/\/$/, ''),
   quizLiveUrl: (process.env.QUIZ_LIVE_URL ?? 'https://viktorina.live').replace(/\/$/, ''),
