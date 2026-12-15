@@ -24,8 +24,11 @@ test('pranešimai: rytojaus renginiai – vakare (18:00)', () => {
     body: '„Paroda“ 12:00 ir dar 2 renginiai. Pažiūrėkite, kas vyks.',
     url: '/renginiai/',
   });
-  assert.equal(find(plan({ now: NOW, events: [events[1]] }), 'renginiai').body, '„ACH šokio spektaklis "ANA KARENINA"“ 18:00, Didžioji salė.');
+  assert.equal(find(plan({ now: NOW, events: [events[1]] }), 'renginiai').body, 'ACH šokio spektaklis „ANA KARENINA“ 18:00, Didžioji salė.');
   assert.equal(find(plan({ now: NOW, events: [events[0]] }), 'renginiai'), undefined);
+  // Pavadinime jau yra kabutės – papildomų nededam (ne „Spektaklis „X“ Jonavoje“)
+  assert.equal(find(plan({ now: NOW, events: [{ date: '2026-12-15', time: '11:00', title: 'Spektaklis „Dvylika iš pašto karietos“ Jonavoje', venue: 'Didžioji salė' }] }), 'renginiai').body,
+    'Spektaklis „Dvylika iš pašto karietos“ Jonavoje 11:00, Didžioji salė.');
 });
 
 test('pranešimai: šventė – likus lygiai 3 dienoms, 10:00', () => {

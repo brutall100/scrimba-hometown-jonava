@@ -3,7 +3,7 @@
 // kiekvienam ne daugiau kaip 1 per dieną, išskyrus orų perspėjimus).
 import { vilnius, pulse, plural, daysUntil, deg, STORMY } from './gyvai.js';
 
-const cleanTitle = (t) => String(t).replace(/\s*\|\s*Jonava\s*$/i, '').replace(/''/g, '"').trim();
+const cleanTitle = (t) => String(t).replace(/\s*\|\s*Jonava\s*$/i, '').replace(/''(.+?)''/g, '„$1“').replace(/''/g, '"').trim();
 
 export function plan({ now = new Date(), events = [], holidays = [], news = [], weather = null } = {}) {
   const today = vilnius(now).iso;
@@ -15,7 +15,8 @@ export function plan({ now = new Date(), events = [], holidays = [], news = [], 
   const tm = events.filter((e) => e.date === tomorrow).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
   if (tm.length) {
     const [e] = tm;
-    const first = `„${cleanTitle(e.title)}“${e.time ? ` ${e.time.slice(0, 5)}` : ''}`;
+    const name = cleanTitle(e.title);
+    const first = `${/[„“"]/.test(name) ? name : `„${name}“`}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`;
     const body = tm.length === 1
       ? `${first}${e.venue ? `, ${e.venue}` : ''}.`
       : `${first} ir dar ${tm.length - 1} ${plural(tm.length - 1, 'renginys', 'renginiai', 'renginių')}. Pažiūrėkite, kas vyks.`;
