@@ -46,3 +46,11 @@ test('galerija: nuotraukos vieta (kavinė) paliekama tik tvarkinga', () => {
   assert.equal(g.photos[0].place, 'testine-kavine');
   assert.equal(g.photos[1].place, undefined);
 });
+
+test('galerija: aprašymas iki 200 ženklų (konkretus renginys su data ir vieta) nenukerpamas', () => {
+  const caption = 'Lietuvos triatlono taurės III etapo varžybos („Jonavos triatlonas“), vykusios 2021 m. liepos 17 d. prie Joninių (Varnutės I) tvenkinio';
+  const photo = { id: 1, theme: 'vasara', author: 'Aidas U.', caption, w: 2000, h: 1333, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-maza.webp', date: '2021-07-17' };
+  const out = parse({ themes: [{ slug: 'vasara', name: 'Vasara' }], photos: [photo] });
+  assert.equal(out.photos[0].caption, caption);
+  assert.equal(parse({ themes: [{ slug: 'vasara', name: 'Vasara' }], photos: [{ ...photo, caption: 'x'.repeat(250) }] }).photos[0].caption.length, 200);
+});

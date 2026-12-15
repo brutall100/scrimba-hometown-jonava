@@ -11,7 +11,7 @@ import { r2Storage, localStorage } from './storage.js';
 import { publish, rebuilder } from './gallery.js';
 import * as v from './views.js';
 import { foodKey } from '../../src/util.js';
-import { captioner } from './aprasymas.js';
+import { captioner, MAX } from './aprasymas.js';
 import { pushRoutes } from './pranesimai.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -30,10 +30,10 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   const describe = captioner({ ...(cfg.gemini ?? {}), places: sights, fetch: fetchAi });
   // Ko autorius nenurodė (aprašymo ar temos), parenka DI arba nuotraukos duomenys. Jei viskas nurodyta – DI nekviečiamas.
   const fill = async (text, theme, p) => {
-    const caption = clean(text, 140);
+    const caption = clean(text, MAX);
     if (caption && theme) return { caption, themeId: theme.id };
     const auto = await describe({ ...p, themes: themes() });
-    return { caption: caption || clean(auto.caption, 140), themeId: theme?.id ?? auto.themeId };
+    return { caption: caption || clean(auto.caption, MAX), themeId: theme?.id ?? auto.themeId };
   };
 
   const app = express();
@@ -96,6 +96,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'lt'));
   };
   const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const authors = (user) => [...new Set([user.vardas, ...db.prepare('SELECT autorius, COUNT(*) n FROM nuotraukos GROUP BY autorius ORDER BY n DESC, autorius LIMIT 60').all().map((r) => r.autorius)])];
+  const lastAuthor = (user) => db.prepare('SELECT reiksme FROM nustatymai WHERE raktas = ?').get(`autorius:${user.id}`)?.reiksme ?? '';
+  const rememberAuthor = (user, name) => db.prepare('INSERT INTO nustatymai (raktas, reiksme) VALUES (?, ?) ON CONFLICT(raktas) DO UPDATE SET reiksme = excluded.reiksme').run(`autorius:${user.id}`, name);
   const newKey = () => `${Date.now().toString(36)}-${randomBytes(5).toString('hex')}`;
 
   // ---------- Vieša forma ----------
@@ -200,7 +203,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? ORDER BY n.sukurta DESC, n.id DESC`).all(status);
     html(res, v.photos({
       publicForm: cfg.publicForm,
-      user: req.user, pending: list('laukia'), shown: list('rodoma'), heroId: heroId(), themes: themes(), places: places(), ok: ok(req), error: ERR[req.query.klaida],
+      user: req.user, pending: list('laukia'), shown: list('rodoma'), heroId: heroId(), themes: themes(), places: places(), ok: ok(req), error: ERR[req.query.klaida], authors: authors(req.user),
       pendingUrl: (k) => `/valdymas/laukia/${k}.webp`, shownUrl: (k) => storage.url(`nuotraukos/${k}.webp`),
     }));
   });
@@ -267,7 +270,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       if (!author) return res.redirect(303, '/valdymas/?klaida=autorius');
       const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
       const place = places().find((x) => x.key === req.body.vieta)?.key ?? '';
-      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ? WHERE id = ?').run(author, clean(req.body.aprasymas, 140), theme.id, place, p.id);
+      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, p.id);
       await changed();
       res.redirect(303, '/valdymas/?ok=issaugota');
     } catch (e) { next(e); }
@@ -291,11 +294,11 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     } catch (e) { next(e); }
   });
 
-  app.get('/valdymas/ikelti', (req, res) => html(res, v.upload({ user: req.user, themes: themes(), ok: ok(req) })));
+  app.get('/valdymas/ikelti', (req, res) => html(res, v.upload({ user: req.user, themes: themes(), ok: ok(req), authors: authors(req.user), lastAuthor: lastAuthor(req.user) })));
   app.post('/valdymas/ikelti', (req, res, next) => {
     upload('nuotraukos', 10)(req, res, async (err) => {
       const values = req.body ?? {};
-      const fail = (msg, status = 400) => html(res, v.upload({ user: req.user, themes: themes(), error: msg, values }), status);
+      const fail = (msg, status = 400) => html(res, v.upload({ user: req.user, themes: themes(), error: msg, values, authors: authors(req.user) }), status);
       try {
         if (!csrfOk(req)) return fail('Puslapis paseno. Atnaujinkite jį ir bandykite dar kartą.', 403);
         if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failų. Bandykite dar kartą.');
@@ -304,6 +307,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         const theme = values.tema_id ? themeById(values.tema_id) : null;
         if (values.tema_id && !theme) return fail('Tokios temos nėra. Pasirinkite kitą.');
         const author = clean(values.autorius, 60) || req.user.vardas;
+        rememberAuthor(req.user, author);
         const errors = [];
         let done = 0;
         for (const file of req.files) {

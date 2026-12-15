@@ -72,7 +72,10 @@ const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
 
 const placeOptions = (places, selected) => [html`<option value="">Jokia</option>`, ...places.map((x) => html`<option value="${x.key}"${x.key === selected ? raw(' selected') : ''}>${x.name} (${x.type})</option>`)];
 
-export function photos({ publicForm, user, pending, shown, themes, places = [], pendingUrl, shownUrl, heroId, ok, error }) {
+// Anksčiau naudoti autoriai – laukelis „Autorius“ juos siūlo (pradėjus rašyti arba paspaudus)
+const authorList = (authors = []) => html`<datalist id="autoriai">${authors.map((a) => html`<option value="${a}">`)}</datalist>`;
+
+export function photos({ publicForm, user, pending, shown, themes, places = [], pendingUrl, shownUrl, heroId, ok, error, authors = [] }) {
   const placeName = (key) => places.find((x) => x.key === key)?.name ?? key;
   // Be viešos formos laukiančių nebūna, todėl skiltis rodoma tik kai forma įjungta (arba dar liko laukiančių)
   const body = html`
@@ -106,8 +109,8 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
       ${p.vieta ? html`<p class="badge">Rodoma kortelėje: ${placeName(p.vieta)}</p>` : ''}
       <details class="ph__edit"><summary>Taisyti</summary>
         <form method="post" action="/valdymas/nuotraukos/${p.id}/taisyti" class="ph__form">${csrfField(user.csrf)}
-          <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}"></label>
-          <label><span>Aprašymas <span class="opt">(nebūtina, iki 140 ženklų)</span></span><textarea name="aprasymas" maxlength="140" rows="4">${p.aprasymas}</textarea></label>
+          <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}" list="autoriai" autocomplete="off"></label>
+          <label><span>Aprašymas <span class="opt">(nebūtina, iki 200 ženklų)</span></span><textarea name="aprasymas" maxlength="200" rows="4">${p.aprasymas}</textarea></label>
           <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
           ${places.length ? html`<label><span>Kavinės kortelė <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, p.vieta)}</select>
             <small>Nuotrauka bus rodoma šios vietos kortelėje puslapyje „Kur pavalgyti“.</small></label>` : ''}
@@ -117,11 +120,12 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
       <form method="post" action="/valdymas/nuotraukos/${p.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti nuotrauką iš svetainės?">Ištrinti</button></form>
     </div>
   </li>`)}</ul>` : html`<p class="empty">Kol kas nėra. <a href="/valdymas/ikelti">Įkelkite pirmą nuotrauką</a>.</p>`}
-</section>`;
+</section>
+${authorList(authors)}`;
   return panel({ title: 'Nuotraukos', user, path: '/valdymas/', body, ok, error });
 }
 
-export function upload({ user, themes, ok, error, values = {} }) {
+export function upload({ user, themes, ok, error, values = {}, authors = [], lastAuthor = '' }) {
   const body = html`<form method="post" action="/valdymas/ikelti" enctype="multipart/form-data" class="form card" data-busy="Apdorojama… Veidų liejimas gali užtrukti kelias sekundes kiekvienai nuotraukai.">
   ${csrfField(user.csrf)}
   <label>Nuotraukos<input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required data-preview="#previews">
@@ -129,8 +133,10 @@ export function upload({ user, themes, ok, error, values = {} }) {
   <ul class="previews" id="previews" aria-label="Pasirinktos nuotraukos" hidden></ul>
   <label><span>Tema <span class="opt">(nebūtina)</span></span><select name="tema_id"><option value="">Parinkti automatiškai</option>${themeOptions(themes, values.tema_id)}</select>
     <small>Nepasirinkus temą parinks DI pagal tai, kas nuotraukoje, arba pagal metų laiką.</small></label>
-  <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? user.vardas}"></label>
-  <label><span>Aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}"><small>Jei paliksite tuščią, aprašymą parašysime patys pagal nuotrauką. Vėliau jį galėsite pataisyti.</small></label>
+  <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? (lastAuthor || user.vardas)}" list="autoriai" autocomplete="off">
+    <small>Kas fotografavo. Pradėkite rašyti arba paspauskite – pasiūlysime anksčiau įrašytus autorius. Paskutinį pasirinktą prisiminsime.</small></label>
+  ${authorList(authors)}
+  <label><span>Aprašymas <span class="opt">(nebūtina, iki 200 ženklų)</span></span><input name="aprasymas" maxlength="200" value="${values.aprasymas ?? ''}"><small>Jei paliksite tuščią, aprašymą parašysime patys pagal nuotrauką. Vėliau jį galėsite pataisyti.</small></label>
   <button class="btn" type="submit">Įkelti</button>
 </form>`;
   return panel({ title: 'Įkelti nuotraukas', user, path: '/valdymas/ikelti', body, ok, error });
@@ -202,7 +208,7 @@ export function submit({ themes, error, values = {}, turnstile, siteUrl }) {
     <label>Tema<select name="tema_id" required><option value="">Pasirinkite temą</option>${themeOptions(themes, values.tema_id)}</select></label>
     <label>Vardas arba slapyvardis<input name="autorius" maxlength="60" required value="${values.autorius ?? ''}" autocomplete="nickname">
       <small>Bus parašytas po nuotrauka.</small></label>
-    <label><span>Trumpas aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="140" value="${values.aprasymas ?? ''}" placeholder="Pvz. Neris prie tilto, sausis"></label>
+    <label><span>Trumpas aprašymas <span class="opt">(nebūtina)</span></span><input name="aprasymas" maxlength="200" value="${values.aprasymas ?? ''}" placeholder="Pvz. Neris prie tilto, sausis"></label>
     <label class="hp" aria-hidden="true">Svetainė<input name="svetaine" tabindex="-1" autocomplete="off"></label>
     <label class="check"><input type="checkbox" name="sutikimas" value="1" required${values.sutikimas ? raw(' checked') : ''}>
       <span>Nuotrauką padariau aš ir leidžiu ją rodyti Jonavos gido svetainėje.</span></label>

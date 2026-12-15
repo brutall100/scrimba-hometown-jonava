@@ -235,6 +235,28 @@ test('be aprašymo jį parašo DI (nuotrauka su sulietais veidais); parašytas a
   assert.equal(aiCalls.length, 1);
 });
 
+test('autorius: siūlomi anksčiau naudoti autoriai, prisimenamas paskutinis pasirinktas; aprašymas iki 200 ženklų', async () => {
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  // Pirmą kartą – paties keliančiojo vardas
+  let form = await (await get('/valdymas/ikelti', cookie)).text();
+  assert.match(form, /<input name="autorius" maxlength="60" required value="Rūta" list="autoriai" autocomplete="off">/);
+  assert.match(form, /<input name="aprasymas" maxlength="200"/);
+  // Įkelia kito žmogaus nuotrauką – kitą kartą autorius jau įrašytas, o sąraše siūlomas
+  const long = 'Lietuvos triatlono taurės III etapo varžybos („Jonavos triatlonas“), vykusios 2021 m. liepos 17 d. prie Joninių (Varnutės I) tvenkinio';
+  assert.equal((await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Aidas U.', aprasymas: long }), cookie)).status, 303);
+  assert.equal(db.prepare("SELECT aprasymas FROM nuotraukos WHERE autorius = 'Aidas U.' ORDER BY id DESC").get().aprasymas, long);
+  form = await (await get('/valdymas/ikelti', cookie)).text();
+  assert.match(form, /<input name="autorius" maxlength="60" required value="Aidas U\." list="autoriai"/);
+  const list = form.match(/<datalist id="autoriai">([\s\S]*?)<\/datalist>/)[1];
+  assert.match(list, /<option value="Aidas U\.">/);
+  assert.match(list, /<option value="Rūta">/); // savo vardas visada sąraše
+  // Kitas vartotojas prisimena savo pasirinkimą, ne Rūtos
+  const own = await login('savininkas', 'labai-slaptas-1');
+  assert.doesNotMatch(await (await get('/valdymas/ikelti', own.cookie)).text(), /required value="Aidas U\."/);
+  // Taisant rodomą nuotrauką – irgi siūlomi autoriai
+  assert.match(await (await get('/valdymas/', cookie)).text(), /<datalist id="autoriai">[\s\S]*?<option value="Aidas U\.">/);
+});
+
 test('įkėlimas be CSRF žetono atmetamas', async () => {
   const { cookie } = await login('savininkas', 'labai-slaptas-1');
   const fd = photoForm({ tema_id: theme('ziema'), autorius: 'X' }, null);
@@ -305,7 +327,7 @@ test('redaktorius pataiso rodomos nuotraukos autorių, aprašymą ir temą; tuš
   const m = manifest().photos.find((x) => x.id === p.id);
   assert.deepEqual([m.author, m.caption, m.theme], ['Naujas Autorius', 'Neris rudenį', 'ruduo']);
   // Aprašymas taisomas keliose eilutėse
-  assert.match(await (await get('/valdymas/', cookie)).text(), /<textarea name="aprasymas" maxlength="140" rows="4">Neris rudenį<\/textarea>/);
+  assert.match(await (await get('/valdymas/', cookie)).text(), /<textarea name="aprasymas" maxlength="200" rows="4">Neris rudenį<\/textarea>/);
 
   const bad = await fix({ autorius: '  ', aprasymas: 'x', tema_id: theme('ruduo') });
   assert.equal(bad.status, 303);

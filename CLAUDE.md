@@ -68,7 +68,7 @@ cd admin && npm test     # panelės testai
 | Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
 | Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
-| Panelė: EXIF + Gemini aprašymas ir tema | `admin/src/aprasymas.js` |
+| Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
 | Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |
 | Programėlė (PWA): manifestas, „variklis“, puslapis `/programele/` | `src/sw.js`, `src/pages.js`, `public/js/programele.js` |
