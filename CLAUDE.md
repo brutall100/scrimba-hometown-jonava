@@ -54,6 +54,8 @@ cd admin && npm test     # panelės testai
 - Naujienų portalai: tik antraštė, RSS ištrauka ir nuoroda. Jų nuotraukų nerodome – vietoj jų mūsų nuotrauka su užrašu „Iliustracija“.
 - OpenStreetMap: užrašas „© OpenStreetMap“ prie žemėlapių. Wikimedia nuotraukoms – autorius ir licencija.
 - 2026-12-14 išsiųsti laiškai JKC, „Jonavos žinioms“ ir „Jonavos naujienoms“ dėl leidimo. Leidus – galima rodyti visą aprašymą ar portalų nuotraukas.
+- **„Jonavos naujienos“ (2026-12-15, red. Evaldas Utyra):** RSS naudoti **leidžia**. Nuotraukų – **ne** (dalis priklauso kitiems autoriams, jų perleisti negali). Jų nuotraukų nerodome ir toliau.
+- JKC ir „Jonavos žinios“ – atsakymo dar nėra (galioja dabartinės taisyklės).
 
 ## Kur ką keisti
 
