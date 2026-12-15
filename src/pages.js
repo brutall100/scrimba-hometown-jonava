@@ -257,9 +257,14 @@ const empty = (text) => html`<p class="empty">${text}</p>`;
 
 
 // ---------- Gyva svetainė: bėganti juosta ----------
+// Juostoje antraštės trumpinamos: kuo siauresnė juosta, tuo mažiau atminties ji ima telefono vaizdo plokštėje
+const short = (t, max = 60) => {
+  const s = String(t).replace(/\s*\|\s*Jonava\s*$/i, '').trim();
+  return s.length <= max ? s : `${s.slice(0, max).replace(/[\s,.;:–-]+\S*$/, '')}…`;
+};
 function ticker(ctx) {
-  const news = ctx.news.slice(0, 6).map((n) => ({ when: 'Naujiena', title: n.title, href: safeUrl(n.url), out: true }));
-  const events = ctx.events.slice(0, 6).map((e) => ({ when: `${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`, title: e.title, href: eventHref(e) }));
+  const news = ctx.news.slice(0, 4).map((n) => ({ when: 'Naujiena', title: short(n.title), href: safeUrl(n.url), out: true }));
+  const events = ctx.events.slice(0, 4).map((e) => ({ when: `${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? ` ${e.time.slice(0, 5)}` : ''}`, title: short(e.title), href: eventHref(e) }));
   const items = news.flatMap((n, i) => [n, events[i]]).concat(events.slice(news.length)).filter(Boolean);
   if (!items.length) return '';
   const list = (hidden) => html`<ul class="ticker__list"${hidden ? raw(' aria-hidden="true"') : ''}>${items.map((x) => html`<li><a href="${x.href}"${x.out ? NEW_TAB : ''}${hidden ? raw(' tabindex="-1"') : ''}><b>${x.when} ·</b> ${x.title}</a></li>`)}</ul>`;

@@ -538,3 +538,21 @@ test('pulso ženkliukas – viršutiniame dešiniame kampe; telefone pirmame ekr
   // Telefone: ekranas − viršutinė juosta − bėganti eilutė
   assert.match(css, /@media \(max-width: 899px\) \{[^@]*\.hero \{ min-height: calc\(100svh - var\(--top-h\) - var\(--ticker-h\)\); \}/);
 });
+
+test('telefono vaizdo plokštė neperkraunama: page-fx išjungtas, kol nereikia; upė plaka ryškumu, ne filtru; juosta trumpesnė', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'naujienos.json'), JSON.stringify([{ title: 'Labai ilga antraštė '.repeat(8).trim(), url: 'https://x.lt/a', date: '2026-12-10T10:00:00Z', summary: '', source: 'X' }]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const css = page(out, 'css/site.css');
+  assert.match(css, /\.page-fx \{[^}]*display: none;/);
+  assert.match(css, /\.page-fx\.is-on \{[^}]*display: block;/);
+  const thump = css.match(/@keyframes thump \{[\s\S]*?\n\}/)[0];
+  assert.doesNotMatch(thump, /filter/);
+  assert.match(thump, /opacity/);
+  const items = [...page(out, 'index.html').matchAll(/<ul class="ticker__list">([\s\S]*?)<\/ul>/g)][0][1].match(/<\/b> ([^<]*)<\/a>/g).map((x) => x.slice(5, -4));
+  assert.ok(items.length > 1);
+  for (const t of items) assert.ok(t.length <= 62, t);
+  assert.ok(items.length <= 8, 'ne daugiau 8 įrašų');
+  assert.ok(items.some((t) => t.endsWith('…')));
+  assert.ok(items.every((t) => !/\| Jonava$/.test(t)));
+});
