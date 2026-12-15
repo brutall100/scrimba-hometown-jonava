@@ -404,17 +404,19 @@ export function home(ctx) {
     ? html`<img src="${safeUrl(h.src)}" alt="${h.caption || `Jonava, nuotraukos autorius ${h.author}`}" width="${h.w}" height="${h.h}" fetchpriority="high">`
     : html`<img src="${u('/img/hero.webp')}" alt="Jonavos tvenkinys prie Joninių slėnio vasarą" width="1600" height="1200" fetchpriority="high">`}</div>
   ${w ? raw('<canvas class="hero__fx" aria-hidden="true"></canvas>') : ''}
+  <div class="hero__corner">
+    <button type="button" class="pulse" aria-expanded="false" aria-controls="pulsas" aria-label="Miesto pulsas ${bpm} – kodėl toks?">${ECG}<span class="pulse__bpm">${bpm}</span></button>
+    <div class="pulse__tip" id="pulsas" role="tooltip">
+      <p class="pulse__title"><span aria-hidden="true">♥</span> Miesto pulsas ${bpm}</p>
+      <ul>${parts.map((x) => html`<li><span aria-hidden="true">${x.emoji}</span> ${x.text} <b>${x.value > 0 ? `+${x.value}` : x.value < 0 ? `−${-x.value}` : '±0'}</b></li>`)}</ul>
+      <p class="pulse__note">Ramus miestas – 60. Pulsas kas valandą perskaičiuojamas pagal renginius, šventes, naujienas ir orus.</p>
+    </div>
+  </div>
   <div class="hero__inner wrap">
     <p class="hero__live"><span class="live-dot" aria-hidden="true"></span>Gyvai${ctx.updated ? html` · atnaujinta <time datetime="${ctx.updated.toISOString()}" data-ago>${agoText(ctx.now - ctx.updated)}</time>` : ''}</p>
     <h1 class="hero__title"><span class="sr-only">Jonava</span><span aria-hidden="true">J</span><button class="sound" type="button" aria-pressed="false" aria-label="Įjungti Jonavos garsą" title="Paspauskite – išgirsite Jonavą">${HEART}</button><span aria-hidden="true">nava</span></h1>
     <div class="hero__pulse">
       <svg class="hero__river" viewBox="0 0 1240 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${RIVER}"/><path class="hero__spark" pathLength="1" d="${RIVER}"/></svg>
-      <button type="button" class="pulse" aria-expanded="false" aria-controls="pulsas" aria-label="Miesto pulsas ${bpm} – kodėl toks?">${ECG}<span class="pulse__bpm">${bpm}</span></button>
-      <div class="pulse__tip" id="pulsas" role="tooltip">
-        <p class="pulse__title"><span aria-hidden="true">♥</span> Miesto pulsas ${bpm}</p>
-        <ul>${parts.map((x) => html`<li><span aria-hidden="true">${x.emoji}</span> ${x.text} <b>${x.value > 0 ? `+${x.value}` : x.value < 0 ? `−${-x.value}` : '±0'}</b></li>`)}</ul>
-        <p class="pulse__note">Ramus miestas – 60. Pulsas kas valandą perskaičiuojamas pagal renginius, šventes, naujienas ir orus.</p>
-      </div>
     </div>
     <p class="hero__lead">Miestas prie Neries. Ką pamatyti, kas vyksta ir kur pavalgyti – vienoje vietoje, kasdien atnaujinama.</p>
     <div class="hero__actions">

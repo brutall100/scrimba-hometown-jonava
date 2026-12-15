@@ -526,3 +526,15 @@ test('varpelis antraštėje veda į pranešimų įjungimą; telefone pradžioje 
   const css = page(out, 'css/site.css');
   assert.match(css, /@media \(max-width: 899px\) \{\s*\.hero__live, \.hero__lead \{ display: none; \}/);
 });
+
+test('pulso ženkliukas – viršutiniame dešiniame kampe; telefone pirmame ekrane telpa ir bėganti eilutė', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const home = page(out, 'index.html');
+  assert.match(home, /<div class="hero__corner">\s*<button type="button" class="pulse"[\s\S]*?<div class="pulse__tip" id="pulsas"/);
+  assert.ok(home.indexOf('class="hero__corner"') < home.indexOf('class="hero__inner'), 'kampas – prieš turinį');
+  const css = page(out, 'css/site.css');
+  assert.match(css, /\.hero__corner \{ position: absolute; top: [^;]+; right: [^;]+;/);
+  // Telefone: ekranas − viršutinė juosta − bėganti eilutė
+  assert.match(css, /@media \(max-width: 899px\) \{[^@]*\.hero \{ min-height: calc\(100svh - var\(--top-h\) - var\(--ticker-h\)\); \}/);
+});
