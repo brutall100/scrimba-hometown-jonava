@@ -242,14 +242,6 @@ const foodRow = (f) => {
 </li>`;
 };
 
-const newsItem = (n, ctx, big = false) => html`<li class="news${big ? ' news--big' : ''}">
-  <a href="${safeUrl(n.url)}"${NEW_TAB}>
-    <span class="news__meta">${n.source} · ${relative(n.date, ctx.now)}</span>
-    <span class="news__title">${n.title}</span>
-    ${big || ctx.full ? html`<span class="news__sum">${n.summary}</span>` : ''}
-  </a>
-</li>`;
-
 const mapBlock = (points, label) => html`<div class="map" data-points="${JSON.stringify(points)}" role="region" aria-label="${label}">
   <noscript><p class="map__fallback">Žemėlapiui reikia JavaScript.</p></noscript>
 </div>`;
@@ -502,8 +494,12 @@ ${galleryBand(ctx)}
       <h2 class="h2" id="naujienos-h">Naujienos</h2>
       <p class="lead">Naujausios antraštės iš Jonavos naujienų portalų.</p>
       <a class="more" href="${u('/naujienos/')}">Visos naujienos ${icon('i-arrow')}</a>
+      ${news.length > 1 ? html`<div class="newsnav" data-for="pradzios-naujienos">
+        <button type="button" class="newsnav__btn" data-dir="-1" aria-label="Ankstesnės naujienos" disabled>${icon('i-arrow')}</button>
+        <button type="button" class="newsnav__btn" data-dir="1" aria-label="Kitos naujienos">${icon('i-arrow')}</button>
+      </div>` : ''}
     </div>
-    ${news.length ? html`<ul class="newslist">${news.slice(0, 5).map((n, i) => newsItem(n, ctx, i === 0))}</ul>` : empty('Naujienų kol kas nėra.')}
+    ${news.length ? homeNews(news.slice(0, 6), ctx) : empty('Naujienų kol kas nėra.')}
   </div>
 </section>
 
@@ -999,6 +995,24 @@ function newsPictures(ctx) {
 const newsImg = (n, pic) => (pic
   ? html`<img src="${pic.src}" alt="" loading="lazy" decoding="async"><span class="nwill">Iliustracija · ${pic.credit}</span>`
   : html`<span class="nph" aria-hidden="true">${river('ph__river')}<b>${n.source}</b></span>`);
+
+// Pradžios naujienos: mūsų nuotrauka („Iliustracija“) + antraštė. Telefone – sąrašas su nuotrauka kairėje,
+// kompiuteryje – kortelės, kurias galima slinkti į šoną (rodyklėmis ← →).
+function homeNews(list, ctx) {
+  const pick = newsPictures(ctx);
+  return html`<ul class="newslist newslist--pics" id="pradzios-naujienos">${list.map((n, i) => {
+    const pic = pick(n);
+    return html`<li class="news${i === 0 ? ' news--big' : ''}">
+  <a href="${safeUrl(n.url)}"${NEW_TAB}>
+    ${pic ? html`<span class="news__img"><img src="${pic.src}" alt="" loading="lazy" decoding="async"></span>` : ''}
+    <span class="news__meta">${n.source} · ${relative(n.date, ctx.now)}</span>
+    <span class="news__title">${n.title}</span>
+    ${i === 0 && n.summary ? html`<span class="news__sum">${n.summary}</span>` : ''}
+    ${pic ? html`<span class="news__ill">Iliustracija · ${pic.credit}</span>` : ''}
+  </a>
+</li>`;
+  })}</ul>`;
+}
 
 export function newsPage(ctx) {
   const [lead, ...rest] = ctx.news;

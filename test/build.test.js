@@ -151,7 +151,8 @@ test('pradžios nuotrauka: iš panelės su autoriumi, o be jos – numatytoji', 
   const home = page(out, 'index.html');
   assert.match(home, /hero__media"><img src="https:\/\/r2\.test\/a\.webp" alt="Neris žiemą" width="2000" height="1333"/);
   assert.match(home, /Nuotrauka: Jonas &lt;b&gt;/);
-  assert.doesNotMatch(home, /Aidas U\./);
+  // Pradžios nuotraukos užraše – tik naujas autorius (naujienų iliustracijose kitų autorių būti gali)
+  assert.doesNotMatch(home.match(/<p class="hero__credit">[\s\S]*?<\/p>/)[0], /Aidas U\./);
 });
 
 test('pradžia: oro efektas fone ir spaudžiamos dienos orų kortelėje', async () => {
@@ -590,4 +591,26 @@ test('telefone: „J♥nava“ pakeltas į viršų (lygiai su pulsu), antraštė
   assert.match(m[1], /\.hero__inner \{ align-self: start;/);
   // Ekrano skaitytuvui ir paieškai pavadinimas lieka
   assert.match(page(out, 'index.html'), /<a class="brand" href="\/" aria-label="Jonavos gidas, į pradžią">/);
+});
+
+test('pradžios naujienos: su mūsų nuotraukomis („Iliustracija“), telefone – sąrašas, kompiuteryje – slenkamos kortelės su rodyklėmis', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const home = page(out, 'index.html');
+  const list = home.match(/<ul class="newslist newslist--pics" id="pradzios-naujienos">([\s\S]*?)<\/ul>/);
+  assert.ok(list, 'sąrašas');
+  const items = list[1].split('<li').slice(1);
+  assert.ok(items.length >= 2 && items.length <= 6);
+  assert.match(items[0], /class="news news--big"/);
+  for (const it of items) {
+    // Tik mūsų nuotraukos (vietų arba galerijos), niekada portalų
+    assert.match(it, /<span class="news__img"><img src="\/img\/(vietos|galerija)\/[^"]+" alt="" loading="lazy" decoding="async"><\/span>/);
+    assert.match(it, /<span class="news__ill">Iliustracija · [^<]+<\/span>/);
+    assert.doesNotMatch(it, /jonavoszinios\.lt\/[^"]*\.(jpe?g|png|webp)|jonavosnaujienos\.lt\/[^"]*\.(jpe?g|png|webp)/);
+  }
+  assert.match(items[0], /class="news__sum"/);
+  assert.match(home, /<div class="newsnav" data-for="pradzios-naujienos">\s*<button type="button" class="newsnav__btn" data-dir="-1" aria-label="Ankstesnės naujienos"[^>]*>[\s\S]*?<button type="button" class="newsnav__btn" data-dir="1" aria-label="Kitos naujienos"/);
+  const css = page(out, 'css/site.css');
+  assert.match(css, /@media \(min-width: 900px\) \{[^@]*\.newslist--pics \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/);
+  assert.match(css, /\.newsnav \{ display: none;/);
 });

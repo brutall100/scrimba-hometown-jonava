@@ -47,6 +47,26 @@ if (brand && gear) {
   });
 }
 
+// Pradžios naujienos kompiuteryje: rodyklės ← → slenka korteles per vieną
+for (const nav of $$('.newsnav')) {
+  const list = document.getElementById(nav.dataset.for);
+  if (!list) continue;
+  const [prev, next] = $$('.newsnav__btn', nav);
+  const update = () => {
+    prev.disabled = list.scrollLeft <= 4;
+    next.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 4;
+  };
+  nav.addEventListener('click', (e) => {
+    const b = e.target.closest('.newsnav__btn');
+    if (!b) return;
+    const step = (list.children[1] ?? list.firstElementChild).getBoundingClientRect().width + 18;
+    list.scrollBy({ left: Number(b.dataset.dir) * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  list.addEventListener('scroll', update, { passive: true });
+  addEventListener('resize', update, { passive: true });
+  update();
+}
+
 // Šviesus / tamsus režimas
 const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 $('.theme')?.addEventListener('click', () => {
