@@ -203,6 +203,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .wx__mini { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .wx__toggle { justify-self: start; padding: .2rem 0; border: 0; background: none; color: rgb(255 255 255 / .75); font: 600 .78rem var(--sans); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .wx__toggle:hover { color: #fff; }
+/* Telefone: užrašas viršuje, antraštėje tik logotipas */
+@media (max-width: 899px) {
+  .brand__word { display: none; }
+  .hero__inner { align-self: start; padding-top: 1.3rem; }
+  .hero .hero__corner { top: 1.75rem; } /* pulso centras – lygiai su užrašo „J♥nava“ viduriu */
+}
+@media (max-width: 359px) {
+  .hero__title { font-size: 3.3rem; }
+}
 /* Telefone orų kortelė kompaktiškesnė */
 @media (max-width: 899px) {
   .wx { align-self: end; gap: .45rem; padding: .7rem .9rem .5rem; border-radius: 16px; } /* neišsitempia per laisvą vietą */

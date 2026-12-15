@@ -579,3 +579,15 @@ test('⚙ „Valdymo skydas“: yra antraštėje, bet paslėptas – rodomas tik
   // 5 paspaudimai ant logotipo – site.js
   assert.match(page(out, 'js/site.js'), /Valdymo skydas: 5 paspaudimai/);
 });
+
+test('telefone: „J♥nava“ pakeltas į viršų (lygiai su pulsu), antraštėje – tik logotipas be žodžio', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const css = page(out, 'css/site.css');
+  const m = css.match(/\/\* Telefone: užrašas viršuje, antraštėje tik logotipas \*\/\n@media \(max-width: 899px\) \{([\s\S]*?)\n\}/);
+  assert.ok(m, 'telefono taisyklės');
+  assert.match(m[1], /\.brand__word \{ display: none; \}/);
+  assert.match(m[1], /\.hero__inner \{ align-self: start;/);
+  // Ekrano skaitytuvui ir paieškai pavadinimas lieka
+  assert.match(page(out, 'index.html'), /<a class="brand" href="\/" aria-label="Jonavos gidas, į pradžią">/);
+});
