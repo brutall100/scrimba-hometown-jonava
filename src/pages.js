@@ -20,6 +20,7 @@ const SPRITE = html`<svg width="0" height="0" style="position:absolute" aria-hid
 <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 1 1 9.5 4.5a6 6 0 0 0 10 10z"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 <symbol id="w-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
@@ -98,6 +99,7 @@ ${SPRITE}
     <nav class="nav" id="meniu" aria-label="Pagrindinis meniu">
       <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}"${path.startsWith(href) ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul>
     </nav>
+    <a class="iconbtn bell" href="${u('/programele/#pranesimai')}" aria-label="Pranešimai: įjungti ar išjungti" title="Pranešimai">${icon('i-bell')}</a>
     <button class="iconbtn theme" type="button" aria-label="Keisti šviesų ar tamsų režimą">${icon('i-moon', 'icon theme__moon')}${icon('i-sun', 'icon theme__sun')}</button>
     <button class="iconbtn menu" type="button" aria-expanded="false" aria-controls="meniu" aria-label="Atidaryti meniu">${icon('i-menu', 'icon menu__open')}${icon('i-close', 'icon menu__close')}</button>
   </div>

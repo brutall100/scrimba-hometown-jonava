@@ -516,3 +516,13 @@ test('programėlė (PWA): manifestas, ikonos, service worker ir puslapis „Prog
   assert.ok(Array.isArray(push.items));
   assert.ok(push.items.every((x) => x.id && x.topic && x.after && x.title && x.url));
 });
+
+test('varpelis antraštėje veda į pranešimų įjungimą; telefone pradžioje – be „Gyvai“ ir aprašymo eilučių', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  for (const p of ['index.html', 'renginiai/index.html']) {
+    assert.match(page(out, p), /<a class="iconbtn bell" href="\/programele\/#pranesimai" aria-label="Pranešimai: įjungti ar išjungti" title="Pranešimai">[\s\S]*?#i-bell/, p);
+  }
+  const css = page(out, 'css/site.css');
+  assert.match(css, /@media \(max-width: 899px\) \{\s*\.hero__live, \.hero__lead \{ display: none; \}/);
+});

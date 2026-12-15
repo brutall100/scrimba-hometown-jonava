@@ -196,6 +196,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- Gyva pradžia ---------- */
 /* „Gyvai“ eilutė ir mirksintis taškas */
+/* Telefone pradžia trumpesnė: be „Gyvai“ eilutės ir aprašymo (kompiuteryje lieka) */
+@media (max-width: 899px) {
+  .hero__live, .hero__lead { display: none; }
+}
 .hero__live { font-size: .85rem; font-weight: 600; color: rgb(255 255 255 / .85); text-shadow: 0 1px 8px rgb(0 0 0 / .35); }
 .live-dot { position: relative; display: inline-block; width: .55rem; height: .55rem; margin-right: .5rem; border-radius: 50%; background: #ff5a4e; flex: none; vertical-align: .05em; }
 .live-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: ping 2s ease-out infinite; }
