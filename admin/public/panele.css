@@ -97,6 +97,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 .ph__who span { font-weight: 400; color: var(--ink-2); font-size: .88rem; margin-left: .3rem; }
 .ph__cap { font-size: .92rem; }
 .ph__meta { font-size: .85rem; color: var(--ink-2); }
+.ph__size { font-size: .8rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .ph__form { display: grid; gap: .7rem; }
 .ph__edit summary { cursor: pointer; font: 600 .9rem var(--sans); color: var(--river); }
 .ph__edit[open] summary { margin-bottom: .6rem; }

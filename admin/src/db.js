@@ -40,6 +40,10 @@ export function openDb(dataDir) {
   if (!db.prepare('PRAGMA table_info(nuotraukos)').all().some((c) => c.name === 'vieta')) {
     db.exec("ALTER TABLE nuotraukos ADD COLUMN vieta TEXT NOT NULL DEFAULT ''");
   }
+  // Suspaudimas: originalo ir svetainėje rodomos WebP dydis baitais (senoms nuotraukoms – 0, nežinoma)
+  const cols = db.prepare('PRAGMA table_info(nuotraukos)').all().map((c) => c.name);
+  if (!cols.includes('dydis_pries')) db.exec('ALTER TABLE nuotraukos ADD COLUMN dydis_pries INTEGER NOT NULL DEFAULT 0');
+  if (!cols.includes('dydis_po')) db.exec('ALTER TABLE nuotraukos ADD COLUMN dydis_po INTEGER NOT NULL DEFAULT 0');
   if (!db.prepare('SELECT COUNT(*) n FROM temos').get().n) {
     const add = db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)');
     DEFAULT_THEMES.forEach((t, i) => add.run(t, slugify(t), (i + 1) * 10));

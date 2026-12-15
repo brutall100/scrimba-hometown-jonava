@@ -72,6 +72,16 @@ const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
 
 const placeOptions = (places, selected) => [html`<option value="">Jokia</option>`, ...places.map((x) => html`<option value="${x.key}"${x.key === selected ? raw(' selected') : ''}>${x.name} (${x.type})</option>`)];
 
+// Dydis lietuviškai: „4,8 MB“, „312 KB“
+export const bytes = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+// „4,8 MB → 312 KB (−94 %)“ – kiek nuotrauka sumažėjo; nežinant originalo – nieko
+export const sizeNote = (before, after) => {
+  if (!(before > 0 && after > 0)) return '';
+  const pct = Math.round((1 - after / before) * 100);
+  return `${bytes(before)} → ${bytes(after)}${pct > 0 ? ` (−${pct} %)` : ''}`;
+};
+const sizeLine = (p) => (p.dydis_pries > 0 && p.dydis_po > 0 ? html`<p class="ph__size" title="Originalas → svetainėje (WebP)">${sizeNote(p.dydis_pries, p.dydis_po)}</p>` : '');
+
 // Anksčiau naudoti autoriai – laukelis „Autorius“ juos siūlo (pradėjus rašyti arba paspaudus)
 const authorList = (authors = []) => html`<datalist id="autoriai">${authors.map((a) => html`<option value="${a}">`)}</datalist>`;
 
@@ -87,6 +97,7 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
       <p class="ph__who">${p.autorius} <span>${p.sukurta.slice(0, 10)}</span></p>
       ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
       <p class="ph__meta">${facesNote(p.veidai)}</p>
+      ${sizeLine(p)}
       <form method="post" action="/valdymas/nuotraukos/${p.id}/rodyti" class="ph__form">${csrfField(user.csrf)}
         <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
         <div class="row"><button class="btn" type="submit">Rodyti svetainėje</button>
@@ -104,6 +115,7 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
     <div class="ph__body">
       <p class="ph__who">${p.autorius} <span>${p.tema}</span></p>
       ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
+      ${sizeLine(p)}
       ${p.id === heroId ? html`<p class="badge">Rodoma pradžioje</p>`
         : html`<form method="post" action="/valdymas/nuotraukos/${p.id}/pradzioje">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit">Rodyti pradžioje</button></form>`}
       ${p.vieta ? html`<p class="badge">Rodoma kortelėje: ${placeName(p.vieta)}</p>` : ''}

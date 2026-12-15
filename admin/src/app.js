@@ -131,8 +131,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
           const key = newKey();
           writeFileSync(join(pendingDir, `${key}.webp`), p.full);
           writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
-          db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas')`).run(theme.id, author, (await fill(values.aprasymas, theme, p)).caption, key, p.width, p.height, p.faces);
+          db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po)
+            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas', ?, ?)`).run(theme.id, author, (await fill(values.aprasymas, theme, p)).caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length);
           res.redirect(303, '/siusti/aciu');
         } catch (e) {
           if (e instanceof PhotoError) return fail(e.message);
@@ -195,7 +195,16 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     numatyta: 'Pradžioje vėl rodoma numatytoji nuotrauka.',
     slaptazodis: 'Slaptažodis pakeistas.',
   };
-  const ok = (req) => MSG[req.query.ok];
+  const ok = (req) => {
+    // Po įkėlimo – kiek nuotraukos sumažėjo: „Įkelta 3 nuotraukos: 12,4 MB → 0,9 MB (sutaupyta 93 %).“
+    const [n, before, after] = ['n', 'pries', 'po'].map((k) => (/^\d{1,12}$/.test(req.query[k] ?? '') ? Number(req.query[k]) : 0));
+    if (req.query.ok === 'ikelta' && n > 0 && before > 0 && after > 0) {
+      const pct = Math.round((1 - after / before) * 100);
+      const word = n % 10 === 1 && n % 100 !== 11 ? 'nuotrauka' : n % 10 >= 2 && (n % 100 < 10 || n % 100 > 20) ? 'nuotraukos' : 'nuotraukų';
+      return `Įkelta ${n} ${word}: ${v.bytes(before)} → ${v.bytes(after)} (${pct > 0 ? `sutaupyta ${pct} %` : 'dydis nepakito'}). Nuotraukos jau rodomos svetainėje. Svetainė atsinaujins per kelias minutes.`;
+    }
+    return MSG[req.query.ok];
+  };
   const ERR = { saugykla: 'Nepavyko išsiųsti nuotraukos į saugyklą (Cloudflare). Bandykite dar kartą po minutės.', autorius: 'Įrašykite autoriaus vardą.' };
   const heroId = () => Number(db.prepare("SELECT reiksme FROM nustatymai WHERE raktas = 'pradzios_nuotrauka'").get()?.reiksme);
 
@@ -309,16 +318,18 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         const author = clean(values.autorius, 60) || req.user.vardas;
         rememberAuthor(req.user, author);
         const errors = [];
-        let done = 0;
+        let done = 0, before = 0, after = 0;
         for (const file of req.files) {
           try {
             const p = await processPhoto(file.buffer);
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
             const f = await fill(values.aprasymas, theme, p);
-            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele')`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces);
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length);
             done++;
+            before += file.buffer.length;
+            after += p.full.length;
           } catch (e) {
             if (!(e instanceof PhotoError)) console.error(e);
             errors.push(`${file.originalname}: ${e instanceof PhotoError ? e.message : 'nepavyko įkelti, bandykite dar kartą.'}`);
@@ -326,7 +337,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         }
         if (done) await changed();
         if (errors.length) return fail(`${done ? `Įkelta: ${done}. ` : ''}Neįkelta: ${errors.join(' ')}`);
-        res.redirect(303, '/valdymas/?ok=ikelta');
+        res.redirect(303, `/valdymas/?ok=ikelta&n=${done}&pries=${before}&po=${after}`);
       } catch (e) { next(e); }
     });
   });

@@ -95,3 +95,13 @@ test('raktas tinka ir GEMINI_API, ir GEMINI_API_KEY pavadinimu', async () => {
     assert.equal(config().gemini.key, 'AQ.du');
   } finally { process.env = old; }
 });
+
+test('dydžio užrašas: KB / MB lietuviškai ir kiek sutaupyta', async () => {
+  const { sizeNote, bytes } = await import('../src/views.js');
+  assert.equal(bytes(5_033_165), '4,8 MB');
+  assert.equal(bytes(319_488), '312 KB');
+  assert.equal(bytes(900), '1 KB');
+  assert.equal(sizeNote(5_033_165, 319_488), '4,8 MB → 312 KB (−94 %)');
+  assert.equal(sizeNote(100_000, 120_000), '98 KB → 117 KB');
+  assert.equal(sizeNote(0, 300), '');
+});

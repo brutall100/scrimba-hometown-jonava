@@ -257,6 +257,22 @@ test('autorius: siūlomi anksčiau naudoti autoriai, prisimenamas paskutinis pas
   assert.match(await (await get('/valdymas/', cookie)).text(), /<datalist id="autoriai">[\s\S]*?<option value="Aidas U\.">/);
 });
 
+test('suspaudimas: po įkėlimo matyti, kiek sumažėjo (bendrai ir prie kiekvienos nuotraukos)', async () => {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  const res = await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Dydžio testas', aprasymas: 'x' }), cookie);
+  assert.equal(res.status, 303);
+  const row = db.prepare("SELECT id, dydis_pries, dydis_po FROM nuotraukos WHERE autorius = 'Dydžio testas'").get();
+  assert.equal(row.dydis_pries, CREW.length);
+  assert.ok(row.dydis_po > 0);
+  const loc = res.headers.get('location');
+  assert.match(loc, new RegExp(`^/valdymas/\\?ok=ikelta&n=1&pries=${CREW.length}&po=${row.dydis_po}$`));
+  const page = await (await get(loc, cookie)).text();
+  assert.match(page, /Įkelta 1 nuotrauka: [\d,]+ (KB|MB) → [\d,]+ (KB|MB)( \(sutaupyta \d+ %\)| \(dydis nepakito\))\. Nuotraukos jau rodomos svetainėje/);
+  assert.match(page, new RegExp(`<p class="ph__size" title="Originalas → svetainėje \\(WebP\\)">[\\d,]+ (KB|MB) → [\\d,]+ (KB|MB)`));
+  // Netinkami skaičiai adrese – tik įprastas pranešimas
+  assert.match(await (await get('/valdymas/?ok=ikelta&n=x&pries=-5&po=1', cookie)).text(), /Nuotraukos įkeltos ir jau rodomos svetainėje/);
+});
+
 test('įkėlimas be CSRF žetono atmetamas', async () => {
   const { cookie } = await login('savininkas', 'labai-slaptas-1');
   const fd = photoForm({ tema_id: theme('ziema'), autorius: 'X' }, null);
