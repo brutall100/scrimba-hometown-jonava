@@ -56,6 +56,7 @@ cd admin && npm test     # panelės testai
 - 2026-12-14 išsiųsti laiškai JKC, „Jonavos žinioms“ ir „Jonavos naujienoms“ dėl leidimo. Leidus – galima rodyti visą aprašymą ar portalų nuotraukas.
 - **„Jonavos naujienos“ (2026-12-15, red. Evaldas Utyra):** RSS naudoti **leidžia**. Nuotraukų – **ne** (dalis priklauso kitiems autoriams, jų perleisti negali). Jų nuotraukų nerodome ir toliau.
 - JKC ir „Jonavos žinios“ – atsakymo dar nėra (galioja dabartinės taisyklės).
+- 2026-12-15 išsiųstas laiškas savivaldybei (administracija@jonava.lt, perduoti Komunikacijos poskyriui): prašoma įtraukti į pranešimų spaudai sąrašą ir leisti skelbti santrauką + nuotraukas su autoriumi. Atsakymo dar nėra. Laiškai – Gmail etiketėje „jonava.eu/Leidimai“.
 
 ## Kur ką keisti
 
