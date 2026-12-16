@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from '../src/build.js';
@@ -642,4 +642,31 @@ test('naujienos tema pagal antraštę: įvykiai, sportas, sveikata, švietimas, 
   const x = newsTopic({ title: 'FK Jonava' });
   assert.match(x.color, /^#[0-9a-f]{6}$/);
   assert.ok(x.emoji);
+});
+
+test('JKC sąlygos (2026-12-16): prie plakatų – šaltinis JKC; ir kalendoriuje tik trumpa ištrauka su nuoroda', async () => {
+  const { data, out } = setup();
+  const list = JSON.parse(readFileSync(join(data, 'renginiai.json'), 'utf8'));
+  const long = 'Labai ilgas renginio aprašymas. '.repeat(40).trim();
+  list[0].details = { ...(list[0].details ?? {}), about: [long, 'Antra pastraipa, kurios nerodome.'], image: list[0].details?.image ?? 'https://www.jkc.lt/storage/1/plakatas.jpg' };
+  writeFileSync(join(data, 'renginiai.json'), JSON.stringify(list));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T08:00:00Z') });
+  const credit = (what) => new RegExp(`Informacija ir ${what} – <a href="https:\\/\\/www\\.jkc\\.lt"[^>]*>Jonavos kultūros centras \\(jkc\\.lt\\)<\\/a>`);
+  assert.match(page(out, 'index.html'), credit('plakatai'));
+  assert.match(page(out, 'renginiai/index.html'), credit('plakatai'));
+  const slugs = readdirSync(join(out, 'renginiai'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  const withPoster = slugs.map((x) => page(out, `renginiai/${x}/index.html`)).filter((h) => /class="evd__img"/.test(h));
+  assert.ok(withPoster.length);
+  for (const h of withPoster) assert.match(h, credit('plakatas'));
+  // Kalendoriuje (.ics) – ta pati trumpa ištrauka (iki 300 ženklų) ir nuoroda į visą aprašymą jkc.lt
+  const e0 = JSON.parse(readFileSync(join(data, 'renginiai.json'), 'utf8'))[0];
+  const icsFile = slugs.map((x) => join(out, 'renginiai', x, 'renginys.ics')).find((f) => existsSync(f) && readFileSync(f, 'utf8').includes('Labai ilgas'));
+  assert.ok(icsFile, 'renginio kalendoriaus failas');
+  const unfolded = readFileSync(icsFile, 'utf8').replace(/\r\n[ \t]/g, '');
+  const desc = unfolded.match(/^DESCRIPTION:(.*)$/m)[1].replace(/\\([,;\\])/g, '$1');
+  const [excerpt, more] = desc.split('\\n\\nVisas aprašymas: ');
+  assert.ok(excerpt.length <= 300, `ištrauka ${excerpt.length} ženklų`);
+  assert.ok(excerpt.endsWith('…'));
+  assert.equal(more, e0.url);
+  assert.doesNotMatch(unfolded, /Antra pastraipa/);
 });

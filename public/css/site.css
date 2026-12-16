@@ -406,6 +406,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .foodlist--home .food { grid-template-columns: 1fr; gap: .6rem; }
 }
 
+/* Šaltinio užrašas (JKC) prie renginių ir plakatų */
+.srcnote { font-size: .82rem; color: var(--ink-2); }
+.srcnote a { color: inherit; text-underline-offset: .15em; }
+.section--ink .srcnote { color: var(--band-ink-2); }
+
 /* ---------- Naujienos ---------- */
 .newslist { border-top: 1px solid rgb(255 255 255 / .14); }
 .news { border-bottom: 1px solid rgb(255 255 255 / .14); }

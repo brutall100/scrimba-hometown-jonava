@@ -189,6 +189,8 @@ const excerpt = (e) => {
   const text = String((e.details?.about ?? []).find((t) => String(t).trim()) ?? '').replace(/\s+/g, ' ').trim();
   return text.length > 300 ? `${text.slice(0, 297).replace(/\s+\S*$/, '')}…` : text;
 };
+// JKC sąlyga (2026-12-16): prie renginių ir plakatų nurodomas šaltinis – Jonavos kultūros centras
+const jkcCredit = (what = '') => html`<p class="srcnote">Informacija${what ? ` ir ${what}` : ''} – <a href="https://www.jkc.lt"${NEW_TAB}>Jonavos kultūros centras (jkc.lt)</a></p>`;
 const eventDescription = (e) => {
   const text = excerpt(e);
   if (text) return text;
@@ -445,6 +447,7 @@ ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
   <div class="split__side">
     <h2 class="h2" id="savaite-h">Šią savaitę Jonavoje</h2>
     <p class="lead">Koncertai, spektakliai ir kinas Jonavos kultūros centre.</p>
+    ${jkcCredit('plakatai')}
     <a class="more" href="${u('/renginiai/')}">Visi renginiai${events.length ? html` <span class="count">${events.length}</span>` : ''} ${icon('i-arrow')}</a>
   </div>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
@@ -578,7 +581,7 @@ export function eventsPage(ctx) {
   }
   const fd = first?.details ?? {};
   const body = html`
-${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonavos kultūros centre. Sąrašas atnaujinamas kas valandą.')}
+${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonavos kultūros centre. Sąrašas atnaujinamas kas valandą.', jkcCredit('plakatai'))}
 <div class="wrap evpage">
   ${first ? html`<article class="evtop">
     <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${fd.image
@@ -642,6 +645,7 @@ export function eventPage(e, ctx) {
       ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${safeUrl(d.image)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
       ${excerpt(e) ? html`<div class="prose"><p>${excerpt(e)}</p></div>` : ''}
       <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Skaityti visą aprašymą – jkc.lt ${icon('i-ext')}</a></p>
+      ${jkcCredit(d.image ? 'plakatas' : '')}
     </div>
     <aside class="evd__side">
       <dl class="facts">
@@ -703,7 +707,8 @@ function vevent(e, ctx, { alarm }) {
     `SUMMARY:${icsEsc(e.title)}`,
     `LOCATION:${icsEsc(`${JKC.name}${e.venue ? `, ${e.venue}` : ''}, ${JKC.address}`)}`,
     `URL:${cfg.siteUrl}/renginiai/${e.slug}/`,
-    ...(e.details?.about?.[0] ? [`DESCRIPTION:${icsEsc(e.details.about[0])}`] : []),
+    // Kaip ir puslapyje – tik trumpa ištrauka ir nuoroda į visą aprašymą jkc.lt (JKC sąlyga)
+    ...(excerpt(e) ? [`DESCRIPTION:${icsEsc(`${excerpt(e)}\n\nVisas aprašymas: ${e.url}`)}`] : []),
     ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT2H', `DESCRIPTION:${icsEsc(e.title)}`, 'END:VALARM'] : []),
     'END:VEVENT',
   ];
