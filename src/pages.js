@@ -4,6 +4,7 @@ import { parseHours, formatHours } from './hours.js';
 import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
 import { vilnius, pulse, phase, agoText } from './gyvai.js';
+import { newsTopic } from './temos.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -980,31 +981,34 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
 // minima – kitaip prie naujienos atsitiktinė nuotrauka klaidintų (pvz., triatlonas prie žinios apie gydytojus).
 // Visais kitais atvejais – temos kortelė: spalva, ženkliukas ir upės linija.
 const stems = (name) => name.toLowerCase().split(/[^a-ząčęėįšųūž]+/).filter((w) => w.length >= 4 && !w.startsWith('jonav')).map((w) => w.slice(0, Math.max(4, w.length - 2)));
+const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 function newsPictures(ctx) {
   const places = ctx.places.filter((p) => p.image).map((p) => ({ src: u(`/img/vietos/${p.image.file}`), credit: `${p.image.author}, ${p.image.license}`, stems: stems(p.name) }));
+  // Panelėje pažymėtos „Naujienų tema“ nuotraukos (pvz., ligoninė – „Sveikata“)
+  const byTopic = new Map();
+  for (const ph of ctx.gallery?.photos ?? []) {
+    if (!ph.news) continue;
+    if (!byTopic.has(ph.news)) byTopic.set(ph.news, []);
+    byTopic.get(ph.news).push({ src: photoUrl(ph.thumb), credit: ph.author });
+  }
+  let prev = null;
   return (n) => {
     const text = `${n.title} ${n.summary ?? ''}`.toLowerCase();
-    return places.find((p) => p.stems.length && p.stems.every((st) => text.includes(st))) ?? null;
+    // 1. Minima vieta – tos vietos nuotrauka
+    let pic = places.find((p) => p.stems.length && p.stems.every((st) => text.includes(st))) ?? null;
+    // 2. Kitaip – tos temos nuotrauka (pastovi pagal naujienos adresą, gretimos nesikartoja)
+    const pool = pic ? null : byTopic.get(newsTopic(n).slug);
+    if (pool?.length) {
+      let i = hash(n.url ?? n.title) % pool.length;
+      if (pool[i] === prev && pool.length > 1) i = (i + 1) % pool.length;
+      pic = pool[i];
+    }
+    // 3. Nieko – temos kortelė
+    prev = pic;
+    return pic;
   };
 }
-// Naujienos tema pagal žodžius antraštėje (santraukose per daug pašalinių žodžių – tema dažnai klysdavo)
-const NEWS_TOPICS = [
-  ['Įvykiai', '🚒', '#b4483a', /ugniages|gaisr|policij|pareigūn|avarij|promil|girt|vagys|vagi[sš]|pavog|sulaiky|nusikal|smurt|žuvo|sužeist|nelaim|gelbėtoj|eismo įvyk/],
-  ['Sportas', '⚽', '#2f7d55', /\bfk\b|krepšin|futbol|sport|trenir|čempion|varžyb|triatl|bėgim|rungtyn|turnyr|olimpin/],
-  ['Sveikata', '🩺', '#2a7f95', /gydytoj|ligonin|sveikat|pacient|vaist|poliklinik|medicin|slaug/],
-  ['Švietimas', '🎒', '#5a7d2f', /mokykl|gimnazij|mokin|mokytoj|švietim|darželi|studen|olimpiad/],
-  ['Kultūra', '🎭', '#7d55b4', /parod[aoų]|koncert|spektakl|kultūr|menin|knyg|festival|muziej|teatr|kino\b|film/],
-  ['Keliai', '🚗', '#5d6f86', /regitr|vairuot|padang|automobil|autobus|eism|gatv|kel(io|ių|iai|yje|ias)\b|tilt/],
-  ['Pinigai', '💶', '#a8781f', /kain[aoų]|pinig|\beur|mokesč|pensij|bank|draudim|atlyginim|įmon|prekyb|krepšel|išmok/],
-  ['Savivalda', '🏛️', '#3b6ea5', /taryb|savivald|\bmer(as|o|ui|ą)\b|seniūn|administracij|rinkim/],
-  ['Gamta', '🌳', '#4f7f3a', /miškų|miškin|miške|gamt|\bneri[sesųj]|upė|parke\b|medži|paukšč|gyvūn|orai\b|plikled/],
-];
-export function newsTopic(n) {
-  const low = String(n.title ?? '').toLowerCase();
-  const hit = NEWS_TOPICS.find(([, , , re]) => re.test(low));
-  if (hit) return { label: hit[0], emoji: hit[1], color: hit[2] };
-  return { label: 'Jonava', emoji: '📰', color: '#4f6b6e' };
-}
+export { newsTopic };
 const topicTile = (n) => {
   const t = newsTopic(n);
   return html`<span class="ntile" style="--c: ${t.color}" data-tema="${t.label}"><span class="ntile__label">${t.label}</span><span class="ntile__icon" aria-hidden="true">${t.emoji}</span>${river('ntile__river')}</span>`;

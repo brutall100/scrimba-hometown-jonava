@@ -1,5 +1,6 @@
 // Patvirtintos nuotraukos iš valdymo panelės (galerija.json Cloudflare R2 saugykloje).
 import { get } from '../util.js';
+import { TOPIC_SLUGS } from '../temos.js';
 
 const URL_OK = /^https?:\/\/[^\s"'<>]+$/i;
 const str = (s, max) => (typeof s === 'string' ? s.slice(0, max) : '');
@@ -10,7 +11,8 @@ export function parse(json) {
   const known = new Set(themes.map((t) => t.slug));
   const photos = json.photos.filter((p) => p && known.has(p.theme) && URL_OK.test(p.src) && URL_OK.test(p.thumb) && Number.isInteger(p.w) && Number.isInteger(p.h) && p.w > 0 && p.h > 0)
     .map((p) => ({ id: p.id, theme: p.theme, author: str(p.author, 60), caption: str(p.caption, 200), w: p.w, h: p.h, src: p.src, thumb: p.thumb, date: str(p.date, 10),
-      ...(typeof p.place === 'string' && /^[a-z0-9-]{1,80}$/.test(p.place) && { place: p.place }) }));
+      ...(typeof p.place === 'string' && /^[a-z0-9-]{1,80}$/.test(p.place) && { place: p.place }),
+      ...(TOPIC_SLUGS.has(p.news) && { news: p.news }) }));
   const used = new Set(photos.map((p) => p.theme));
   // Pradžios nuotrauka (pasirinkta panelėje). Netinkama – svetainė rodo numatytąją.
   const h = json.hero;

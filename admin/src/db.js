@@ -44,6 +44,8 @@ export function openDb(dataDir) {
   const cols = db.prepare('PRAGMA table_info(nuotraukos)').all().map((c) => c.name);
   if (!cols.includes('dydis_pries')) db.exec('ALTER TABLE nuotraukos ADD COLUMN dydis_pries INTEGER NOT NULL DEFAULT 0');
   if (!cols.includes('dydis_po')) db.exec('ALTER TABLE nuotraukos ADD COLUMN dydis_po INTEGER NOT NULL DEFAULT 0');
+  // Naujienų tema: prie kokių naujienų svetainė rodo šią nuotrauką (tuščia – nerodo)
+  if (!cols.includes('naujienu_tema')) db.exec("ALTER TABLE nuotraukos ADD COLUMN naujienu_tema TEXT NOT NULL DEFAULT ''");
   if (!db.prepare('SELECT COUNT(*) n FROM temos').get().n) {
     const add = db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)');
     DEFAULT_THEMES.forEach((t, i) => add.run(t, slugify(t), (i + 1) * 10));

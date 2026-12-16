@@ -1,4 +1,5 @@
 // Panelės ir viešos formos puslapiai. Viskas, kas įterpiama per ${}, užkoduojama.
+import { ALL_TOPICS } from '../../src/temos.js';
 import { html, raw } from '../../src/html.js';
 
 const S = '/valdymas/static';
@@ -82,6 +83,15 @@ export const sizeNote = (before, after) => {
 };
 const sizeLine = (p) => (p.dydis_pries > 0 && p.dydis_po > 0 ? html`<p class="ph__size" title="Originalas → svetainėje (WebP)">${sizeNote(p.dydis_pries, p.dydis_po)}</p>` : '');
 
+// Naujienų tema: svetainė šią nuotrauką rodys prie tos temos naujienų (pvz., ligoninė – „Sveikata“)
+const newsTopicOptions = (selected = '') => html`<option value="">Nenaudoti prie naujienų</option>${ALL_TOPICS.map((t) => html`<option value="${t.slug}"${t.slug === selected ? raw(' selected') : ''}>${t.emoji} ${t.label}</option>`)}`;
+const newsTopicField = (selected) => html`<label><span>Naujienų tema <span class="opt">(nebūtina)</span></span><select name="naujienu_tema">${newsTopicOptions(selected)}</select>
+    <small>Pasirinkus nuotrauka bus rodoma prie tos temos naujienų, pvz., ligoninės pastatas – prie žinių apie sveikatą. Tinka bendros nuotraukos be atpažįstamų žmonių.</small></label>`;
+const newsTopicNote = (slug) => {
+  const t = ALL_TOPICS.find((x) => x.slug === slug);
+  return t ? html`<p class="badge">Prie naujienų: ${t.emoji} ${t.label}</p>` : '';
+};
+
 // Anksčiau naudoti autoriai – laukelis „Autorius“ juos siūlo (pradėjus rašyti arba paspaudus)
 const authorList = (authors = []) => html`<datalist id="autoriai">${authors.map((a) => html`<option value="${a}">`)}</datalist>`;
 
@@ -119,11 +129,13 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
       ${p.id === heroId ? html`<p class="badge">Rodoma pradžioje</p>`
         : html`<form method="post" action="/valdymas/nuotraukos/${p.id}/pradzioje">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit">Rodyti pradžioje</button></form>`}
       ${p.vieta ? html`<p class="badge">Rodoma kortelėje: ${placeName(p.vieta)}</p>` : ''}
+      ${newsTopicNote(p.naujienu_tema)}
       <details class="ph__edit"><summary>Taisyti</summary>
         <form method="post" action="/valdymas/nuotraukos/${p.id}/taisyti" class="ph__form">${csrfField(user.csrf)}
           <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}" list="autoriai" autocomplete="off"></label>
           <label><span>Aprašymas <span class="opt">(nebūtina, iki 200 ženklų)</span></span><textarea name="aprasymas" maxlength="200" rows="4">${p.aprasymas}</textarea></label>
           <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
+          ${newsTopicField(p.naujienu_tema)}
           ${places.length ? html`<label><span>Kavinės kortelė <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, p.vieta)}</select>
             <small>Nuotrauka bus rodoma šios vietos kortelėje puslapyje „Kur pavalgyti“.</small></label>` : ''}
           <button class="btn btn--small" type="submit">Išsaugoti</button>
@@ -145,6 +157,7 @@ export function upload({ user, themes, ok, error, values = {}, authors = [], las
   <ul class="previews" id="previews" aria-label="Pasirinktos nuotraukos" hidden></ul>
   <label><span>Tema <span class="opt">(nebūtina)</span></span><select name="tema_id"><option value="">Parinkti automatiškai</option>${themeOptions(themes, values.tema_id)}</select>
     <small>Nepasirinkus temą parinks DI pagal tai, kas nuotraukoje, arba pagal metų laiką.</small></label>
+  ${newsTopicField(values.naujienu_tema ?? '')}
   <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? (lastAuthor || user.vardas)}" list="autoriai" autocomplete="off">
     <small>Kas fotografavo. Pradėkite rašyti arba paspauskite – pasiūlysime anksčiau įrašytus autorius. Paskutinį pasirinktą prisiminsime.</small></label>
   ${authorList(authors)}

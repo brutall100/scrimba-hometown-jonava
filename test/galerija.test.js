@@ -54,3 +54,9 @@ test('galerija: aprašymas iki 200 ženklų (konkretus renginys su data ir vieta
   assert.equal(out.photos[0].caption, caption);
   assert.equal(parse({ themes: [{ slug: 'vasara', name: 'Vasara' }], photos: [{ ...photo, caption: 'x'.repeat(250) }] }).photos[0].caption.length, 200);
 });
+
+test('galerija: naujienų tema perduodama tik žinoma (sveikata, pinigai…)', () => {
+  const base = { id: 1, theme: 'ziema', author: 'A', caption: '', w: 10, h: 10, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-m.webp', date: '' };
+  const g = parse({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [{ ...base, news: 'sveikata' }, { ...base, id: 2, news: 'nesamone' }, { ...base, id: 3 }] });
+  assert.deepEqual(g.photos.map((p) => p.news), ['sveikata', undefined, undefined]);
+});

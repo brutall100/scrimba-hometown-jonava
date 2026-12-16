@@ -670,3 +670,27 @@ test('JKC sąlygos (2026-12-16): prie plakatų – šaltinis JKC; ir kalendoriuj
   assert.equal(more, e0.url);
   assert.doesNotMatch(unfolded, /Antra pastraipa/);
 });
+
+test('naujienos: be vietos – temos nuotrauka iš panelės (gretimos skirtingos), be jos – temos kortelė', async () => {
+  const { data, out } = setup();
+  const ph = (id, news, author) => ({ id, theme: 'ziema', author, caption: '', w: 1600, h: 1000, src: `https://r2.test/${id}.webp`, thumb: `https://r2.test/${id}-m.webp`, date: '2026-12-01', news });
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [ph(1, 'pinigai', 'Vidmantas Kalita'), ph(2, 'pinigai', 'Aidas U.'), ph(3, 'sveikata', 'Vidmantas Kalita')] }));
+  const n = (title, h) => ({ title, url: `https://x.lt/${h}`, date: `2026-12-10T1${h}:00:00Z`, summary: '', source: 'Jonavos žinios' });
+  writeFileSync(join(data, 'naujienos.json'), JSON.stringify([n('Kainos parduotuvėse kyla', 5), n('Pensijos didės nuo sausio', 4), n('Eilės pas gydytojus mažės', 3), n('FK Jonava laimėjo', 2), n('Joninių slėnyje – nauji suoliukai', 1)]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const nw = page(out, 'naujienos/index.html');
+  const cards = nw.match(/<a class="nw(?:lead|c)"[\s\S]*?<\/a>/g);
+  const card = (t) => cards.find((c) => c.includes(t));
+  const src = (c) => c.match(/<img[^>]+src="([^"]+)"/)?.[1];
+  // Dvi „Pinigų“ naujienos – dvi skirtingos „Pinigų“ nuotraukos su autoriumi
+  assert.match(src(card('Kainos parduotuvėse')), /^https:\/\/r2\.test\/[12]-m\.webp$/);
+  assert.match(src(card('Pensijos didės')), /^https:\/\/r2\.test\/[12]-m\.webp$/);
+  assert.notEqual(src(card('Kainos parduotuvėse')), src(card('Pensijos didės')));
+  assert.match(card('Eilės pas gydytojus'), /src="https:\/\/r2\.test\/3-m\.webp"[\s\S]*?class="nwill">Iliustracija · Vidmantas Kalita</);
+  // Sportui nuotraukų nėra – temos kortelė
+  assert.match(card('FK Jonava'), /class="ntile"/);
+  // Minima vieta – vis tiek vietos nuotrauka (pirmenybė)
+  assert.match(card('Joninių slėnyje'), /src="\/img\/vietos\/joniniu-slenis\.webp"/);
+  // Ir pradžioje – tos pačios taisyklės
+  assert.match(page(out, 'index.html'), /<span class="news__img"><img src="https:\/\/r2\.test\/3-m\.webp"/);
+});

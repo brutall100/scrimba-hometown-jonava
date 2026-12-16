@@ -74,6 +74,7 @@ cd admin && npm test     # panelės testai
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
 | Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |
 | Programėlė (PWA): manifestas, „variklis“, puslapis `/programele/` | `src/sw.js`, `src/pages.js`, `public/js/programele.js` |
+| Naujienų temos (svetainė ir panelė) ir nuotrauka prie naujienos: vieta → temos nuotrauka iš panelės („Naujienų tema“) → temos kortelė | `src/temos.js`, `src/pages.js` (`newsPictures`) |
 | Pranešimai: ką siųsti (svetainė → `dist/pranesimai.json`) | `src/pranesimai.js` |
 | Pranešimai: prenumeratos, siuntėjas, šifravimas | `admin/src/pranesimai.js`, `admin/src/webpush.js` |
 

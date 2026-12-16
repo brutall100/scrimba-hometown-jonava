@@ -13,6 +13,7 @@ import * as v from './views.js';
 import { foodKey } from '../../src/util.js';
 import { captioner, MAX } from './aprasymas.js';
 import { pushRoutes } from './pranesimai.js';
+import { TOPIC_SLUGS } from '../../src/temos.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -96,6 +97,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'lt'));
   };
   const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const newsTopic = (v) => (TOPIC_SLUGS.has(v) ? v : '');
   const authors = (user) => [...new Set([user.vardas, ...db.prepare('SELECT autorius, COUNT(*) n FROM nuotraukos GROUP BY autorius ORDER BY n DESC, autorius LIMIT 60').all().map((r) => r.autorius)])];
   const lastAuthor = (user) => db.prepare('SELECT reiksme FROM nustatymai WHERE raktas = ?').get(`autorius:${user.id}`)?.reiksme ?? '';
   const rememberAuthor = (user, name) => db.prepare('INSERT INTO nustatymai (raktas, reiksme) VALUES (?, ?) ON CONFLICT(raktas) DO UPDATE SET reiksme = excluded.reiksme').run(`autorius:${user.id}`, name);
@@ -279,7 +281,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       if (!author) return res.redirect(303, '/valdymas/?klaida=autorius');
       const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
       const place = places().find((x) => x.key === req.body.vieta)?.key ?? '';
-      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, p.id);
+      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ?, naujienu_tema = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, newsTopic(req.body.naujienu_tema), p.id);
       await changed();
       res.redirect(303, '/valdymas/?ok=issaugota');
     } catch (e) { next(e); }
@@ -325,8 +327,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
             const f = await fill(values.aprasymas, theme, p);
-            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length);
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema));
             done++;
             before += file.buffer.length;
             after += p.full.length;
