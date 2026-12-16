@@ -60,3 +60,9 @@ test('galerija: naujienų tema perduodama tik žinoma (sveikata, pinigai…)', (
   const g = parse({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [{ ...base, news: 'sveikata' }, { ...base, id: 2, news: 'nesamone' }, { ...base, id: 3 }] });
   assert.deepEqual(g.photos.map((p) => p.news), ['sveikata', undefined, undefined]);
 });
+
+test('galerija: newsOnly perduodamas tik kartu su naujienų tema', () => {
+  const base = { id: 1, theme: 'ziema', author: 'A', caption: '', w: 10, h: 10, src: 'https://r2.test/a.webp', thumb: 'https://r2.test/a-m.webp', date: '' };
+  const g = parse({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [{ ...base, news: 'pinigai', newsOnly: true }, { ...base, id: 2, newsOnly: true }, { ...base, id: 3, news: 'gamta', newsOnly: 'taip' }] });
+  assert.deepEqual(g.photos.map((p) => p.newsOnly), [true, undefined, undefined]);
+});

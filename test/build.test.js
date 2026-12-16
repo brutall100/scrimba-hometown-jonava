@@ -694,3 +694,21 @@ test('naujienos: be vietos – temos nuotrauka iš panelės (gretimos skirtingos
   // Ir pradžioje – tos pačios taisyklės
   assert.match(page(out, 'index.html'), /<span class="news__img"><img src="https:\/\/r2\.test\/3-m\.webp"/);
 });
+
+test('„Tik prie naujienų“ nuotraukos – prie naujienų, bet ne galerijoje; jei tik tokių – galerijos puslapio nėra', async () => {
+  const { data, out } = setup();
+  const ph = (id, extra) => ({ id, theme: 'ziema', author: `Autorius ${id}`, caption: `Nuotrauka ${id}`, w: 1600, h: 1000, src: `https://r2.test/${id}.webp`, thumb: `https://r2.test/${id}-m.webp`, date: '2026-12-01', ...extra });
+  const n = { title: 'Kainos parduotuvėse kyla', url: 'https://x.lt/a', date: '2026-12-10T15:00:00Z', summary: '', source: 'Jonavos žinios' };
+  writeFileSync(join(data, 'naujienos.json'), JSON.stringify([n]));
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [ph(1, { news: 'pinigai', newsOnly: true }), ph(2, {})] }));
+  await build({ dataDir: data, outDir: out, localGallery: join(data, 'nera.json'), now: new Date('2026-12-11T08:00:00Z') });
+  assert.match(page(out, 'naujienos/index.html'), /src="https:\/\/r2\.test\/1-m\.webp"/);
+  const gal = page(out, 'galerija/index.html');
+  assert.match(gal, /r2\.test\/2/);
+  assert.doesNotMatch(gal, /r2\.test\/1[.-]/);
+  // Tik „tik naujienoms“ nuotraukos – galerijos nėra
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [ph(1, { news: 'pinigai', newsOnly: true })] }));
+  await build({ dataDir: data, outDir: out, localGallery: join(data, 'nera.json'), now: new Date('2026-12-11T08:00:00Z') });
+  assert.ok(!existsSync(join(out, 'galerija/index.html')));
+  assert.match(page(out, 'naujienos/index.html'), /src="https:\/\/r2\.test\/1-m\.webp"/);
+});

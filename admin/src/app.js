@@ -281,7 +281,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       if (!author) return res.redirect(303, '/valdymas/?klaida=autorius');
       const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
       const place = places().find((x) => x.key === req.body.vieta)?.key ?? '';
-      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ?, naujienu_tema = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, newsTopic(req.body.naujienu_tema), p.id);
+      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ?, naujienu_tema = ?, tik_naujienoms = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, newsTopic(req.body.naujienu_tema), req.body.tik_naujienoms === '1' ? 1 : 0, p.id);
       await changed();
       res.redirect(303, '/valdymas/?ok=issaugota');
     } catch (e) { next(e); }
@@ -327,8 +327,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
             const f = await fill(values.aprasymas, theme, p);
-            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema));
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0);
             done++;
             before += file.buffer.length;
             after += p.full.length;

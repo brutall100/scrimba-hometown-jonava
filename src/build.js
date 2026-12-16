@@ -55,6 +55,12 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     used.add(slug);
     return { ...e, slug };
   });
+  // Nuotraukos su naujienų tema – prie naujienų; „tik prie naujienų“ – ne galerijoje, ne kavinių kortelėse
+  ctx.newsPhotos = (ctx.gallery?.photos ?? []).filter((p) => p.news);
+  if (ctx.gallery) {
+    const shown = ctx.gallery.photos.filter((p) => !p.newsOnly);
+    ctx.gallery = shown.length ? { ...ctx.gallery, photos: shown, themes: ctx.gallery.themes.filter((t) => shown.some((p) => p.theme === t.slug)) } : null;
+  }
   ctx.facts = readJson(join(ROOT, 'content/viktorina.json'), []);
   ctx.routes = routes(readJson(join(ROOT, 'content/marsrutai.json'), []), ctx.places);
   // Orų prognozė be praėjusių dienų

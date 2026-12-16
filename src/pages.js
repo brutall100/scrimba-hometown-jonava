@@ -986,8 +986,7 @@ function newsPictures(ctx) {
   const places = ctx.places.filter((p) => p.image).map((p) => ({ src: u(`/img/vietos/${p.image.file}`), credit: `${p.image.author}, ${p.image.license}`, stems: stems(p.name) }));
   // Panelėje pažymėtos „Naujienų tema“ nuotraukos (pvz., ligoninė – „Sveikata“)
   const byTopic = new Map();
-  for (const ph of ctx.gallery?.photos ?? []) {
-    if (!ph.news) continue;
+  for (const ph of ctx.newsPhotos ?? (ctx.gallery?.photos ?? []).filter((x) => x.news)) {
     if (!byTopic.has(ph.news)) byTopic.set(ph.news, []);
     byTopic.get(ph.news).push({ src: photoUrl(ph.thumb), credit: ph.author });
   }

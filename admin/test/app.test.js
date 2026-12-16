@@ -292,6 +292,24 @@ test('naujienų tema: pasirenkama įkeliant ir taisant, patenka į galerija.json
   assert.equal(manifest().photos.find((x) => x.id === row.id).news, undefined);
 });
 
+test('„Tik prie naujienų“: pažymėta iš karto, galerija.json gauna newsOnly tik kai yra naujienų tema', async () => {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  const form = await (await get('/valdymas/ikelti', cookie)).text();
+  assert.match(form, /<input type="checkbox" name="tik_naujienoms" value="1" checked> Tik prie naujienų – nerodyti galerijoje/);
+  await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Eurai', aprasymas: 'Eurai', naujienu_tema: 'pinigai', tik_naujienoms: '1' }), cookie);
+  await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Neris', aprasymas: 'Neris', naujienu_tema: 'gamta' }), cookie);
+  await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Be temos', aprasymas: 'x', tik_naujienoms: '1' }), cookie);
+  const m = (author) => manifest().photos.find((x) => x.author === author);
+  assert.equal(m('Eurai').newsOnly, true);
+  assert.equal(m('Neris').newsOnly, undefined); // varnelė nuimta – rodoma ir galerijoje
+  assert.equal(m('Be temos').newsOnly, undefined); // be naujienų temos varnelė nieko nereiškia
+  assert.match(await (await get('/valdymas/', cookie)).text(), /Prie naujienų: 💶 Pinigai · tik prie naujienų/);
+  // Taisant – varnelę galima nuimti
+  const id = db.prepare("SELECT id FROM nuotraukos WHERE autorius = 'Eurai'").get().id;
+  await post(`/valdymas/nuotraukos/${id}/taisyti`, new URLSearchParams({ _csrf: csrf, autorius: 'Eurai', aprasymas: 'Eurai', tema_id: theme('vasara'), naujienu_tema: 'pinigai' }), cookie);
+  assert.equal(m('Eurai').newsOnly, undefined);
+});
+
 test('įkėlimas be CSRF žetono atmetamas', async () => {
   const { cookie } = await login('savininkas', 'labai-slaptas-1');
   const fd = photoForm({ tema_id: theme('ziema'), autorius: 'X' }, null);
