@@ -28,6 +28,7 @@ export function normalizeEvent(raw, { today, until, needUrl = false }) {
     time: TIME.test(time) ? time.padStart(5, '0') : '',
     place: clean(raw?.place ?? raw?.vieta, 100),
     address: clean(raw?.address ?? raw?.adresas, 120),
+    organizer: clean(raw?.organizer ?? raw?.organizatorius, 100),
     price: clean(raw?.price ?? raw?.kaina, 40),
     url,
   };
@@ -41,7 +42,8 @@ export function eventFinder({ key, model, fetch = globalThis.fetch, now = () => 
     const prompt = `Rask viešus renginius, kurie vyks Jonavoje (Lietuva) nuo ${today} iki ${addDays(today, days)}: koncertus, sporto varžybas, šventes, parodas, mugės, šokių studijų, bibliotekos, kavinių, bendruomenių renginius. `
       + 'NEĮTRAUK Jonavos kultūros centro (jkc.lt) renginių – juos jau turime. Ieškok Google, organizatorių svetainėse ir socialiniuose tinkluose. '
       + 'Įtrauk tik renginius, kuriuos tikrai radai paskelbtus internete; nieko neišgalvok ir nespėk datų. '
-      + 'Atsakyk TIK JSON masyvu: [{"pavadinimas": "…", "data": "YYYY-MM-DD", "laikas": "HH:MM arba tuščia", "vieta": "…", "adresas": "…", "kaina": "…", "nuoroda": "puslapio, kuriame radai, adresas"}]. Jei neradai – [].';
+      + '„vieta“ ir „adresas“ – kur vyks renginys, ne organizatoriaus būstinė ar biuras (jei nežinai, kur vyks – palik tuščią). „organizatorius“ – kas rengia. '
+      + 'Atsakyk TIK JSON masyvu: [{"pavadinimas": "…", "data": "YYYY-MM-DD", "laikas": "HH:MM arba tuščia", "vieta": "kur vyks", "adresas": "kur vyks", "organizatorius": "…", "kaina": "…", "nuoroda": "puslapio, kuriame radai, adresas"}]. Jei neradai – [].';
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
@@ -70,7 +72,7 @@ export function eventRoutes(app, { db, cfg, v, html, rebuild, findEvents, now = 
   // Svetainės failas: visi rodomi būsimi renginiai (rašoma per laikiną failą, kad svetainė niekada nepagautų pusės)
   const publish = () => {
     const list = rows('rodoma').map((r) => ({
-      date: r.data, time: r.laikas, venue: '', title: r.pavadinimas, url: r.nuoroda, source: 'panele', place: r.vieta, address: r.adresas,
+      date: r.data, time: r.laikas, venue: '', title: r.pavadinimas, url: r.nuoroda, source: 'panele', place: r.vieta, address: r.adresas, organizer: r.organizatorius,
       details: { image: '', about: [], price: r.kaina, tickets: '' },
     }));
     mkdirSync(dirname(cfg.eventsFile), { recursive: true });
@@ -86,8 +88,8 @@ export function eventRoutes(app, { db, cfg, v, html, rebuild, findEvents, now = 
     let n = 0;
     for (const e of found) {
       if ([...site, ...known].some((x) => sameEvent(x, e))) continue;
-      db.prepare(`INSERT INTO renginiai (pavadinimas, data, laikas, vieta, adresas, kaina, nuoroda, busena, saltinis)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'laukia', 'di')`).run(e.title, e.date, e.time, e.place, e.address, e.price, e.url);
+      db.prepare(`INSERT INTO renginiai (pavadinimas, data, laikas, vieta, adresas, organizatorius, kaina, nuoroda, busena, saltinis)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'laukia', 'di')`).run(e.title, e.date, e.time ?? '', e.place ?? '', e.address ?? '', e.organizer ?? '', e.price ?? '', e.url ?? '');
       known.push(e);
       n++;
     }
@@ -123,8 +125,8 @@ export function eventRoutes(app, { db, cfg, v, html, rebuild, findEvents, now = 
     const r = row(req.params.id);
     const e = r && fromForm(req.body);
     if (!e) return page(req, res, { error: 'Patikrinkite pavadinimą, datą (ne praeityje) ir nuorodą.' }, 400);
-    db.prepare("UPDATE renginiai SET pavadinimas = ?, data = ?, laikas = ?, vieta = ?, adresas = ?, kaina = ?, nuoroda = ?, busena = 'rodoma' WHERE id = ?")
-      .run(e.title, e.date, e.time, e.place, e.address, e.price, e.url, r.id);
+    db.prepare("UPDATE renginiai SET pavadinimas = ?, data = ?, laikas = ?, vieta = ?, adresas = ?, organizatorius = ?, kaina = ?, nuoroda = ?, busena = 'rodoma' WHERE id = ?")
+      .run(e.title, e.date, e.time, e.place, e.address, e.organizer, e.price, e.url, r.id);
     publish();
     res.redirect(303, '/valdymas/renginiai?ok=rodoma');
   });
@@ -144,8 +146,8 @@ export function eventRoutes(app, { db, cfg, v, html, rebuild, findEvents, now = 
   app.post('/valdymas/renginiai/prideti', (req, res) => {
     const e = fromForm(req.body);
     if (!e) return page(req, res, { error: 'Įrašykite pavadinimą ir datą (ne praeityje). Nuoroda turi prasidėti https://', values: req.body }, 400);
-    db.prepare(`INSERT INTO renginiai (pavadinimas, data, laikas, vieta, adresas, kaina, nuoroda, busena, saltinis)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'rodoma', 'ranka')`).run(e.title, e.date, e.time, e.place, e.address, e.price, e.url);
+    db.prepare(`INSERT INTO renginiai (pavadinimas, data, laikas, vieta, adresas, organizatorius, kaina, nuoroda, busena, saltinis)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rodoma', 'ranka')`).run(e.title, e.date, e.time, e.place, e.address, e.organizer, e.price, e.url);
     publish();
     res.redirect(303, '/valdymas/renginiai?ok=prideta');
   });

@@ -269,8 +269,9 @@ const evFields = (e = {}) => html`<div class="evf">
     <label class="evf__wide">Pavadinimas<input name="pavadinimas" maxlength="150" required value="${e.pavadinimas ?? ''}"></label>
     <label>Data<input type="date" name="data" required value="${e.data ?? ''}"></label>
     <label>Laikas <span class="opt">(nebūtina)</span><input type="time" name="laikas" value="${e.laikas ?? ''}"></label>
-    <label>Vieta<input name="vieta" maxlength="100" value="${e.vieta ?? ''}" placeholder="Pvz. KD Legacy studija"></label>
-    <label>Adresas<input name="adresas" maxlength="120" value="${e.adresas ?? ''}" placeholder="Pvz. Turgaus g. 11, Jonava"></label>
+    <label>Renginio vieta <span class="opt">(kur vyks)</span><input name="vieta" maxlength="100" value="${e.vieta ?? ''}" placeholder="Pvz. Jonavos kultūros centras, Mažoji salė"></label>
+    <label>Renginio vietos adresas<input name="adresas" maxlength="120" value="${e.adresas ?? ''}" placeholder="Pvz. Žeimių g. 15, Jonava"></label>
+    <label>Organizatorius <span class="opt">(nebūtina)</span><input name="organizatorius" maxlength="100" value="${e.organizatorius ?? ''}" placeholder="Pvz. KD Legacy šokių studija"></label>
     <label>Kaina <span class="opt">(nebūtina)</span><input name="kaina" maxlength="40" value="${e.kaina ?? ''}" placeholder="Pvz. Nuo 10 € arba Nemokamai"></label>
     <label class="evf__wide">Nuoroda <span class="opt">(organizatoriaus puslapis)</span><input type="url" name="nuoroda" maxlength="500" value="${e.nuoroda ?? ''}" placeholder="https://"></label>
   </div>`;
@@ -291,7 +292,7 @@ export function eventsView({ user, pending, shown, ok, error, values = {} }) {
 </section>
 <section class="block" aria-labelledby="rrodoma-h">
   <h2 id="rrodoma-h">Rodomi svetainėje <span class="count">${shown.length}</span></h2>
-  ${shown.length ? html`<ul class="evshown">${shown.map((e) => html`<li><span><b>${e.pavadinimas}</b> <span class="muted">${when(e)}${e.vieta ? ` · ${e.vieta}` : ''}</span></span>
+  ${shown.length ? html`<ul class="evshown">${shown.map((e) => html`<li><span><b>${e.pavadinimas}</b> <span class="muted">${when(e)}${e.vieta ? ` · ${e.vieta}` : ''}${e.organizatorius ? ` · rengia ${e.organizatorius}` : ''}</span></span>
     <form method="post" action="/valdymas/renginiai/${e.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Pašalinti renginį iš svetainės?">Pašalinti</button></form></li>`)}</ul>` : html`<p class="empty">Kol kas nėra.</p>`}
 </section>
 <section class="block" aria-labelledby="rprideti-h">

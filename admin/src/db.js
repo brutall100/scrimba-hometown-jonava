@@ -54,6 +54,10 @@ export function openDb(dataDir) {
   if (!cols.includes('naujienu_tema')) db.exec("ALTER TABLE nuotraukos ADD COLUMN naujienu_tema TEXT NOT NULL DEFAULT ''");
   // 1 – rodoma tik prie naujienų, ne galerijoje (pvz., eurai iš arti)
   if (!cols.includes('tik_naujienoms')) db.exec('ALTER TABLE nuotraukos ADD COLUMN tik_naujienoms INTEGER NOT NULL DEFAULT 0');
+  // Renginio organizatorius (atskirai nuo vietos, kur vyks)
+  if (!db.prepare('PRAGMA table_info(renginiai)').all().some((c) => c.name === 'organizatorius')) {
+    db.exec("ALTER TABLE renginiai ADD COLUMN organizatorius TEXT NOT NULL DEFAULT ''");
+  }
   if (!db.prepare('SELECT COUNT(*) n FROM temos').get().n) {
     const add = db.prepare('INSERT INTO temos (pavadinimas, slug, eile) VALUES (?, ?, ?)');
     DEFAULT_THEMES.forEach((t, i) => add.run(t, slugify(t), (i + 1) * 10));

@@ -201,7 +201,7 @@ export function eventOrg(e) {
   if (e.source === 'panele') {
     let site = '';
     try { site = e.url ? new URL(e.url).hostname.replace(/^www\./, '') : ''; } catch { /* be nuorodos */ }
-    return { kind: 'panele', name: e.place || 'Jonava', address: e.address || 'Jonava', street: e.address ? e.address.replace(/,\s*Jonava$/i, '') : '', site, home: e.url || '' };
+    return { kind: 'panele', name: e.place || 'Jonava', address: e.address || 'Jonava', street: e.address ? e.address.replace(/,\s*Jonava$/i, '') : '', organizer: e.organizer || '', site, home: e.url || '' };
   }
   return JKC_ORG;
 }
@@ -243,7 +243,7 @@ const eventLd = (e) => ({
     name: isJkc(e) && e.venue ? `${JKC_ORG.name}, ${e.venue}` : eventOrg(e).name,
     address: { '@type': 'PostalAddress', ...(eventOrg(e).street ? { streetAddress: eventOrg(e).street } : {}), addressLocality: 'Jonava', ...(isJkc(e) ? { postalCode: 'LT-55158' } : {}), addressCountry: 'LT' },
   },
-  organizer: { '@type': 'Organization', name: eventOrg(e).name, ...(eventOrg(e).home ? { url: eventOrg(e).home } : {}) },
+  organizer: { '@type': 'Organization', name: eventOrg(e).organizer || eventOrg(e).name, ...(eventOrg(e).home ? { url: eventOrg(e).home } : {}) },
 });
 
 const CUISINE = { pizza: 'pica', burger: 'mėsainiai', kebab: 'kebabai', sushi: 'sušiai', asian: 'Azijos', chinese: 'kinų', italian: 'itališka', coffee_shop: 'kava', regional: 'vietinė', lithuanian: 'lietuviška', chicken: 'vištiena', sandwich: 'sumuštiniai', ice_cream: 'ledai', cake: 'pyragai', international: 'įvairi' };
@@ -676,6 +676,7 @@ export function eventPage(e, ctx) {
         <div><dt>Data</dt><dd>${when}</dd></div>
         ${e.time ? html`<div><dt>Laikas</dt><dd>${e.time}</dd></div>` : ''}
         <div><dt>Vieta</dt><dd>${place ? html`<a href="${u(`/lankytinos-vietos/${org.placeSlug}/`)}">${org.name}</a>` : org.name}${isJkc(e) && e.venue ? html`, ${e.venue}` : ''}<br><span class="facts__sub">${org.address}</span></dd></div>
+        ${org.organizer ? html`<div><dt>Organizatorius</dt><dd>${org.organizer}</dd></div>` : ''}
         ${d.price ? html`<div><dt>Kaina</dt><dd>${d.price}</dd></div>` : ''}
       </dl>
       ${d.tickets

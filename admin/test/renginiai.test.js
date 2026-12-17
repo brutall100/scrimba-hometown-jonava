@@ -12,7 +12,8 @@ const answer = (arr) => async (url, opt) => {
   answer.sent = JSON.parse(opt.body);
   return Response.json({ candidates: [{ content: { parts: [{ text: `Radau:\n\`\`\`json\n${JSON.stringify(arr)}\n\`\`\`` }] } }] });
 };
-const ok = (extra = {}) => ({ pavadinimas: 'KD Legacy kalėdinis šokių koncertas', data: '2026-12-22', laikas: '18:00', vieta: 'KD Legacy studija', adresas: 'Turgaus g. 11, Jonava', kaina: 'Nemokamai', nuoroda: 'https://kdlegacy.lt/renginiai', ...extra });
+// Renginio vieta (kur vyks) ir organizatorius – skirtingi dalykai
+const ok = (extra = {}) => ({ pavadinimas: 'KD Legacy kalėdinis šokių koncertas', data: '2026-12-22', laikas: '18:00', vieta: 'Jonavos kultūros centras, Mažoji salė', adresas: 'Žeimių g. 15, Jonava', organizatorius: 'KD Legacy šokių studija', kaina: 'Nemokamai', nuoroda: 'https://kdlegacy.lt/renginiai', ...extra });
 
 test('DI paieška: Gemini su Google paieška; priimami tik tikri, būsimi, su šaltiniu', async () => {
   const find = eventFinder({ key: 'k', model: 'm', now: () => NOW, fetch: answer([
@@ -26,12 +27,13 @@ test('DI paieška: Gemini su Google paieška; priimami tik tikri, būsimi, su š
   ]) });
   const list = await find();
   assert.deepEqual(list.map((e) => e.title), ['KD Legacy kalėdinis šokių koncertas', 'X']);
-  assert.deepEqual(list[0], { title: 'KD Legacy kalėdinis šokių koncertas', date: '2026-12-22', time: '18:00', place: 'KD Legacy studija', address: 'Turgaus g. 11, Jonava', price: 'Nemokamai', url: 'https://kdlegacy.lt/renginiai' });
+  assert.deepEqual(list[0], { title: 'KD Legacy kalėdinis šokių koncertas', date: '2026-12-22', time: '18:00', place: 'Jonavos kultūros centras, Mažoji salė', address: 'Žeimių g. 15, Jonava', organizer: 'KD Legacy šokių studija', price: 'Nemokamai', url: 'https://kdlegacy.lt/renginiai' });
   assert.equal(list[1].time, ''); // neaiškus laikas – be laiko
   assert.deepEqual(answer.sent.tools, [{ google_search: {} }]);
   const prompt = JSON.stringify(answer.sent);
   assert.match(prompt, /2026-12-17/);
   assert.match(prompt, /Jonavos kultūros centr/); // JKC renginių neieškoti – juos jau turime
+  assert.match(prompt, /kur vyks renginys, ne organizatoriaus/); // vieta ≠ organizatoriaus adresas
   // Be rakto – nieko neieško
   assert.deepEqual(await eventFinder({ key: '', model: 'm', fetch: async () => { throw new Error('ne'); } })(), []);
 });
@@ -61,7 +63,7 @@ const row = (title) => db.prepare('SELECT * FROM renginiai WHERE pavadinimas = ?
 
 test('renginiai: DI radiniai laukia patvirtinimo; JKC dublikatai ir jau atmesti – praleidžiami', async () => {
   found = [
-    { title: 'KD Legacy kalėdinis šokių koncertas', date: '2026-12-22', time: '18:00', place: 'KD Legacy studija', address: 'Turgaus g. 11, Jonava', price: 'Nemokamai', url: 'https://kdlegacy.lt/renginiai' },
+    { title: 'KD Legacy kalėdinis šokių koncertas', date: '2026-12-22', time: '18:00', place: 'Jonavos kultūros centras, Mažoji salė', address: 'Žeimių g. 15, Jonava', organizer: 'KD Legacy šokių studija', price: 'Nemokamai', url: 'https://kdlegacy.lt/renginiai' },
     { title: 'Česlovas Gabalis ir Pelenai – Bryan Adams Jonavoje', date: '2026-12-28', time: '18:00', place: 'JKC', address: '', price: '', url: 'https://x.lt/a' },
   ];
   assert.equal((await post('/valdymas/renginiai/ieskoti')).status, 303);
@@ -78,8 +80,12 @@ test('renginiai: DI radiniai laukia patvirtinimo; JKC dublikatai ir jau atmesti 
 
 test('renginiai: patvirtinus – svetainės faile (su pataisymais), atmestas daugiau nesiūlomas, ištrintas dingsta', async () => {
   const id = row('KD Legacy kalėdinis šokių koncertas').id;
-  assert.equal((await post(`/valdymas/renginiai/${id}/rodyti`, { pavadinimas: 'KD Legacy kalėdinis koncertas', data: '2026-12-22', laikas: '18:30', vieta: 'KD Legacy studija', adresas: 'Turgaus g. 11, Jonava', kaina: 'Nemokamai', nuoroda: 'https://kdlegacy.lt/renginiai' })).status, 303);
-  assert.deepEqual(published(), [{ date: '2026-12-22', time: '18:30', venue: '', title: 'KD Legacy kalėdinis koncertas', url: 'https://kdlegacy.lt/renginiai', source: 'panele', place: 'KD Legacy studija', address: 'Turgaus g. 11, Jonava', details: { image: '', about: [], price: 'Nemokamai', tickets: '' } }]);
+  // Laukeliai aiškūs: kur vyks ≠ organizatorius
+  const html = await page();
+  assert.match(html, /Renginio vieta <span class="opt">\(kur vyks\)<\/span>/);
+  assert.match(html, /Organizatorius <span class="opt">\(nebūtina\)<\/span><input name="organizatorius"[^>]*value="KD Legacy šokių studija"/);
+  assert.equal((await post(`/valdymas/renginiai/${id}/rodyti`, { pavadinimas: 'KD Legacy kalėdinis koncertas', data: '2026-12-22', laikas: '18:30', vieta: 'Jonavos kultūros centras, Mažoji salė', adresas: 'Žeimių g. 15, Jonava', organizatorius: 'KD Legacy šokių studija', kaina: 'Nemokamai', nuoroda: 'https://kdlegacy.lt/renginiai' })).status, 303);
+  assert.deepEqual(published(), [{ date: '2026-12-22', time: '18:30', venue: '', title: 'KD Legacy kalėdinis koncertas', url: 'https://kdlegacy.lt/renginiai', source: 'panele', place: 'Jonavos kultūros centras, Mažoji salė', address: 'Žeimių g. 15, Jonava', organizer: 'KD Legacy šokių studija', details: { image: '', about: [], price: 'Nemokamai', tickets: '' } }]);
   // Atmetamas kitas radinys – kitą kartą nebesiūlomas
   found = [{ title: 'Kavinės vakaras', date: '2026-12-23', time: '', place: 'Kavinė', address: '', price: '', url: 'https://kavine.lt' }];
   await post('/valdymas/renginiai/ieskoti');

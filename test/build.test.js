@@ -745,11 +745,13 @@ test('kiti renginiai (ticketmarket.lt): rodomi su savo vieta ir šaltiniu, be pl
 
 test('panelėje patvirtinti renginiai (pvz., šokių studija) rodomi su savo vieta, adresu ir šaltiniu', async () => {
   const { data, out } = setup();
-  writeFileSync(join(data, 'renginiai-panele.json'), JSON.stringify([{ date: '2026-12-12', time: '18:00', venue: '', title: 'KD Legacy kalėdinis koncertas', url: 'https://kdlegacy.lt/renginiai', source: 'panele', place: 'KD Legacy studija', address: 'Turgaus g. 11, Jonava', details: { image: '', about: [], price: 'Nemokamai', tickets: '' } }]));
+  writeFileSync(join(data, 'renginiai-panele.json'), JSON.stringify([{ date: '2026-12-12', time: '18:00', venue: '', title: 'KD Legacy kalėdinis koncertas', url: 'https://kdlegacy.lt/renginiai', source: 'panele', place: 'Jonavos krašto muziejus', address: 'Žeimių g. 13, Jonava', organizer: 'KD Legacy šokių studija', details: { image: '', about: [], price: 'Nemokamai', tickets: '' } }]));
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T08:00:00Z') });
   const ev = page(out, 'renginiai/renginiai/index.html');
   assert.match(ev, /<h1 class="evd__title">KD Legacy kalėdinis koncertas<\/h1>/);
-  assert.match(ev, /<dt>Vieta<\/dt><dd>KD Legacy studija<br><span class="facts__sub">Turgaus g\. 11, Jonava<\/span>/);
+  assert.match(ev, /<dt>Vieta<\/dt><dd>Jonavos krašto muziejus<br><span class="facts__sub">Žeimių g\. 13, Jonava<\/span>/);
+  assert.match(ev, /<dt>Organizatorius<\/dt><dd>KD Legacy šokių studija<\/dd>/);
+  assert.match(ev, /"organizer":\{"@type":"Organization","name":"KD Legacy šokių studija"/);
   assert.match(ev, /Informacija – <a href="https:\/\/kdlegacy\.lt\/renginiai"[^>]*>kdlegacy\.lt<\/a>/);
   assert.match(ev, /Bilietai ir informacija – kdlegacy\.lt/);
   assert.match(page(out, 'renginiai/index.html'), /Kiti renginiai – [\s\S]*?kdlegacy\.lt/);
