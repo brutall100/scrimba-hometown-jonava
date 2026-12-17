@@ -20,6 +20,7 @@ const HERE = fileURLToPath(new URL('.', import.meta.url));
 
 export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fetch, findEvents, now } = {}) {
   const db = cfg.db ?? openDb(cfg.dataDir);
+  v.setSite(cfg.siteUrl);
   const pendingDir = join(cfg.dataDir, 'laukia');
   const localDir = join(cfg.dataDir, 'viesa');
   mkdirSync(pendingDir, { recursive: true });

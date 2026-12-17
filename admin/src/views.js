@@ -37,6 +37,10 @@ const NAV = [
   ['/valdymas/slaptazodis', 'Slaptažodis'],
 ];
 
+// Svetainės adresas mygtukui „Į svetainę“ (nustatoma paleidžiant panelę)
+let SITE = '/';
+export const setSite = (url) => { SITE = url ? `${String(url).replace(/\/$/, '')}/` : '/'; };
+
 export function panel({ title, user, path, body, ok, error }) {
   return shell({
     title,
@@ -44,7 +48,7 @@ export function panel({ title, user, path, body, ok, error }) {
     body: html`<header class="bar">
   <a class="bar__brand" href="/valdymas/">Jonavos gidas <span>valdymas</span></a>
   <nav aria-label="Valdymo meniu"><ul>${NAV.filter(([, , role]) => !role || user.role === role).map(([href, label]) => html`<li><a href="${href}"${path === href ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
-  <form method="post" action="/valdymas/atsijungti" class="bar__out">${csrfField(user.csrf)}<span>${user.vardas}</span><button class="link" type="submit">Atsijungti</button></form>
+  <form method="post" action="/valdymas/atsijungti" class="bar__out">${csrfField(user.csrf)}<a class="bar__site" href="${SITE}">← Į svetainę</a><span>${user.vardas}</span><button class="link" type="submit">Atsijungti</button></form>
 </header>
 <main class="main">
   <h1>${title}</h1>

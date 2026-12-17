@@ -87,6 +87,14 @@ test('prisijungus paliekama žyma „valdytojas“: svetainė parodo ⚙ mygtuk�
   assert.ok(!bad.headers.getSetCookie().some((c) => c.startsWith('valdytojas=')));
 });
 
+test('panelės viršuje – mygtukas „Į svetainę“ (be atsijungimo) visuose puslapiuose', async () => {
+  const { cookie } = await login('ruta', 'labai-slaptas-2');
+  for (const path of ['/valdymas/', '/valdymas/ikelti', '/valdymas/renginiai', '/valdymas/temos']) {
+    const page = await (await get(path, cookie)).text();
+    assert.match(page, /<a class="bar__site" href="https:\/\/svetaine\.test\/">← Į svetainę<\/a>/, path);
+  }
+});
+
 test('be CSRF žetono forma atmetama', async () => {
   const { cookie } = await login('savininkas', 'labai-slaptas-1');
   const res = await post('/valdymas/temos', new URLSearchParams({ pavadinimas: 'Sportas' }), cookie);
