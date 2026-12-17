@@ -3,7 +3,7 @@ import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, 
 import { parseHours, formatHours } from './hours.js';
 import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
-import { vilnius, pulse, phase, agoText, plural } from './gyvai.js';
+import { vilnius, pulse, phase, agoText } from './gyvai.js';
 import { newsTopic } from './temos.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
@@ -462,18 +462,25 @@ function planSection(ctx) {
 </section>`;
 }
 
-// „Visi renginiai“: kalendoriaus lapelis (iki kurio mėnesio ir kiek renginių), už jo – kitų renginių plakatai
+// Dažniausios renginių temos daugiskaita („Koncertai, kinas, sportas“) – bendrinė „Renginys“ neskaičiuojama
+const TOPIC_WORDS = { Sportas: 'sportas', Kinas: 'kinas', Šokiai: 'šokiai', Humoras: 'humoras', Teatras: 'spektakliai', Koncertas: 'koncertai', Paroda: 'parodos' };
+export function eventTopics(events, n = 3) {
+  const count = new Map();
+  for (const e of events) { const w = TOPIC_WORDS[eventKind(e).label]; if (w) count.set(w, (count.get(w) ?? 0) + 1); }
+  return capitalize([...count].sort((a, b) => b[1] - a[1]).slice(0, n).map(([w]) => w).join(', '));
+}
+// „Visi renginiai“: kairėje 3 kitų renginių plakatų puokštė, dešinėje – lapelis „IKI <mėn.> / kiek renginių“
 const allEventsLink = (events, agenda) => {
   const posters = events.filter((e) => !agenda.includes(e) && !isLogo(e) && posterOf(e)).slice(0, 3).map(posterOf);
-  const first = events[0]?.date, last = events.at(-1)?.date;
-  const months = first ? (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1 : 0;
-  const sub = months > 1 ? `${day.month(first)} – ${day.month(last).toLowerCase()} · ${months}\u00a0${plural(months, 'mėnuo', 'mėnesiai', 'mėnesių')}` : first ? day.month(first) : '';
+  const last = events.at(-1)?.date;
+  const topics = eventTopics(events);
   return html`<a class="weekall" href="${u('/renginiai/')}">
-    <span class="weekall__pile">${posters.length ? html`<span class="weekall__stack" aria-hidden="true">${posters.map((p) => html`<img src="${p}" alt="" loading="lazy" decoding="async">`)}</span>` : ''}${last ? html`<span class="weekall__cal" aria-hidden="true"><i>IKI ${day.monthShort(last).toUpperCase()}.</i><b>${events.length}</b></span>` : ''}</span>
-    <span class="weekall__txt"><b class="weekall__title">Visi renginiai <span class="sr-only">(${events.length})</span></b>${sub ? html`<span class="weekall__sub">${sub}</span>` : ''}</span>
-    ${icon('i-arrow', 'icon weekall__go')}
+    ${posters.length ? html`<span class="weekall__fan" aria-hidden="true">${posters.map((p) => html`<img src="${p}" alt="" loading="lazy" decoding="async">`)}</span>` : ''}
+    <span class="weekall__txt"><b class="weekall__title">Visi renginiai ${last ? html`<span class="sr-only">(${events.length}, iki ${MONTHS_GEN[Number(last.slice(5, 7)) - 1]})</span>` : ''}</b>${topics ? html`<span class="weekall__sub">${topics}</span>` : ''}</span>
+    ${last ? html`<span class="weekall__cal" aria-hidden="true"><i>IKI ${day.monthShort(last).toUpperCase()}.</i><b>${events.length}</b></span>` : icon('i-arrow', 'icon weekall__go')}
   </a>`;
 };
+const MONTHS_GEN = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
 
 export function home(ctx) {
   const { weather: w, events, places, food, news } = ctx;

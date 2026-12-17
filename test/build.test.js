@@ -893,17 +893,26 @@ test('pradžia: „Šią savaitę J♥navoje“ – be aprašymo; „Visi rengin
   assert.doesNotMatch(sec, /class="lead"/);
   const list = sec.indexOf('<ol class="agenda">'), all = sec.indexOf('Visi renginiai'), credit = sec.indexOf('Jonavos kultūros centras (jkc.lt)');
   assert.ok(list > 0 && all > list && credit > list, 'mygtukas ir šaltiniai – po sąrašu');
-  // „Visi renginiai“ – kalendoriaus lapelis (iki kada ir kiek) su kitų renginių plakatais „už nugaros“
+  // „Visi renginiai“ – plakatų puokštė ir kalendoriaus lapelis (iki kada ir kiek)
   const link = sec.match(/<a class="weekall" href="\/renginiai\/">[\s\S]*?<\/a>/)?.[0];
   assert.ok(link, 'yra nuoroda „Visi renginiai“');
   // Visi būsimi renginiai – kaip renginių puslapio ld+json
   const events = [...page(out, 'renginiai/index.html').matchAll(/"@type":"Event"[^]*?"startDate":"(\d{4}-\d{2}-\d{2})/g)].map((m) => ({ date: m[1] }));
   const last = events.map((e) => e.date).sort().at(-1);
   const short = ['sau', 'vas', 'kov', 'bal', 'geg', 'bir', 'lie', 'rgp', 'rgs', 'spa', 'lap', 'gru'][Number(last.slice(5, 7)) - 1].toUpperCase();
-  assert.match(link, new RegExp(`<span class="weekall__cal" aria-hidden="true"><i>IKI ${short}\\.</i><b>${events.length}</b></span>`));
-  assert.match(link, /<span class="weekall__stack" aria-hidden="true">(<img src="[^"]+" alt="" loading="lazy" decoding="async">){1,3}<\/span>/);
-  assert.match(link, /<b class="weekall__title">Visi renginiai <span class="sr-only">\(\d+\)<\/span><\/b><span class="weekall__sub">Gruodis( – \p{L}+ · \d+\u00a0mėn\p{L}+)?<\/span>/u);
+  // Kairėje – 3 plakatų puokštė, viduryje – pavadinimas ir dažniausios temos, dešinėje – lapelis vietoj rodyklės
+  assert.match(link, /^<a class="weekall" href="\/renginiai\/">\s*<span class="weekall__fan" aria-hidden="true">(<img src="[^"]+" alt="" loading="lazy" decoding="async">){1,3}<\/span>/);
+  assert.match(link, /<b class="weekall__title">Visi renginiai <span class="sr-only">\(\d+, iki \p{L}+\)<\/span><\/b><span class="weekall__sub">\p{Lu}\p{Ll}+(, \p{Ll}+){0,2}<\/span>/u);
+  assert.match(link, new RegExp(`<span class="weekall__cal" aria-hidden="true"><i>IKI ${short}\\.</i><b>${events.length}</b></span>\\s*</a>$`));
+  assert.doesNotMatch(link, /i-arrow/);
   // Plakatai – ne tų renginių, kurie jau sąraše viršuje
   const shown = [...sec.slice(0, sec.indexOf('weekall')).matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
   for (const [, src] of link.matchAll(/<img src="([^"]+)"/g)) assert.ok(!shown.includes(src), src);
+});
+
+test('„Visi renginiai“ temos: dažniausios pirmos, daugiskaita; bendrinė „Renginys“ – ne', async () => {
+  const { eventTopics } = await import('../src/pages.js');
+  const ev = (title) => ({ title, venue: '' });
+  assert.equal(eventTopics([ev('Koncertas A'), ev('Koncertas B'), ev('Animacinis kino filmas'), ev('Hipocredit – Rytas'), ev('Kalėdinis vakaras'), ev('Spektaklis (rež. X)')]), 'Koncertai, kinas, sportas');
+  assert.equal(eventTopics([ev('Kalėdinis vakaras')]), '');
 });
