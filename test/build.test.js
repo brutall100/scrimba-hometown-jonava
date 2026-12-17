@@ -485,7 +485,8 @@ test('viktorina: puslapis su duomenimis naršyklei, nuoroda į viktorina.live, k
   const json = JSON.parse(v.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/)[1]);
   assert.ok(json.facts.length >= 10 && json.places.some((p) => p.img));
   assert.ok(json.facts.every((f) => f.href.startsWith('/lankytinos-vietos/') && f.pn));
-  assert.match(v, /href="https:\/\/viktorina\.live"[^>]*target="_blank"/);
+  // Į kitą savininko svetainę – tame pačiame lange, su širdelės šuoliu
+  assert.match(v, /href="https:\/\/viktorina\.live" data-jump="viktorina\.live"/);
   assert.ok(existsSync(join(out, 'js/viktorina.js')));
   assert.match(page(out, 'index.html'), /href="\/viktorina\/"/);
   assert.match(page(out, 'renginiai/index.html'), /href="\/viktorina\/"/); // poraštėje
@@ -968,4 +969,33 @@ test('sporto renginių ženkliukas pagal sporto šaką', async () => {
   assert.equal(e('Tinklinio turnyras'), '🏐');
   assert.equal(e('Kalėdinis bėgimas'), '🏃');
   assert.equal(e('Šachmatų čempionatas'), '🏅');
+});
+
+test('savininko projektai: poraštėje „Kiti mano projektai“, renginio puslapyje – Pasitūsinam, nuorodos su širdelės šuoliu', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const home = page(out, 'index.html');
+  const foot = home.match(/<footer[\s\S]*<\/footer>/)[0];
+  assert.match(foot, /<h2>Kiti mano projektai<\/h2>/);
+  for (const [href, name, jump] of [
+    ['https://viktorina.live', 'Viktorina.live', 'viktorina.live'],
+    ['https://play.google.com/store/apps/details?id=lt.pasitusinam.app', 'Pasitūsinam', 'Pasitūsinam'],
+    ['https://nuogasiela.lt', 'Nuoga Siela', 'nuogasiela.lt'],
+    ['https://palydekmane.lt', 'Palydėk mane', 'palydekmane.lt'],
+  ]) {
+    const a = foot.match(new RegExp(`<a class="proj" href="${href.replace(/[.?]/g, '\\$&')}" data-jump="${jump}">[\\s\\S]*?</a>`))?.[0];
+    assert.ok(a, name);
+    assert.match(a, new RegExp(`<img src="/img/projektai/[a-z]+\\.webp" alt="" width="40" height="40" loading="lazy">`));
+    assert.match(a, new RegExp(`<b>${name}</b>`));
+  }
+  assert.ok(existsSync(join(out, 'img/projektai/pasitusinam.webp')));
+  // Viktorina: gyvos viktorinos mygtukas – su šuoliu (tame pačiame lange)
+  assert.match(home, /<a class="btn btn--line" href="https:\/\/viktorina\.live" data-jump="viktorina\.live">Žaisti gyvai/);
+  // Renginio puslapis: „Nėra su kuo eiti?“ – Pasitūsinam
+  const list = page(out, 'renginiai/index.html');
+  const ev = page(out, `renginiai/${list.match(/href="\/renginiai\/([^/"]+)\/"/)[1]}/index.html`);
+  assert.match(ev, /<a class="buddy" href="https:\/\/play\.google\.com\/store\/apps\/details\?id=lt\.pasitusinam\.app" data-jump="Pasitūsinam">[\s\S]*Nėra su kuo eiti\?[\s\S]*<\/a>/);
+  // Naršyklėje – šuolio animacija
+  assert.match(page(out, 'js/site.js'), /a\[data-jump\]/);
+  assert.match(page(out, 'css/site.css'), /\.jump__heart \{/);
 });

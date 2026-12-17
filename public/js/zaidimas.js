@@ -87,7 +87,9 @@ function result() {
   if (live) {
     const cta = el('div', 'quiz__live');
     cta.append(el('p', 'quiz__livetitle', 'Žaiskite gyvai su draugais'), el('p', 'quiz__more', 'Daugiau klausimų ir varžybos realiu laiku.'));
-    cta.append(link(live, `Atidaryti ${live.replace(/^https?:\/\//, '')}`, 'btn btn--primary', true));
+    const go = link(live, `Atidaryti ${live.replace(/^https?:\/\//, '')}`, 'btn btn--primary');
+    go.dataset.jump = live.replace(/^https?:\/\//, ''); // širdelės šuolis (site.js)
+    cta.append(go);
     card.append(cta);
   }
   box.replaceChildren(card);

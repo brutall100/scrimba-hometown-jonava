@@ -263,3 +263,26 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObse
   items.forEach((el, i) => { el.classList.add('rv'); el.style.setProperty('--d', `${(i % 4) * 70}ms`); seen.observe(el); });
   root.classList.add('reveal');
 }
+
+// Širdelės šuolis: nuoroda į kitą savininko projektą (data-jump) – širdelė išsipučia per visą ekraną,
+// „Keliaujame į …“, ir atsidaro kita svetainė tame pačiame lange. Be judesio (nustatymas) – iškart.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[data-jump]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  e.preventDefault();
+  const box = document.createElement('div');
+  box.className = 'jump';
+  box.setAttribute('role', 'status');
+  // Ratas išsiplečia nuo paspaudimo vietos iki toliausio ekrano kampo (spalvotas ratas – lengva naršyklei)
+  const x = e.clientX || innerWidth / 2, y = e.clientY || innerHeight / 2;
+  box.style.setProperty('--x', `${x}px`);
+  box.style.setProperty('--y', `${y}px`);
+  box.style.setProperty('--s', Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) / 20) + 1);
+  box.innerHTML = '<span class="jump__bg"></span><svg class="jump__heart" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></svg><p class="jump__text"></p>';
+  box.querySelector('.jump__text').textContent = `Keliaujame į ${a.dataset.jump}…`;
+  document.body.append(box);
+  setTimeout(() => { location.href = a.href; }, 750);
+});
+// Grįžus mygtuku „Atgal“ (puslapis iš atminties) – širdelės nebelieka
+addEventListener('pageshow', () => document.querySelectorAll('.jump').forEach((n) => n.remove()));

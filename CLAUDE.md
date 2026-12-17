@@ -67,15 +67,17 @@ cd admin && npm test     # panelės testai
 
 Aldas turi ir kitų projektų. Kur tinka – siūlyk juos susieti su jonava.eu (tai „integracija“, ne reklamos juostos).
 
-| Projektas | Kas tai | Dabar |
+| Projektas | Kas tai | Kur susieta |
 |---|---|---|
-| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina gyvai su prizais | Susieta: „Žaisti gyvai – viktorina.live“ (`QUIZ_LIVE_URL`) prie viktorinos |
-| pasitusinam.lt | Programėlė (svetainė dar neveikia – domenas „parked“; API `api.pasitusinam.lt` tame pačiame serveryje) | Nesusieta – kas tai, paklausti Aldo |
-| nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti („Kas guli ant širdies?“) | Nesusieta |
-| palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Nesusieta |
+| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina su prizais; Android programėlė `lt.viktorina.live` | Viktorinos mygtukai „Žaisti gyvai“, poraštė |
+| Pasitūsinam | Android programėlė `lt.pasitusinam.app` (Google Play): rask kompaniją šiandienos planams – žmonės netoliese, „Noriu prisijungti“; 20+. Svetainė pasitusinam.lt dar neveikia | Renginio puslapyje „Nėra su kuo eiti?“, poraštė |
+| nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti. Programėlė `lt.nuogasiela.app` dar tik vidiniame testavime – nuoroda į svetainę | Poraštė |
+| palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Poraštė |
+
+Sąrašas – `src/site.config.js` (`projects`), ženkliukai – `public/img/projektai/<id>.webp`.
 
 - Siek, kad žmogus norėtų paspausti: nuoroda ten, kur ji natūrali (viktorina → viktorina.live), su trumpu „kodėl“.
-- **Perėjimas** iš jonava.eu į kitą Aldo svetainę – ypatingas, ne paprasta nuoroda (bendra animacija, pvz. širdelė / užrašas „Keliaujame į …“). Tas pats stilius visiems projektams.
+- **Perėjimas** į kitą Aldo svetainę – „širdelės šuolis“: nuorodai `data-jump="<pavadinimas>"` (tame pačiame lange, be `target=_blank`); `public/js/site.js` – oranžinis ratas nuo paspaudimo vietos, plakanti širdelė ir „Keliaujame į …“. Be judesio (naršyklės nustatymas) – iškart.
 - Poraštėje gali būti blokas „Kiti mano projektai“.
 - **Jautrios temos:** „Nuoga Siela“ ir „Palydėk mane“ – tik ramiai ir pagarbiai. Niekada šalia kriminalų, nelaimių ar mirčių naujienų, jokių iššokančių langų ir skubinimo.
 

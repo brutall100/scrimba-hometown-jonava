@@ -137,6 +137,10 @@ ${body}
       </ul>
     </div>
   </div>
+  <div class="foot__more wrap">
+    <h2>Kiti mano projektai</h2>
+    <ul class="projs">${cfg.projects.map((pr) => html`<li><a class="proj" href="${pr.url}" data-jump="${pr.jump}"><img src="${u(`/img/projektai/${pr.id}.webp`)}" alt="" width="40" height="40" loading="lazy"><span><b>${pr.name}</b><small>${pr.text}</small></span></a></li>`)}</ul>
+  </div>
   <div class="foot__bottom wrap">
     <p>Svetainę sukūrė ${cfg.creatorUrl ? html`<a href="${cfg.creatorUrl}"${NEW_TAB}>${cfg.creator}</a>` : html`<strong>${cfg.creator}</strong>`}</p>
   </div>
@@ -562,7 +566,7 @@ ${planSection(ctx)}
       <p class="lead">10 klausimų apie miestą: atpažinkite vietas iš nuotraukų ir pasitikrinkite, ką žinote apie Jonavos istoriją.</p>
     </div>
     <p class="quizband__btns"><a class="btn btn--primary" href="${u('/viktorina/')}">Pradėti viktoriną ${icon('i-arrow')}</a>
-    ${cfg.quizLiveUrl ? html`<a class="btn btn--line" href="${cfg.quizLiveUrl}"${NEW_TAB}>Žaisti gyvai – ${cfg.quizLiveUrl.replace(/^https?:\/\//, '')} ${icon('i-ext')}</a>` : ''}</p>
+    ${cfg.quizLiveUrl ? html`<a class="btn btn--line" href="${cfg.quizLiveUrl}" data-jump="${cfg.quizLiveUrl.replace(/^https?:\/\//, '')}">Žaisti gyvai – ${cfg.quizLiveUrl.replace(/^https?:\/\//, '')} ${icon('i-arrow')}</a>` : ''}</p>
   </div>
 </section>
 
@@ -725,6 +729,12 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas, parodos ir spor
   });
 }
 
+// „Nėra su kuo eiti?“ – savininko programėlė Pasitūsinam (kompanija šiandienos planams)
+const buddy = () => {
+  const pr = cfg.projects.find((x) => x.id === 'pasitusinam');
+  return pr ? html`<a class="buddy" href="${pr.url}" data-jump="${pr.jump}"><img src="${u(`/img/projektai/${pr.id}.webp`)}" alt="" width="44" height="44" loading="lazy"><span><b>Nėra su kuo eiti?</b><small>Pasitūsinam programėlėje rasi kompaniją · 20+</small></span>${icon('i-arrow', 'icon buddy__go')}</a>` : '';
+};
+
 // ---------- Vienas renginys ----------
 export function eventPage(e, ctx) {
   const d = e.details ?? {};
@@ -759,6 +769,7 @@ export function eventPage(e, ctx) {
         : e.url ? html`<a class="btn btn--primary btn--block" href="${safeUrl(e.url)}"${NEW_TAB}>${/nemok/i.test(d.price ?? '') ? 'Daugiau informacijos' : 'Bilietai ir informacija'} – ${org.site || 'organizatorius'} ${icon('i-ext')}</a>` : ''}
       <a class="btn btn--line btn--block" href="${u(`/renginiai/${e.slug}/renginys.ics`)}" download>${icon('i-cal')} Įsidėti į kalendorių</a>
       ${place ? html`<a class="btn btn--line btn--block" href="${mapsLink(place.lat, place.lon)}"${NEW_TAB}>${icon('i-route')} Kaip nuvykti</a>` : ''}
+      ${buddy()}
     </aside>
   </div>
   ${nearFood.length ? html`<section class="section" aria-labelledby="food-near-h">
@@ -858,7 +869,7 @@ ${pageHead('Ar pažįsti Jonavą?', '10 klausimų apie miestą: atpažinkite vie
 <div class="wrap quiz" id="quiz" data-live="${live}">
   <div class="quiz__start">
     <button class="btn btn--primary" type="button" id="quiz-go">Pradėti</button>
-    ${live ? html`<a class="btn btn--line" href="${live}"${NEW_TAB}>Žaisti gyvai su draugais – ${live.replace(/^https?:\/\//, '')} ${icon('i-ext')}</a>` : ''}
+    ${live ? html`<a class="btn btn--line" href="${live}" data-jump="${live.replace(/^https?:\/\//, '')}">Žaisti gyvai su draugais – ${live.replace(/^https?:\/\//, '')} ${icon('i-arrow')}</a>` : ''}
   </div>
   <noscript><p class="note">Viktorinai reikia JavaScript.</p></noscript>
   <div class="quiz__box" id="quiz-box" aria-live="polite"></div>
