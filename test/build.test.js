@@ -893,5 +893,17 @@ test('pradžia: „Šią savaitę J♥navoje“ – be aprašymo; „Visi rengin
   assert.doesNotMatch(sec, /class="lead"/);
   const list = sec.indexOf('<ol class="agenda">'), all = sec.indexOf('Visi renginiai'), credit = sec.indexOf('Jonavos kultūros centras (jkc.lt)');
   assert.ok(list > 0 && all > list && credit > list, 'mygtukas ir šaltiniai – po sąrašu');
-  assert.match(sec, /<a class="btn btn--line week__all" href="\/renginiai\/">Visi renginiai <span class="count">\d+<\/span>/);
+  // „Visi renginiai“ – kalendoriaus lapelis (iki kada ir kiek) su kitų renginių plakatais „už nugaros“
+  const link = sec.match(/<a class="weekall" href="\/renginiai\/">[\s\S]*?<\/a>/)?.[0];
+  assert.ok(link, 'yra nuoroda „Visi renginiai“');
+  // Visi būsimi renginiai – kaip renginių puslapio ld+json
+  const events = [...page(out, 'renginiai/index.html').matchAll(/"@type":"Event"[^]*?"startDate":"(\d{4}-\d{2}-\d{2})/g)].map((m) => ({ date: m[1] }));
+  const last = events.map((e) => e.date).sort().at(-1);
+  const short = ['sau', 'vas', 'kov', 'bal', 'geg', 'bir', 'lie', 'rgp', 'rgs', 'spa', 'lap', 'gru'][Number(last.slice(5, 7)) - 1].toUpperCase();
+  assert.match(link, new RegExp(`<span class="weekall__cal" aria-hidden="true"><i>IKI ${short}\\.</i><b>${events.length}</b></span>`));
+  assert.match(link, /<span class="weekall__stack" aria-hidden="true">(<img src="[^"]+" alt="" loading="lazy" decoding="async">){1,3}<\/span>/);
+  assert.match(link, /<b class="weekall__title">Visi renginiai <span class="sr-only">\(\d+\)<\/span><\/b><span class="weekall__sub">Gruodis( – \p{L}+ · \d+\u00a0mėn\p{L}+)?<\/span>/u);
+  // Plakatai – ne tų renginių, kurie jau sąraše viršuje
+  const shown = [...sec.slice(0, sec.indexOf('weekall')).matchAll(/<img src="([^"]+)"/g)].map((m) => m[1]);
+  for (const [, src] of link.matchAll(/<img src="([^"]+)"/g)) assert.ok(!shown.includes(src), src);
 });

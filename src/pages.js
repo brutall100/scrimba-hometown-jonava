@@ -3,7 +3,7 @@ import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, 
 import { parseHours, formatHours } from './hours.js';
 import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
-import { vilnius, pulse, phase, agoText } from './gyvai.js';
+import { vilnius, pulse, phase, agoText, plural } from './gyvai.js';
 import { newsTopic } from './temos.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
@@ -462,6 +462,19 @@ function planSection(ctx) {
 </section>`;
 }
 
+// „Visi renginiai“: kalendoriaus lapelis (iki kurio mėnesio ir kiek renginių), už jo – kitų renginių plakatai
+const allEventsLink = (events, agenda) => {
+  const posters = events.filter((e) => !agenda.includes(e) && !isLogo(e) && posterOf(e)).slice(0, 3).map(posterOf);
+  const first = events[0]?.date, last = events.at(-1)?.date;
+  const months = first ? (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1 : 0;
+  const sub = months > 1 ? `${day.month(first)} – ${day.month(last).toLowerCase()} · ${months}\u00a0${plural(months, 'mėnuo', 'mėnesiai', 'mėnesių')}` : first ? day.month(first) : '';
+  return html`<a class="weekall" href="${u('/renginiai/')}">
+    <span class="weekall__pile">${posters.length ? html`<span class="weekall__stack" aria-hidden="true">${posters.map((p) => html`<img src="${p}" alt="" loading="lazy" decoding="async">`)}</span>` : ''}${last ? html`<span class="weekall__cal" aria-hidden="true"><i>IKI ${day.monthShort(last).toUpperCase()}.</i><b>${events.length}</b></span>` : ''}</span>
+    <span class="weekall__txt"><b class="weekall__title">Visi renginiai <span class="sr-only">(${events.length})</span></b>${sub ? html`<span class="weekall__sub">${sub}</span>` : ''}</span>
+    ${icon('i-arrow', 'icon weekall__go')}
+  </a>`;
+};
+
 export function home(ctx) {
   const { weather: w, events, places, food, news } = ctx;
   const week = events.filter((e) => e.date <= ctx.weekEnd);
@@ -520,7 +533,7 @@ ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
   <h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę J${HEART}navoje</h2>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
   <div class="week__foot">
-    <a class="btn btn--line week__all" href="${u('/renginiai/')}">Visi renginiai${events.length ? html` <span class="count">${events.length}</span>` : ''} ${icon('i-arrow')}</a>
+    ${allEventsLink(events, agenda)}
     <div class="week__credits">${jkcCredit('plakatai')}${otherCredits(ctx)}</div>
   </div>
 </section>

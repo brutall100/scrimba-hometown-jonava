@@ -29,6 +29,7 @@ export const day = {
   weekday: (iso) => WEEKDAYS[parts(iso).wd],
   weekdayShort: (iso) => WEEKDAYS_SHORT[parts(iso).wd],
   monthShort: (iso) => MONTHS_SHORT[parts(iso).m],
+  month: (iso) => MONTHS_NOM[parts(iso).m],
   monthName: (iso) => `${MONTHS_NOM[parts(iso).m]} ${parts(iso).y}`,
   num: (iso) => parts(iso).d,
 };
