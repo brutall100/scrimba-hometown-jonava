@@ -96,7 +96,7 @@ Sąrašas – `src/site.config.js` (`projects`), ženkliukai – `public/img/pro
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
-| Savaitgalio planas: laikrodis iki savaitgalio, trys užverstos kortos (vieta, pietūs, renginys) ir išsamus planas | `src/planas.js` (`makePlan`, `untilWeekend`), `public/js/savaitgalis.js` |
+| Savaitgalio planas: laikrodis iki savaitgalio; laikraštis „Šį savaitgalį J♥navoje“ (kiekvienai dienai vieta, pietūs, renginys – tą dieną visiems vienodas); „Pritaikyti man“ – 3 klausimai (diena, su kuo, nuotaika); rezultatas – dienos juosta (kompiuteryje gulsčia, telefone stati); vienam – Pasitūsinam | `src/planas.js` (`makePlan`, `prefs`, `weekendPaper`, `untilWeekend`), `public/js/savaitgalis.js` |
 | Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |
 | Programėlė (PWA): manifestas, „variklis“, puslapis `/programele/` | `src/sw.js`, `src/pages.js`, `public/js/programele.js` |
 | Naujienų temos (svetainė ir panelė) ir nuotrauka prie naujienos: vieta → temos nuotrauka iš panelės („Naujienų tema“) → temos kortelė | `src/temos.js`, `src/pages.js` (`newsPictures`) |

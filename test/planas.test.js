@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makePlan, weekend, untilWeekend, countdown } from '../src/planas.js';
+import { makePlan, weekend, untilWeekend, countdown, prefs, seeded, weekendPaper } from '../src/planas.js';
 
 const data = {
   center: [55.0723, 24.2797],
@@ -88,4 +88,58 @@ test('laikrodis iki savaitgalio: iki šeštadienio 00:00 Vilniaus laiku; savaitg
 test('laikrodis: dienos, valandos, minutės, sekundės (su nuliais priekyje)', () => {
   assert.deepEqual(countdown((((1 * 24 + 9) * 60 + 42) * 60 + 17) * 1000 + 400), { d: '1', h: '09', m: '42', s: '17' });
   assert.deepEqual(countdown(0), { d: '0', h: '00', m: '00', s: '00' });
+});
+
+const data2 = {
+  ...data,
+  events: [
+    { t: 'Koncertas', k: 'Koncertas', date: '2026-12-12', time: '18:00', href: '/r/k/' },
+    { t: 'Animacinis filmas vaikams', k: 'Kinas', date: '2026-12-12', time: '12:00', href: '/r/a/' },
+    { t: 'Krepšinis', k: 'Sportas', date: '2026-12-13', time: '17:00', href: '/r/s/' },
+  ],
+  places: [
+    ...data.places,
+    { n: 'Muziejus', cat: 'Istorija', lat: 55.0724, lon: 24.2796, href: '/v/m/' },
+    { n: 'Parkas', cat: 'Gamta', lat: 55.0726, lon: 24.2794, href: '/v/p/' },
+  ],
+};
+const WED = new Date('2026-12-09T10:00:00Z');
+
+test('planas pasirinktai dienai: tik tos dienos renginiai', () => {
+  for (let i = 0; i < 10; i++) {
+    const p = makePlan(data2, WED, Math.random, { date: '2026-12-13' });
+    assert.equal(p.date, '2026-12-13');
+    assert.equal(p.steps.find((s) => s.kind === 'event').title, 'Krepšinis');
+  }
+});
+
+test('planas pagal atsakymus: su vaikais – vaikiškas renginys, ne baras; kultūra – istorija/architektūra', () => {
+  const kids = prefs('kids', 'fun');
+  for (let i = 0; i < 20; i++) {
+    const p = makePlan(data2, WED, Math.random, { date: '2026-12-12', ...kids });
+    assert.equal(p.steps.find((s) => s.kind === 'event').title, 'Animacinis filmas vaikams');
+    assert.ok(!/Baras/.test(p.steps.find((s) => s.kind === 'eat').sub));
+  }
+  const culture = prefs('pair', 'culture');
+  for (let i = 0; i < 20; i++) {
+    const p = makePlan(data2, WED, Math.random, { date: '2026-12-12', ...culture });
+    assert.ok(['Muziejus', 'Šv. Jokūbo bažnyčia'].includes(p.steps.find((s) => s.kind === 'walk').title));
+    assert.equal(p.steps.find((s) => s.kind === 'event').title, 'Koncertas');
+  }
+  // Ramiai – gamta ar miestas
+  const calm = prefs('solo', 'calm');
+  assert.ok(calm.cats.includes('Gamta'));
+});
+
+test('laikraštis: savaitgalio dienos, kiekviena su planu; tas pats visiems tą dieną, vietos nesikartoja', () => {
+  const a = weekendPaper(data2, WED), b = weekendPaper(data2, WED);
+  assert.deepEqual(a.map((p) => p.date), ['2026-12-12', '2026-12-13']);
+  assert.deepEqual(a.map((p) => p.steps.map((s) => s.title)), b.map((p) => p.steps.map((s) => s.title)));
+  const walks = a.map((p) => p.steps.find((s) => s.kind === 'walk').title);
+  assert.notEqual(walks[0], walks[1]);
+  // Sekmadienį – tik šiandiena
+  assert.deepEqual(weekendPaper(data2, new Date('2026-12-13T08:00:00Z')).map((p) => p.date), ['2026-12-13']);
+  // Seeded – kartojamas
+  const r1 = seeded('x'), r2 = seeded('x');
+  assert.equal(r1(), r2());
 });

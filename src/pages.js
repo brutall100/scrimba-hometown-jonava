@@ -452,22 +452,27 @@ function planSection(ctx) {
     center: [55.0723, 24.2797],
     events: ctx.events.filter((e) => e.date <= ctx.weekEnd).map((e) => ({
       t: e.title, date: e.date, time: HM.test(e.time || '') ? e.time.slice(0, 5) : '', href: eventHref(e),
-      img: posterOf(e), venue: e.venue || '',
+      // Klubo logotipas – ne plakatas: plane vietoj jo temos ženkliukas (🏀)
+      img: isLogo(e) ? '' : posterOf(e), venue: e.venue || eventOrg(e).name || '', k: eventKind(e).label, em: eventKind(e).emoji,
     })),
     places: ctx.places.map((p) => ({ n: p.name, cat: p.category, lat: p.lat, lon: p.lon, href: u(`/lankytinos-vietos/${p.slug}/`), img: p.image ? u(`/img/vietos/${p.image.file}`) : '' })),
     food: ctx.food.map((f) => ({ n: f.name, type: f.type, hours: f.hours || '', lat: f.lat, lon: f.lon, map: mapsLink(f.lat, f.lon) })),
     days: (ctx.weather?.days ?? []).map((d) => ({ date: d.date, code: d.code, text: d.text, max: d.max, min: d.min })),
+    // Atsakius „Vienas“ – pasiūlymas rasti kompaniją (savininko programėlė)
+    buddy: (({ url, jump, id } = {}) => (url ? { url, jump, img: u(`/img/projektai/${id}.webp`) } : null))(cfg.projects.find((x) => x.id === 'pasitusinam')),
   };
   if (!data.places.length) return '';
+  // Savaitgalio laikraštis (B), „Pritaikyti man“ – 3 klausimai (C), rezultatas – dienos juosta (D). Viską užpildo savaitgalis.js.
   return html`<section class="section plan" id="planas" aria-labelledby="plan-h" hidden>
-  <div class="wrap plan__inner">
+  <div class="wrap">
     <div class="plan__head">
-      <h2 class="h2" id="plan-h">Tavo savaitgalis jau sudėliotas</h2>
+      <h2 class="h2" id="plan-h" aria-label="Šį savaitgalį Jonavoje">${heartTitle('Šį savaitgalį Jonavoje')}</h2>
       <div class="plan__count" id="plan-count"></div>
-      <div class="plan__deck" id="plan-deck" aria-hidden="true"></div>
-      <p class="lead plan__lead">Trys kortos – ką pamatyti, kur pavalgyti (tuo metu atidaryta) ir kur nueiti. Atversk ir pamatyk.</p>
-      <p class="plan__btns"><button class="btn btn--primary" type="button" id="plan-go">Atversti kortas</button></p>
     </div>
+    <p class="lead plan__lead">Mūsų pasiūlymas – ką pamatyti, kur pavalgyti (tuo metu atidaryta) ir kur nueiti. Arba atsakyk į 3 klausimus – sudėliosime tau.</p>
+    <div class="paper" id="plan-paper"></div>
+    <p class="plan__btns"><button class="btn btn--primary" type="button" id="plan-go">Pritaikyti man</button></p>
+    <div class="plan__ask" id="plan-ask" hidden></div>
     <div class="plan__out" id="plan-out" aria-live="polite"></div>
   </div>
   <script type="application/json" id="plan-data">${raw(JSON.stringify(data).replace(/</g, '\\u003c'))}</script>

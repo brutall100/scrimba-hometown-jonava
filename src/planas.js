@@ -49,12 +49,40 @@ export function countdown(ms) {
   return { d: String(Math.floor(t / 86400)), h: two(Math.floor(t / 3600) % 24), m: two(Math.floor(t / 60) % 60), s: two(t % 60) };
 }
 
-export function makePlan(data, now = new Date(), rnd = Math.random) {
-  const days = weekend(now);
+// Atsakymai „Su kuo?“ ir „Ko norisi?“ → ko ieškoti: vietų kategorijos, renginių temos, kur valgyti
+const KIDS = /vaik|šeim|animacin|kalėd|eglut|senel|pasak|lėlių/i;
+export function prefs(who = '', mood = '') {
+  const p = {
+    calm: { cats: ['Gamta', 'Miestas'], kinds: ['Koncertas', 'Paroda'] },
+    culture: { cats: ['Istorija', 'Architektūra', 'Baltų paveldas', 'Kultūra'], kinds: ['Teatras', 'Koncertas', 'Paroda', 'Kinas'] },
+    fun: { cats: ['Laisvalaikis', 'Miestas', 'Gamta'], kinds: ['Sportas', 'Humoras', 'Koncertas', 'Šokiai'] },
+  }[mood] ?? {};
+  const food = { pair: ['Restoranas', 'Kavinė'], kids: ['Greitas maistas', 'Kavinė'], friends: ['Baras', 'Restoranas', 'Greitas maistas'], solo: ['Kavinė'] }[who] ?? [];
+  return { cats: p.cats ?? [], kinds: p.kinds ?? [], foodTypes: food, kids: who === 'kids', adults: Boolean(who) && who !== 'kids', noBar: who === 'kids' };
+}
+// Atsitiktinumas, kuris tą pačią dieną visiems vienodas (laikraščio pasiūlymas)
+export function seeded(str) {
+  let h = 2166136261;
+  for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
+    h = (h + 0x6D2B79F5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), h | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// Tinkantys iš sąrašo – jei tokių yra; kitaip visas sąrašas
+const prefer = (list, ok) => { const good = list.filter(ok); return good.length ? good : list; };
+
+export function makePlan(data, now = new Date(), rnd = Math.random, opts = {}) {
+  const days = opts.date ? [opts.date] : weekend(now);
   const today = isoDay(now);
   const nowMin = minutesNow(now);
   // Šiandienos renginiai, kurie jau prasidėjo, netinka
-  const events = data.events.filter((e) => days.includes(e.date) && !(e.date === today && e.time && toMin(e.time) <= nowMin));
+  const all = data.events.filter((e) => days.includes(e.date) && !(e.date === today && e.time && toMin(e.time) <= nowMin));
+  let events = opts.kids ? prefer(all, (e) => KIDS.test(e.t)) : opts.kinds?.length ? prefer(all, (e) => opts.kinds.includes(e.k)) : all;
+  // Suaugusiems vaikiški renginiai – tik jei kitų nėra
+  if (opts.adults) events = prefer(events, (e) => !KIDS.test(e.t));
   const event = events.length ? pick(events, rnd) : null;
   const date = event?.date ?? pick(days, rnd);
   const wx = data.days.find((d) => d.date === date) ?? null;
@@ -68,8 +96,11 @@ export function makePlan(data, now = new Date(), rnd = Math.random) {
   else { eat = start + 150; walk = start + 240; }
   if (date === today) { walk = Math.max(walk, nowMin + 30); eat = Math.max(eat, nowMin + 30); }
 
-  const placesOk = data.places.filter((p) => !wet || INDOOR.includes(p.cat));
-  const place = pick(placesOk.length ? placesOk : data.places, rnd);
+  const avoid = opts.avoid ?? new Set();
+  let placesOk = data.places.filter((p) => !wet || INDOOR.includes(p.cat));
+  if (!placesOk.length) placesOk = data.places;
+  if (opts.cats?.length) placesOk = prefer(placesOk, (p) => opts.cats.includes(p.cat));
+  const place = pick(prefer(placesOk, (p) => !avoid.has(p.n)), rnd);
 
   // Valgis: atidaryta tuo metu ir netoli (iš 3 artimiausių – atsitiktinė). Be žinomo darbo laiko – tik jei kitų nėra.
   // Vieta toli už miesto – kavinės ieškom mieste (centre), ne šalia jos
@@ -78,14 +109,18 @@ export function makePlan(data, now = new Date(), rnd = Math.random) {
   const openAll = data.food.filter((f) => { const r = parseHours(f.hours); return r && isOpen(r, { day, minutes: eat }); });
   // Pietums – ne baras, jei yra kitų
   const meals = openAll.filter((f) => f.type !== 'Baras');
-  const open = meals.length ? meals : openAll;
+  // Draugų kompanijai tinka ir baras
+  let open = opts.foodTypes?.includes('Baras') ? openAll : meals.length ? meals : openAll;
+  if (opts.noBar) open = open.filter((f) => f.type !== 'Baras');
+  if (opts.foodTypes?.length) open = prefer(open, (f) => opts.foodTypes.includes(f.type));
+  open = prefer(open, (f) => !avoid.has(f.n));
   const pool = (open.length ? open : data.food.filter((f) => !f.hours)).map((f) => ({ f, d: km(from, [f.lat, f.lon]) })).sort((a, b) => a.d - b.d).slice(0, 3);
   const food = pool.length ? pick(pool, rnd) : null;
 
   const steps = [
     place && { at: walk, kind: 'walk', title: place.n, href: place.href, img: place.img, sub: wet ? `${place.cat} · po stogu, kai lyja` : place.cat },
     food && { at: eat, kind: 'eat', title: food.f.n, href: food.f.map, sub: `${food.f.type} · ${food.d < 1 ? `${Math.round(food.d * 100) * 10} m` : `${food.d.toFixed(1).replace('.', ',')} km`} ${near ? 'nuo vietos' : 'nuo centro'}${open.length ? ' · tuo metu atidaryta' : ''}` },
-    event && { at: start ?? 18 * 60, kind: 'event', title: event.t, href: event.href, img: event.img, sub: event.venue || 'Jonavos kultūros centras', time: event.time },
+    event && { at: start ?? 18 * 60, kind: 'event', title: event.t, href: event.href, img: event.img, em: event.em, sub: event.venue || 'Jonavos kultūros centras', time: event.time },
   ].filter(Boolean).sort((a, b) => a.at - b.at).map((s) => ({ ...s, time: s.time ?? hm(s.at) }));
 
   return {
@@ -95,4 +130,14 @@ export function makePlan(data, now = new Date(), rnd = Math.random) {
     noEvent: !event,
     steps,
   };
+}
+
+// Savaitgalio laikraštis: kiekvienai savaitgalio dienai – planas (tą dieną visiems vienodas), vietos ir kavinės nesikartoja
+export function weekendPaper(data, now = new Date()) {
+  const used = new Set();
+  return weekend(now).map((date) => {
+    const p = makePlan(data, now, seeded(date), { date, avoid: used });
+    p.steps.forEach((x) => used.add(x.title));
+    return p;
+  });
 }

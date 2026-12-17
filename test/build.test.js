@@ -217,8 +217,8 @@ test('logotipo širdelė: viršuje, didžiajame užraše, „Šią savaitę J♥
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
   const home = page(out, 'index.html');
   assert.match(home, /<h1 class="hero__title"><span class="sr-only">Jonava<\/span><span aria-hidden="true">J<\/span><button class="sound"[^>]*><svg class="heart[^"]*"/);
-  // viršuje, didžiajame užraše, „Šią savaitę“, „Jonava skaičiais“, „Ar pažįsti Jonavą?“ ir apačioje
-  assert.equal(home.match(/<svg class="heart/g).length, 6);
+  // viršuje, didžiajame užraše, „Šią savaitę“, „Šį savaitgalį“, „Jonava skaičiais“, „Ar pažįsti Jonavą?“ ir apačioje
+  assert.equal(home.match(/<svg class="heart/g).length, 7);
 });
 
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
@@ -447,14 +447,18 @@ test('savaitgalio planas: skiltis pradžioje su duomenimis naršyklei, be JavaSc
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const home = page(out, 'index.html');
   assert.match(home, /<section class="section plan" id="planas"[^>]*hidden/);
-  assert.match(home, /<h2 class="h2" id="plan-h">Tavo savaitgalis jau sudėliotas<\/h2>/);
-  // Laikrodis iki savaitgalio ir užverstos kortos – jas užpildo naršyklė
+  assert.match(home, /<h2 class="h2" id="plan-h" aria-label="Šį savaitgalį Jonavoje">Šį savaitgalį J<svg class="heart"/);
+  // Laikrodis, savaitgalio laikraštis, klausimai ir dienos juosta – juos užpildo naršyklė
   assert.match(home, /<div class="plan__count" id="plan-count"><\/div>/);
-  assert.match(home, /<div class="plan__deck" id="plan-deck" aria-hidden="true"><\/div>/);
-  assert.match(home, /<button[^>]*id="plan-go"[^>]*>Atversti kortas</);
+  assert.match(home, /<div class="paper" id="plan-paper"><\/div>/);
+  assert.match(home, /<button[^>]*id="plan-go"[^>]*>Pritaikyti man</);
+  assert.match(home, /<div class="plan__ask" id="plan-ask" hidden><\/div>/);
   assert.ok(existsSync(join(out, 'js/savaitgalis.js')));
   const json = JSON.parse(home.match(/<script type="application\/json" id="plan-data">([\s\S]*?)<\/script>/)[1]);
   assert.ok(json.places.length > 0 && json.food.length > 0 && Array.isArray(json.events) && Array.isArray(json.days));
+  // Renginio tema – atrinkti pagal atsakymus („su vaikais“, „linksmai“)
+  assert.ok(json.events.every((e) => typeof e.k === 'string' && e.k));
+  assert.equal(json.buddy.url, 'https://play.google.com/store/apps/details?id=lt.pasitusinam.app');
   assert.ok(json.places.every((p) => p.href.startsWith('/lankytinos-vietos/')));
   assert.doesNotMatch(home.match(/id="plan-data">[\s\S]*?<\/script>/)[0].slice(15, -9), /</); // „<“ užkoduotas
   assert.ok(existsSync(join(out, 'js/planas.js')));
