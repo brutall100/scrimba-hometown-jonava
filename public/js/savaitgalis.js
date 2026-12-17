@@ -1,17 +1,92 @@
-// Savaitgalio planas pradžios puslapyje: mygtukas sudėlioja dieną (src/planas.js), „Kitas variantas“ – kitą, „Pasidalinti“ – išsiunčia draugams.
-import { makePlan } from './planas.js';
+// Savaitgalio planas pradžios puslapyje: laikrodis iki savaitgalio, trys užverstos kortos ir mygtukas.
+// „Atversti kortas“ – sudėlioja dieną (src/planas.js), kortos apsiverčia, žemiau – išsamus planas; „Kitas variantas“ – kitą.
+import { makePlan, weekend, untilWeekend, countdown } from './planas.js';
 
 const box = document.getElementById('planas');
 const data = JSON.parse(document.getElementById('plan-data').textContent);
 const out = document.getElementById('plan-out');
 const go = document.getElementById('plan-go');
+const deck = document.getElementById('plan-deck');
+const clock = document.getElementById('plan-count');
 const KIND = { walk: ['Pasivaikščiokite', 'i-route'], eat: ['Pavalgykite', 'i-pin'], event: ['Renginys', 'i-cal'] };
+const FACE = { walk: 'Vieta', eat: 'Pietūs', event: 'Renginys' };
 const deg = (t) => `${Math.round(t) || 0}°`.replace('-', '−');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let last = '', plan = null;
 
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const icon = (id) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'icon'); s.setAttribute('aria-hidden', 'true'); const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', `#${id}`); s.append(u); return s; };
+const img = (src, cls, eager) => { const i = el('img', cls); i.src = src; i.alt = ''; i.loading = eager ? 'eager' : 'lazy'; i.decoding = 'async'; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.remove(); return i; };
 
+// ---------- Laikrodis iki savaitgalio + šeštadienio orai ----------
+const WD = ['Sekmadienį', 'Pirmadienį', 'Antradienį', 'Trečiadienį', 'Ketvirtadienį', 'Penktadienį', 'Šeštadienį'];
+function weatherPill() {
+  const date = weekend(new Date())[0];
+  const d = data.days.find((x) => x.date === date);
+  if (!d) return null;
+  const wd = WD[new Date(`${date}T12:00:00Z`).getUTCDay()];
+  return el('p', 'plan__wx', `${wd}: ${d.text.toLowerCase()}, ${deg(d.max)} / ${deg(d.min)}`);
+}
+function buildClock() {
+  if (untilWeekend() === 0) {
+    clock.replaceChildren(el('p', 'plan__now', '🎉 Savaitgalis jau prasidėjo!'), ...[weatherPill()].filter(Boolean));
+    return null;
+  }
+  const units = [['d', 'd.'], ['h', 'val.'], ['m', 'min.'], ['s', 's']];
+  const row = el('div', 'plan__clock');
+  row.setAttribute('role', 'timer');
+  const cells = Object.fromEntries(units.map(([k, label]) => { const c = el('span', `plan__cell plan__cell--${k}`); const b = el('b'); c.append(b, el('span', '', label)); row.append(c); return [k, b]; }));
+  clock.replaceChildren(el('p', 'plan__until', 'Iki savaitgalio liko'), row, ...[weatherPill()].filter(Boolean));
+  return cells;
+}
+let cells = buildClock();
+function tick() {
+  const ms = untilWeekend();
+  if (!ms) { if (cells) cells = buildClock(); return; }
+  if (!cells) cells = buildClock();
+  const t = countdown(ms);
+  for (const k of Object.keys(t)) if (cells[k].textContent !== t[k]) cells[k].textContent = t[k];
+  row().setAttribute('aria-label', `Iki savaitgalio liko ${t.d} d. ${t.h} val. ${t.m} min.`);
+}
+const row = () => clock.querySelector('.plan__clock');
+tick();
+// Laikrodis tiksi tik tada, kai skiltis matoma
+let timer = 0;
+new IntersectionObserver(([e]) => {
+  clearInterval(timer);
+  if (e.isIntersecting) { tick(); timer = setInterval(tick, 1000); }
+}).observe(clock);
+
+// ---------- Kortos ----------
+const backs = data.places.filter((p) => p.img).sort(() => Math.random() - .5).slice(0, 3);
+const cards = backs.map((p, i) => {
+  const card = el('div', 'pcard');
+  card.style.setProperty('--i', i);
+  const inner = el('div', 'pcard__in');
+  const back = el('div', 'pcard__back');
+  back.append(img(p.img), el('b', '', '?'));
+  const front = el('div', 'pcard__front');
+  inner.append(back, front);
+  card.append(inner);
+  deck.append(card);
+  return { card, front };
+});
+function fill(c, s) {
+  const face = [];
+  // Kortos priekis apverstas – „lazy“ paveikslėlis jame neužsikrautų
+  if (s.img) face.push(img(s.img, 'pcard__img', true));
+  else face.push(el('span', 'pcard__emoji', s.kind === 'eat' ? '🍽️' : '📍'));
+  const cap = el('span', 'pcard__cap');
+  cap.append(el('small', '', `${s.time} · ${FACE[s.kind]}`), el('b', '', s.title));
+  c.front.className = `pcard__front pcard__front--${s.kind}`;
+  c.front.replaceChildren(...face, cap);
+}
+function flip(p) {
+  cards.forEach((c, i) => { const s = p.steps[i]; c.card.hidden = !s; if (s) fill(c, s); });
+  deck.classList.add('is-open');
+}
+
+// ---------- Išsamus planas ----------
 function render(p) {
   const card = el('div', 'plan__card');
   const head = el('p', 'plan__day');
@@ -32,7 +107,7 @@ function render(p) {
     if (s.kind === 'eat') { a.target = '_blank'; a.rel = 'noopener'; }
     text.append(a, el('span', 'plan__sub', s.sub));
     li.append(time, dot, text);
-    if (s.img) { const img = el('img', 'plan__img'); img.src = s.img; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); li.append(img); }
+    if (s.img) li.append(img(s.img, 'plan__img'));
     ol.append(li);
   });
   card.append(ol);
@@ -46,7 +121,9 @@ function next() {
     const key = plan.steps.map((s) => s.title).join('|');
     if (key !== last || i === 7) { last = key; break; }
   }
-  render(plan);
+  const show = () => { flip(plan); render(plan); };
+  // Jau atverstos – pirma užsiverčia, tada atsiverčia su nauju planu
+  if (deck.classList.contains('is-open') && !calm) { deck.classList.remove('is-open'); setTimeout(show, 450); } else show();
   go.textContent = 'Kitas variantas';
   share.hidden = false;
 }

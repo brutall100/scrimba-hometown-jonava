@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makePlan, weekend } from '../src/planas.js';
+import { makePlan, weekend, untilWeekend, countdown } from '../src/planas.js';
 
 const data = {
   center: [55.0723, 24.2797],
@@ -71,4 +71,21 @@ test('planas: vieta už miesto – kavinė ieškoma mieste, ne už 12 km', () =>
   const p = makePlan(far, new Date('2026-12-09T10:00:00Z'), seq(0, 0, 0));
   assert.equal(p.steps.find((s) => s.kind === 'eat').title, 'Arti');
   assert.match(p.steps.find((s) => s.kind === 'eat').sub, /centr/);
+});
+
+test('laikrodis iki savaitgalio: iki šeštadienio 00:00 Vilniaus laiku; savaitgalį – 0', () => {
+  // Ketvirtadienis 12:00 Vilniuje → šeštadienis 00:00 Vilniuje (2026-12-18 22:00 UTC) – 36 val.
+  assert.equal(untilWeekend(new Date('2026-12-17T10:00:00Z')), 36 * 3600e3);
+  // Vasarą (UTC+3) – irgi vidurnaktis Vilniuje
+  assert.equal(untilWeekend(new Date('2027-06-18T20:00:00Z')), 1 * 3600e3);
+  // Šeštadienį ir sekmadienį dieną – savaitgalis jau prasidėjo
+  assert.equal(untilWeekend(new Date('2026-12-19T21:30:00Z')), 0);
+  assert.equal(untilWeekend(new Date('2026-12-20T10:00:00Z')), 0);
+  // Sekmadienio vakarą – jau iki kito šeštadienio
+  assert.equal(untilWeekend(new Date('2026-12-20T19:00:00Z')), (5 * 24 + 3) * 3600e3);
+});
+
+test('laikrodis: dienos, valandos, minutės, sekundės (su nuliais priekyje)', () => {
+  assert.deepEqual(countdown((((1 * 24 + 9) * 60 + 42) * 60 + 17) * 1000 + 400), { d: '1', h: '09', m: '42', s: '17' });
+  assert.deepEqual(countdown(0), { d: '0', h: '00', m: '00', s: '00' });
 });

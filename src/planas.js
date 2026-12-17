@@ -32,6 +32,23 @@ export function weekend(now) {
   return [addDays(today, toSat), addDays(today, toSat + 1)];
 }
 
+// Kiek laiko iki savaitgalio (šeštadienio 00:00 Vilniaus laiku), ms. Šeštadienį ir sekmadienį dieną – 0.
+const offsetMin = (date) => {
+  const m = date.toLocaleString('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).match(/GMT([+-]\d+)(?::(\d+))?/);
+  return m ? Number(m[1]) * 60 + Math.sign(Number(m[1])) * Number(m[2] ?? 0) : 0;
+};
+export function untilWeekend(now = new Date()) {
+  const wd = weekday(isoDay(now));
+  if (wd === 6 || (wd === 0 && minutesNow(now) < LATE)) return 0;
+  const sat = new Date(`${weekend(now)[0]}T00:00:00Z`);
+  return Math.max(0, sat - now - offsetMin(sat) * 60e3);
+}
+// 1 d. 09 val. 42 min. 17 s
+export function countdown(ms) {
+  const t = Math.floor(Math.max(0, ms) / 1000), two = (n) => String(n).padStart(2, '0');
+  return { d: String(Math.floor(t / 86400)), h: two(Math.floor(t / 3600) % 24), m: two(Math.floor(t / 60) % 60), s: two(t % 60) };
+}
+
 export function makePlan(data, now = new Date(), rnd = Math.random) {
   const days = weekend(now);
   const today = isoDay(now);

@@ -453,9 +453,11 @@ function planSection(ctx) {
   return html`<section class="section plan" id="planas" aria-labelledby="plan-h" hidden>
   <div class="wrap plan__inner">
     <div class="plan__head">
-      <h2 class="h2" id="plan-h">Savaitgalio planas</h2>
-      <p class="lead">Nežinote, ką veikti? Vienu paspaudimu sudėliosime dieną: ką pamatyti, kur pavalgyti (tuo metu atidaryta) ir į kokį renginį nueiti.</p>
-      <p class="plan__btns"><button class="btn btn--primary" type="button" id="plan-go">Sudaryti planą</button></p>
+      <h2 class="h2" id="plan-h">Tavo savaitgalis jau sudėliotas</h2>
+      <div class="plan__count" id="plan-count"></div>
+      <div class="plan__deck" id="plan-deck" aria-hidden="true"></div>
+      <p class="lead plan__lead">Trys kortos – ką pamatyti, kur pavalgyti (tuo metu atidaryta) ir kur nueiti. Atversk ir pamatyk.</p>
+      <p class="plan__btns"><button class="btn btn--primary" type="button" id="plan-go">Atversti kortas</button></p>
     </div>
     <div class="plan__out" id="plan-out" aria-live="polite"></div>
   </div>

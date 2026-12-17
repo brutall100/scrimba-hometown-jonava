@@ -50,7 +50,7 @@ cd admin && npm test     # panelės testai
 
 ## Šaltiniai ir teisės
 
-- jkc.lt: rodomi faktai, plakatas ir tik aprašymo pradžia (iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“.
+- jkc.lt: rodomi faktai, plakatas ir tik aprašymo pradžia (iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“. Smulkmenos (plakatas, kaina, aprašymas) kas valandą tikrinamos iš naujo – po 8 puslapius: pirma nauji renginiai, tada seniausiai tikrinti (senesni nei 6 val.; `details.checked`).
 - Naujienų portalai: tik antraštė, RSS ištrauka ir nuoroda. Jų nuotraukų nerodome – vietoj jų mūsų nuotrauka su užrašu „Iliustracija“.
 - BC Jonava Hipocredit (bcjonavahipocredit.lt, RSS nėra – imame naujienų puslapį): tik antraštė, data, ištrauka ir nuoroda, nuotraukų nerodome. Išvykos rungtynių aprašymų (žodis „išvyk…“) nerodome – tai ne Jonava ir ne Jonavos pulsas. Kiekvienam naujienų šaltiniui – bent 6 naujausios (`mergeSources`). Namų rungtynės (Jonavos sporto arena) – iš klubo tvarkaraščio `/tvarkarastis` (`src/fetch/krepsinis.js`), su klubo ir varžovo logotipais (`public/img/renginiai/bc-jonava-hipocredit.webp`, varžovų – `public/img/klubai/<pavadinimas>.webp`, paimti iš klubo tvarkaraščio; naujo varžovo logotipą kas valandą parsiunčia pats atnaujinimas (`src/klubai.js`, sharp iš `admin/node_modules`) į `<DATA_DIR>/klubai/`, build kopijuoja į `dist/img/klubai/`; kol logotipo nėra – rodomas tik mūsų; užrašas „Logotipai – …“); tas pats ticketmarket.lt renginys – tik kaina. 2026-12-17 išsiųstas laiškas klubui (info@jsk.lt, klausta ir dėl logotipo) – atsakymo dar nėra; jei klubas nesutiks, logotipą išimti.
 - ticketmarket.lt: tik faktai (pavadinimas, data, vieta, kaina) ir nuoroda bilietams; plakatų nerodome (leidimo nėra). Šaltinis – „Kiti renginiai – ticketmarket.lt“.
@@ -78,6 +78,7 @@ cd admin && npm test     # panelės testai
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
+| Savaitgalio planas: laikrodis iki savaitgalio, trys užverstos kortos (vieta, pietūs, renginys) ir išsamus planas | `src/planas.js` (`makePlan`, `untilWeekend`), `public/js/savaitgalis.js` |
 | Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |
 | Programėlė (PWA): manifestas, „variklis“, puslapis `/programele/` | `src/sw.js`, `src/pages.js`, `public/js/programele.js` |
 | Naujienų temos (svetainė ir panelė) ir nuotrauka prie naujienos: vieta → temos nuotrauka iš panelės („Naujienų tema“) → temos kortelė | `src/temos.js`, `src/pages.js` (`newsPictures`) |

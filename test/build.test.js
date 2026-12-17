@@ -446,7 +446,12 @@ test('savaitgalio planas: skiltis pradžioje su duomenimis naršyklei, be JavaSc
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const home = page(out, 'index.html');
   assert.match(home, /<section class="section plan" id="planas"[^>]*hidden/);
-  assert.match(home, /<button[^>]*id="plan-go"[^>]*>Sudaryti planą</);
+  assert.match(home, /<h2 class="h2" id="plan-h">Tavo savaitgalis jau sudėliotas<\/h2>/);
+  // Laikrodis iki savaitgalio ir užverstos kortos – jas užpildo naršyklė
+  assert.match(home, /<div class="plan__count" id="plan-count"><\/div>/);
+  assert.match(home, /<div class="plan__deck" id="plan-deck" aria-hidden="true"><\/div>/);
+  assert.match(home, /<button[^>]*id="plan-go"[^>]*>Atversti kortas</);
+  assert.ok(existsSync(join(out, 'js/savaitgalis.js')));
   const json = JSON.parse(home.match(/<script type="application\/json" id="plan-data">([\s\S]*?)<\/script>/)[1]);
   assert.ok(json.places.length > 0 && json.food.length > 0 && Array.isArray(json.events) && Array.isArray(json.days));
   assert.ok(json.places.every((p) => p.href.startsWith('/lankytinos-vietos/')));
