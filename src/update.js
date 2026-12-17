@@ -34,6 +34,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { name: 'renginiai', fetchData: await load('renginiai') },
     // Kiti Jonavos renginiai (pvz., sporto arena) – iš ticketmarket.lt
     { name: 'ticketmarket', fetchData: await load('ticketmarket') },
+    // BC Jonava Hipocredit namų rungtynės – iš klubo tvarkaraščio
+    { name: 'krepsinis', fetchData: await load('krepsinis') },
     { name: 'naujienos', fetchData: await load('naujienos') },
     { name: 'orai', fetchData: await load('orai') },
     { name: 'maistas', fetchData: await load('maistas'), everyHours: 24 },

@@ -52,7 +52,7 @@ cd admin && npm test     # panelės testai
 
 - jkc.lt: rodomi faktai, plakatas ir tik aprašymo pradžia (iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“.
 - Naujienų portalai: tik antraštė, RSS ištrauka ir nuoroda. Jų nuotraukų nerodome – vietoj jų mūsų nuotrauka su užrašu „Iliustracija“.
-- BC Jonava Hipocredit (bcjonavahipocredit.lt, RSS nėra – imame naujienų puslapį): tik antraštė, data, ištrauka ir nuoroda, nuotraukų nerodome. Kiekvienam naujienų šaltiniui – bent 6 naujausios (`mergeSources`). 2026-12-17 išsiųstas laiškas klubui (info@jsk.lt).
+- BC Jonava Hipocredit (bcjonavahipocredit.lt, RSS nėra – imame naujienų puslapį): tik antraštė, data, ištrauka ir nuoroda, nuotraukų nerodome. Kiekvienam naujienų šaltiniui – bent 6 naujausios (`mergeSources`). Namų rungtynės (Jonavos sporto arena) – iš klubo tvarkaraščio `/tvarkarastis` (`src/fetch/krepsinis.js`), su klubo logotipu (`public/img/renginiai/bc-jonava-hipocredit.webp`, užrašas „Logotipas – BC Jonava Hipocredit“); tas pats ticketmarket.lt renginys – tik kaina. 2026-12-17 išsiųstas laiškas klubui (info@jsk.lt, klausta ir dėl logotipo) – atsakymo dar nėra; jei klubas nesutiks, logotipą išimti.
 - ticketmarket.lt: tik faktai (pavadinimas, data, vieta, kaina) ir nuoroda bilietams; plakatų nerodome (leidimo nėra). Šaltinis – „Kiti renginiai – ticketmarket.lt“.
 - DI rasti renginiai rodomi tik žmogui patvirtinus panelėje (DI gali suklysti dėl datos).
 - Kitų organizatorių plakatai – tik su leidimu: `details.imageCredit` (pvz., „KD Legacy šokių studija“, leido 2026-12-17), failas laikomas pas mus `public/img/renginiai/`, prie plakato – „Plakatas – …“.
@@ -73,7 +73,7 @@ cd admin && npm test     # panelės testai
 | Oro efektai, garsas | `public/js/oras.js`, `public/js/garsas.js` |
 | Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
 | Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
-| Renginiai iš kelių šaltinių: JKC (`renginiai.js`), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`), per kodą (`content/renginiai.json`); organizatorius – `eventOrg()`; tema – `eventKind()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |
+| Renginiai iš kelių šaltinių: JKC (`renginiai.js`), krepšinio klubas (`krepsinis.js`, su logotipu), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`), per kodą (`content/renginiai.json`); organizatorius – `eventOrg()`; tema – `eventKind()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |
 | Panelė: kiti renginiai – DI kasdien paieško (Gemini + Google), žmogus patvirtina; pridėti ranka | `admin/src/renginiai.js`, puslapis `/valdymas/renginiai` |
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |

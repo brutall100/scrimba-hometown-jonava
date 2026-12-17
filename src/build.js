@@ -15,11 +15,16 @@ const readJson = (file, fallback) => {
 
 // Galerija: pirma nuotraukos iš panelės, po jų – svetainės pačios (content/galerija.json, failai public/img/galerija/).
 // Renginiai: JKC + kiti šaltiniai. Tas pats renginys (ta pati diena, panašus pavadinimas) rodomas vieną kartą – iš JKC.
+// Tas pats renginys iš kelių šaltinių – lieka pirmasis; trūkstamą kainą ir bilietų nuorodą paima iš dublikato
 function allEvents(jkc, others) {
   const list = Array.isArray(jkc) ? [...jkc] : [];
   for (const e of Array.isArray(others) ? others : []) {
-    if (!e?.date || !e?.title || list.some((x) => sameEvent(x, e))) continue;
-    list.push(e);
+    if (!e?.date || !e?.title) continue;
+    const i = list.findIndex((x) => sameEvent(x, e));
+    if (i < 0) { list.push(e); continue; }
+    const d = list[i].details ?? {};
+    const fill = Object.fromEntries(['price', 'tickets'].filter((k) => !d[k] && e.details?.[k]).map((k) => [k, e.details[k]]));
+    if (Object.keys(fill).length) list[i] = { ...list[i], details: { ...d, ...fill } };
   }
   return list;
 }
@@ -47,7 +52,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     version: now.getTime().toString(36),
     updated: lastOk ? new Date(lastOk) : null,
     weather: d('orai.json', null),
-    events: allEvents(d('renginiai.json', []), [...d('ticketmarket.json', []), ...d('renginiai-panele.json', []), ...readJson(contentEvents, [])])
+    events: allEvents(d('renginiai.json', []), [...d('krepsinis.json', []), ...d('ticketmarket.json', []), ...d('renginiai-panele.json', []), ...readJson(contentEvents, [])])
       .filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     news: d('naujienos.json', []),
     // Jei OpenStreetMap dar nė karto neatsakė, rodoma atsarginė kopija iš content/
@@ -62,7 +67,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   // Kiekvienas renginys gauna adresą pagal jkc.lt nuorodą; tas pats renginys kitą dieną – su data gale
   const used = new Set();
   ctx.events = ctx.events.map((e) => {
-    const base = (e.url.split('/').filter(Boolean).pop() || 'renginys').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'renginys';
+    const base = e.slug || ((e.url.split('/').filter(Boolean).pop() || 'renginys').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'renginys');
     const slug = used.has(base) ? `${base}-${e.date}` : base;
     used.add(slug);
     return { ...e, slug };

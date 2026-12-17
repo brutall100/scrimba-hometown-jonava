@@ -336,6 +336,12 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .agenda__thumb { position: relative; display: grid; place-items: center; width: 84px; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 12px; background: var(--c); }
 .agenda__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .agenda__emoji { font-size: 2rem; line-height: 1; }
+/* Klubo logotipas vietoj plakato – visas, su paraštėmis, šviesiame fone */
+.agenda__thumb.is-logo { background: color-mix(in srgb, var(--c) 14%, #fff); }
+.agenda__thumb.is-logo img { width: 70%; height: auto; aspect-ratio: 1; object-fit: contain; align-self: end; margin-bottom: 12%; }
+.evc__img.is-logo { display: grid; place-items: center; background: color-mix(in srgb, #2f7d55 12%, #fff); }
+.evc__img.is-logo img { width: 52%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.evd__img.is-logo { width: 180px; height: 180px; object-fit: contain; box-shadow: none; border-radius: 50%; }
 .agenda__badge { position: absolute; left: .3rem; top: .3rem; display: grid; justify-items: center; padding: .2rem .35rem; border-radius: 8px; background: rgb(7 23 26 / .82); color: #fff; font-size: .6rem; font-weight: 700; line-height: 1.1; letter-spacing: .06em; text-transform: uppercase; }
 .agenda__badge b { font: 650 1.05rem/1 var(--display); letter-spacing: -.02em; }
 .agenda__chip { justify-self: start; padding: .1rem .5rem; border-radius: 99px; background: var(--c); color: #fff; font: 800 .62rem/1.6 var(--sans); letter-spacing: .07em; text-transform: uppercase; }

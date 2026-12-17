@@ -805,6 +805,37 @@ test('renginių sąrašas: mažas plakatas (tik JKC – leido) arba temos ženkl
   assert.match(arena, /<time class="agenda__badge" datetime="2026-12-11"><b>11<\/b>/);
 });
 
+test('krepšinio rungtynės: iš klubo tvarkaraščio su klubo logotipu; ticketmarket.lt dublikatas – tik kaina ir bilietai', async () => {
+  const { parse: games } = await import('../src/fetch/krepsinis.js');
+  const { data, out } = setup();
+  writeFileSync(join(data, 'krepsinis.json'), JSON.stringify(games(fx('bcjonava-tvarkarastis.html'), new Date('2026-12-17T10:00:00Z'))));
+  writeFileSync(join(data, 'ticketmarket.json'), JSON.stringify([{ date: '2026-12-19', time: '17:00', venue: '', title: 'Jonavos Hipocredit - KK Lietkabelis', url: 'https://www.ticketmarket.lt/lt/e/renginys/a', source: 'ticketmarket', place: 'Jonavos sporto arena', details: { image: '', about: [], price: 'Nuo 8 €', tickets: 'https://www.ticketmarket.lt/lt/e/renginys/a' } }]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-17T10:00:00Z') });
+  const list = page(out, 'renginiai/index.html');
+  // Viena kortelė, ne dvi: ticketmarket.lt dublikato puslapio nėra
+  assert.ok(!existsSync(join(out, 'renginiai/a/index.html')));
+  assert.doesNotMatch(list, /KK Lietkabelis/);
+  const ev = page(out, 'renginiai/krepsinis-2026-12-19-lietkabelis/index.html');
+  assert.match(ev, /<h1 class="evd__title">Jonavos „Hipocredit“ – Lietkabelis<\/h1>/);
+  // Logotipas (ne plakatas) ir jo šaltinis
+  assert.match(ev, /<img class="evd__img is-logo" src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"/);
+  assert.match(ev, /<p class="srcnote">Logotipas – BC Jonava Hipocredit<\/p>/);
+  assert.match(ev, /Informacija – <a href="https:\/\/www\.bcjonavahipocredit\.lt\/tvarkarastis"[^>]*>bcjonavahipocredit\.lt<\/a>/);
+  // Vieta ir organizatorius
+  assert.match(ev, /Jonavos sporto arena<br><span class="facts__sub">Žeimių g\. 17, Jonava<\/span>/);
+  assert.match(ev, /<dt>Organizatorius<\/dt><dd>BC Jonava Hipocredit<\/dd>/);
+  // Kaina – iš ticketmarket.lt; bilietų nuoroda – klubo (jau buvo)
+  assert.match(ev, /<dt>Kaina<\/dt><dd>Nuo 8 €<\/dd>/);
+  assert.match(ev, /href="https:\/\/www\.ticketmarket\.lt\/lt\/e\/renginys\/bc-hipocredit-jonava-rungtynes-bilietai-20261219"[^>]*>Pirkti bilietus/);
+  // Pradžioje – logotipas sporto kortelėje
+  const item = page(out, 'index.html').match(/<li class="agenda__item">[\s\S]*?<\/li>/g).find((x) => x.includes('Lietkabelis'));
+  assert.match(item, /<span class="agenda__thumb is-logo" style="--c: #[0-9a-f]{6}"><img src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"/);
+  assert.match(item, /agenda__chip[^>]*>Sportas</);
+  // Šaltinis prie sąrašo
+  assert.match(list, /Kiti renginiai – [^\n]*bcjonavahipocredit\.lt/);
+  assert.ok(existsSync(join(out, 'img/renginiai/bc-jonava-hipocredit.webp')));
+});
+
 test('renginiai iš content/renginiai.json (pridėti per kodą): rodomi; vyksta JKC – vieta su nuoroda ir „Kaip nuvykti“', async () => {
   const list = JSON.parse(readFileSync(new URL('../content/renginiai.json', import.meta.url), 'utf8'));
   for (const e of list) {
