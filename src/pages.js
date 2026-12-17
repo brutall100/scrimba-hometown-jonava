@@ -227,7 +227,9 @@ export function eventOrg(e) {
   if (e.source === 'panele') {
     let site = '';
     try { site = e.url ? new URL(e.url).hostname.replace(/^www\./, '') : ''; } catch { /* be nuorodos */ }
-    return { kind: 'panele', name: e.place || 'Jonava', address: e.address || 'Jonava', street: e.address ? e.address.replace(/,\s*Jonava$/i, '') : '', organizer: e.organizer || '', site, home: e.url || '' };
+    // Vyksta JKC – vieta veda į JKC puslapį (žemėlapis, „Kaip nuvykti“, kur pavalgyti netoliese)
+    const placeSlug = /kultūros centr/i.test(e.place ?? '') ? JKC_ORG.placeSlug : '';
+    return { kind: 'panele', name: e.place || 'Jonava', address: e.address || 'Jonava', street: e.address ? e.address.replace(/,\s*Jonava$/i, '') : '', organizer: e.organizer || '', placeSlug, site, home: e.url || '' };
   }
   return JKC_ORG;
 }
@@ -707,7 +709,7 @@ export function eventPage(e, ctx) {
       </dl>
       ${d.tickets
         ? html`<a class="btn btn--primary btn--block" href="${safeUrl(d.tickets)}"${NEW_TAB}>Pirkti bilietus ${icon('i-ext')}</a>`
-        : e.url ? html`<a class="btn btn--primary btn--block" href="${safeUrl(e.url)}"${NEW_TAB}>Bilietai ir informacija – ${org.site || 'organizatorius'} ${icon('i-ext')}</a>` : ''}
+        : e.url ? html`<a class="btn btn--primary btn--block" href="${safeUrl(e.url)}"${NEW_TAB}>${/nemok/i.test(d.price ?? '') ? 'Daugiau informacijos' : 'Bilietai ir informacija'} – ${org.site || 'organizatorius'} ${icon('i-ext')}</a>` : ''}
       <a class="btn btn--line btn--block" href="${u(`/renginiai/${e.slug}/renginys.ics`)}" download>${icon('i-cal')} Įsidėti į kalendorių</a>
       ${place ? html`<a class="btn btn--line btn--block" href="${mapsLink(place.lat, place.lon)}"${NEW_TAB}>${icon('i-route')} Kaip nuvykti</a>` : ''}
     </aside>

@@ -31,7 +31,7 @@ function mergeGallery(panel, local) {
   return { themes, photos };
 }
 
-export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 'dist'), localGallery = join(ROOT, 'content/galerija.json'), now = new Date() } = {}) {
+export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 'dist'), localGallery = join(ROOT, 'content/galerija.json'), contentEvents = join(ROOT, 'content/renginiai.json'), now = new Date() } = {}) {
   const d = (f, fb) => readJson(join(dataDir, f), fb);
   const today = ltDate(now);
   const status = d('status.json', {});
@@ -47,7 +47,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     version: now.getTime().toString(36),
     updated: lastOk ? new Date(lastOk) : null,
     weather: d('orai.json', null),
-    events: allEvents(d('renginiai.json', []), [...d('ticketmarket.json', []), ...d('renginiai-panele.json', [])])
+    events: allEvents(d('renginiai.json', []), [...d('ticketmarket.json', []), ...d('renginiai-panele.json', []), ...readJson(contentEvents, [])])
       .filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     news: d('naujienos.json', []),
     // Jei OpenStreetMap dar nė karto neatsakė, rodoma atsarginė kopija iš content/

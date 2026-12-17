@@ -71,7 +71,7 @@ cd admin && npm test     # panelės testai
 | Oro efektai, garsas | `public/js/oras.js`, `public/js/garsas.js` |
 | Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
 | Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
-| Renginiai iš kelių šaltinių: JKC (`renginiai.js`), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`); organizatorius – `eventOrg()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |
+| Renginiai iš kelių šaltinių: JKC (`renginiai.js`), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`), per kodą (`content/renginiai.json`); organizatorius – `eventOrg()`; tema – `eventKind()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |
 | Panelė: kiti renginiai – DI kasdien paieško (Gemini + Google), žmogus patvirtina; pridėti ranka | `admin/src/renginiai.js`, puslapis `/valdymas/renginiai` |
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |

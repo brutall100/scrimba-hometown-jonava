@@ -83,7 +83,7 @@ export function eventRoutes(app, { db, cfg, v, html, rebuild, findEvents, now = 
 
   // DI radiniai → „laukia“. Praleidžiami jau žinomi: svetainės (JKC, ticketmarket) ir panelės (taip pat atmesti).
   const addFound = (found) => {
-    const site = ['renginiai.json', 'ticketmarket.json'].flatMap((f) => readList(join(cfg.siteDataDir, f)));
+    const site = [...['renginiai.json', 'ticketmarket.json'].map((f) => join(cfg.siteDataDir, f)), join(cfg.siteDataDir, '..', 'content', 'renginiai.json')].flatMap(readList);
     const known = db.prepare('SELECT pavadinimas, data FROM renginiai').all().map(asEvent);
     let n = 0;
     for (const e of found) {

@@ -60,7 +60,7 @@ test('tekstas iš šaltinių saugiai užkoduojamas', async () => {
 test('be duomenų failų svetainė vis tiek susikuria', async () => {
   const data = mkdtempSync(join(tmpdir(), 'vj-empty-'));
   const out = mkdtempSync(join(tmpdir(), 'vj-dist-'));
-  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  await build({ dataDir: data, outDir: out, contentEvents: join(data, 'nera.json'), now: new Date('2026-12-10T08:00:00Z') });
   assert.match(page(out, 'renginiai/index.html'), /Šiuo metu renginių sąraše nėra/);
 });
 
@@ -753,7 +753,7 @@ test('panelėje patvirtinti renginiai (pvz., šokių studija) rodomi su savo vie
   assert.match(ev, /<dt>Organizatorius<\/dt><dd>KD Legacy šokių studija<\/dd>/);
   assert.match(ev, /"organizer":\{"@type":"Organization","name":"KD Legacy šokių studija"/);
   assert.match(ev, /Informacija – <a href="https:\/\/kdlegacy\.lt\/renginiai"[^>]*>kdlegacy\.lt<\/a>/);
-  assert.match(ev, /Bilietai ir informacija – kdlegacy\.lt/);
+  assert.match(ev, /Daugiau informacijos – kdlegacy\.lt/); // nemokamas – ne „Bilietai“
   assert.match(page(out, 'renginiai/index.html'), /Kiti renginiai – [\s\S]*?kdlegacy\.lt/);
 });
 
@@ -803,4 +803,25 @@ test('renginių sąrašas: mažas plakatas (tik JKC – leido) arba temos ženkl
   assert.match(arena, /<span class="agenda__chip" style="--c: #[0-9a-f]{6}">Sportas<\/span>/);
   // Data – ant kortelės
   assert.match(arena, /<time class="agenda__badge" datetime="2026-12-11"><b>11<\/b>/);
+});
+
+test('renginiai iš content/renginiai.json (pridėti per kodą): rodomi; vyksta JKC – vieta su nuoroda ir „Kaip nuvykti“', async () => {
+  const list = JSON.parse(readFileSync(new URL('../content/renginiai.json', import.meta.url), 'utf8'));
+  for (const e of list) {
+    assert.match(e.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(e.title && e.place && e.source === 'panele', e.title);
+    assert.ok(!e.url || /^https:\/\//.test(e.url));
+  }
+  const { data, out } = setup();
+  const extra = join(data, 'kiti.json');
+  writeFileSync(extra, JSON.stringify([{ ...list[0], date: '2026-12-12' }]));
+  await build({ dataDir: data, outDir: out, contentEvents: extra, now: new Date('2026-12-09T08:00:00Z') });
+  const slug = list[0].url.split('/').pop();
+  const ev = page(out, `renginiai/${slug}/index.html`);
+  assert.match(ev, /<h1 class="evd__title">Kalėdinis KD Legacy šokių studijos koncertas<\/h1>/);
+  assert.match(ev, /<dt>Vieta<\/dt><dd><a href="\/lankytinos-vietos\/kulturos-centras\/">Jonavos kultūros centras, Didžioji salė<\/a><br><span class="facts__sub">Žeimių g\. 15, Jonava<\/span>/);
+  assert.match(ev, /<dt>Organizatorius<\/dt><dd>KD Legacy šokių studija<\/dd>/);
+  assert.match(ev, /Kaip nuvykti/);
+  assert.match(ev, /<dt>Kaina<\/dt><dd>Nemokamai<\/dd>/);
+  assert.match(page(out, 'renginiai/index.html'), /Kalėdinis KD Legacy šokių studijos koncertas/);
 });
