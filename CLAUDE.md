@@ -63,6 +63,22 @@ cd admin && npm test     # panelės testai
 - „Jonavos žinios“ – atsakymo dar nėra (galioja dabartinės taisyklės).
 - 2026-12-15 išsiųstas laiškas savivaldybei (administracija@jonava.lt, perduoti Komunikacijos poskyriui): prašoma įtraukti į pranešimų spaudai sąrašą ir leisti skelbti santrauką + nuotraukas su autoriumi. Atsakymo dar nėra. Laiškai – Gmail etiketėje „jonava.eu/Leidimai“.
 
+## Savininko projektai – reklamuoti ir sieti
+
+Aldas turi ir kitų projektų. Kur tinka – siūlyk juos susieti su jonava.eu (tai „integracija“, ne reklamos juostos).
+
+| Projektas | Kas tai | Dabar |
+|---|---|---|
+| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina gyvai su prizais | Susieta: „Žaisti gyvai – viktorina.live“ (`QUIZ_LIVE_URL`) prie viktorinos |
+| pasitusinam.lt | Programėlė (svetainė dar neveikia – domenas „parked“; API `api.pasitusinam.lt` tame pačiame serveryje) | Nesusieta – kas tai, paklausti Aldo |
+| nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti („Kas guli ant širdies?“) | Nesusieta |
+| palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Nesusieta |
+
+- Siek, kad žmogus norėtų paspausti: nuoroda ten, kur ji natūrali (viktorina → viktorina.live), su trumpu „kodėl“.
+- **Perėjimas** iš jonava.eu į kitą Aldo svetainę – ypatingas, ne paprasta nuoroda (bendra animacija, pvz. širdelė / užrašas „Keliaujame į …“). Tas pats stilius visiems projektams.
+- Poraštėje gali būti blokas „Kiti mano projektai“.
+- **Jautrios temos:** „Nuoga Siela“ ir „Palydėk mane“ – tik ramiai ir pagarbiai. Niekada šalia kriminalų, nelaimių ar mirčių naujienų, jokių iššokančių langų ir skubinimo.
+
 ## Kur ką keisti
 
 | Ką | Failas |
