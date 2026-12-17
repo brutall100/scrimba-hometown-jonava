@@ -3,6 +3,7 @@ import { join, dirname } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import cfg from './site.config.js';
 import { ltDate, ltTime } from './html.js';
+import { sameEvent } from './util.js';
 import * as pages from './pages.js';
 import { routes } from './marsrutai.js';
 import { plan } from './pranesimai.js';
@@ -14,13 +15,6 @@ const readJson = (file, fallback) => {
 
 // Galerija: pirma nuotraukos iš panelės, po jų – svetainės pačios (content/galerija.json, failai public/img/galerija/).
 // Renginiai: JKC + kiti šaltiniai. Tas pats renginys (ta pati diena, panašus pavadinimas) rodomas vieną kartą – iš JKC.
-const words = (t) => new Set(String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
-const sameEvent = (a, b) => {
-  if (a.date !== b.date) return false;
-  const x = words(a.title), y = words(b.title);
-  const common = [...x].filter((w) => y.has(w)).length;
-  return common > 0 && common >= Math.min(x.size, y.size) * 0.6;
-};
 function allEvents(jkc, others) {
   const list = Array.isArray(jkc) ? [...jkc] : [];
   for (const e of Array.isArray(others) ? others : []) {

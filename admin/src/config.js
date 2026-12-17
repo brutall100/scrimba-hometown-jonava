@@ -32,6 +32,9 @@ export default function config(over = {}) {
     vapid: env.VAPID_PUBLIC && env.VAPID_PRIVATE
       ? { publicKey: env.VAPID_PUBLIC.trim(), privateKey: env.VAPID_PRIVATE.trim(), subject: env.VAPID_SUBJECT ?? (env.SITE_URL ?? 'https://jonava.eu').replace(/\/$/, '') }
       : null,
+    // Kiti renginiai: patvirtinti įrašomi čia (svetainė juos rodo), o svetainės duomenys – dublikatams atpažinti
+    eventsFile: env.EVENTS_FILE ?? join(env.REBUILD_CWD ?? join(ROOT, '..'), 'data', 'renginiai-panele.json'),
+    siteDataDir: env.SITE_DATA_DIR ?? join(env.REBUILD_CWD ?? join(ROOT, '..'), 'data'),
     // Ką šiandien siųsti – svetainė tai įrašo kas valandą
     pushPlan: env.PUSH_PLAN ?? join(env.REBUILD_CWD ?? join(ROOT, '..'), 'dist', 'pranesimai.json'),
     ...over,

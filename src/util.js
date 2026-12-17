@@ -22,3 +22,12 @@ export async function get(url, { timeout = 15000, type = 'text' } = {}) {
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return type === 'json' ? res.json() : res.text();
 }
+
+// Ar tai tas pats renginys: ta pati diena ir panašus pavadinimas (bent 60 % ilgesnių žodžių sutampa)
+const eventWords = (t) => new Set(String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+export function sameEvent(a, b) {
+  if (!a || !b || a.date !== b.date) return false;
+  const x = eventWords(a.title), y = eventWords(b.title);
+  const common = [...x].filter((w) => y.has(w)).length;
+  return common > 0 && common >= Math.min(x.size, y.size) * 0.6;
+}

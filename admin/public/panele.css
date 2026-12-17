@@ -137,3 +137,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 .previews img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--paper-2); }
 .previews span { font-size: .75rem; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .previews[hidden] { display: none; }
+
+/* Renginiai */
+.evlist { display: grid; gap: 1rem; padding: 0; list-style: none; }
+.evf { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.evf__wide { grid-column: 1 / -1; }
+.evshown { padding: 0; list-style: none; }
+.evshown li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }

@@ -31,6 +31,7 @@ const themeOptions = (themes, selected) => themes.map((t) => html`<option value=
 const NAV = [
   ['/valdymas/', 'Nuotraukos'],
   ['/valdymas/ikelti', 'Įkelti'],
+  ['/valdymas/renginiai', 'Renginiai'],
   ['/valdymas/temos', 'Temos'],
   ['/valdymas/vartotojai', 'Vartotojai', 'savininkas'],
   ['/valdymas/slaptazodis', 'Slaptažodis'],
@@ -260,4 +261,45 @@ export function thanks({ siteUrl }) {
 
 export function plain({ title, text }) {
   return shell({ title, bodyClass: 'public', body: html`<main class="card card--public"><h1>${title}</h1><p class="lead">${text}</p></main>` });
+}
+
+// ---------- Kiti renginiai ----------
+const evHost = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const evFields = (e = {}) => html`<div class="evf">
+    <label class="evf__wide">Pavadinimas<input name="pavadinimas" maxlength="150" required value="${e.pavadinimas ?? ''}"></label>
+    <label>Data<input type="date" name="data" required value="${e.data ?? ''}"></label>
+    <label>Laikas <span class="opt">(nebūtina)</span><input type="time" name="laikas" value="${e.laikas ?? ''}"></label>
+    <label>Vieta<input name="vieta" maxlength="100" value="${e.vieta ?? ''}" placeholder="Pvz. KD Legacy studija"></label>
+    <label>Adresas<input name="adresas" maxlength="120" value="${e.adresas ?? ''}" placeholder="Pvz. Turgaus g. 11, Jonava"></label>
+    <label>Kaina <span class="opt">(nebūtina)</span><input name="kaina" maxlength="40" value="${e.kaina ?? ''}" placeholder="Pvz. Nuo 10 € arba Nemokamai"></label>
+    <label class="evf__wide">Nuoroda <span class="opt">(organizatoriaus puslapis)</span><input type="url" name="nuoroda" maxlength="500" value="${e.nuoroda ?? ''}" placeholder="https://"></label>
+  </div>`;
+export function eventsView({ user, pending, shown, ok, error, values = {} }) {
+  const when = (e) => `${e.data}${e.laikas ? ` ${e.laikas}` : ''}`;
+  const body = html`<p class="hint">Jonavos kultūros centro ir ticketmarket.lt renginiai svetainėje atsiranda patys. Čia – visi kiti: DI kasdien apie 7 val. paieško internete ir radinius parodo čia. Patikrinkite (ypač datą) ir spauskite „Rodyti svetainėje“.</p>
+<form method="post" action="/valdymas/renginiai/ieskoti" class="row">${csrfField(user.csrf)}<button class="btn btn--ghost" type="submit" data-busy="Ieškoma… tai gali užtrukti iki minutės.">Ieškoti naujų renginių dabar</button></form>
+<section class="block" aria-labelledby="rlaukia-h">
+  <h2 id="rlaukia-h">Laukia patvirtinimo <span class="count">${pending.length}</span></h2>
+  ${pending.length ? html`<ul class="evlist">${pending.map((e) => html`<li class="card">
+    <form method="post" action="/valdymas/renginiai/${e.id}/rodyti" class="form">${csrfField(user.csrf)}
+      ${evFields(e)}
+      ${e.nuoroda ? html`<p class="muted"><a href="${e.nuoroda}" target="_blank" rel="noopener">Kur rasta: ${evHost(e.nuoroda)}</a> – atidarykite ir patikrinkite.</p>` : ''}
+      <div class="row"><button class="btn" type="submit">Rodyti svetainėje</button>
+      <button class="btn btn--ghost" type="submit" formaction="/valdymas/renginiai/${e.id}/atmesti" formnovalidate>Atmesti</button></div>
+    </form>
+  </li>`)}</ul>` : html`<p class="empty">Naujų radinių nėra.</p>`}
+</section>
+<section class="block" aria-labelledby="rrodoma-h">
+  <h2 id="rrodoma-h">Rodomi svetainėje <span class="count">${shown.length}</span></h2>
+  ${shown.length ? html`<ul class="evshown">${shown.map((e) => html`<li><span><b>${e.pavadinimas}</b> <span class="muted">${when(e)}${e.vieta ? ` · ${e.vieta}` : ''}</span></span>
+    <form method="post" action="/valdymas/renginiai/${e.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Pašalinti renginį iš svetainės?">Pašalinti</button></form></li>`)}</ul>` : html`<p class="empty">Kol kas nėra.</p>`}
+</section>
+<section class="block" aria-labelledby="rprideti-h">
+  <h2 id="rprideti-h">Pridėti renginį</h2>
+  <form method="post" action="/valdymas/renginiai/prideti" class="form card">${csrfField(user.csrf)}
+    ${evFields(values)}
+    <button class="btn" type="submit">Pridėti</button>
+  </form>
+</section>`;
+  return panel({ title: 'Renginiai', user, path: '/valdymas/renginiai', body, ok, error });
 }

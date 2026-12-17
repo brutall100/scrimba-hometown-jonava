@@ -28,6 +28,12 @@ export function openDb(dataDir) {
       zetonas TEXT PRIMARY KEY, vartotojas_id INTEGER NOT NULL REFERENCES vartotojai(id) ON DELETE CASCADE,
       csrf TEXT NOT NULL, galioja INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS nustatymai (raktas TEXT PRIMARY KEY, reiksme TEXT NOT NULL);
+    -- Kiti renginiai: DI radiniai (laukia patvirtinimo) ir pridėti ranka
+    CREATE TABLE IF NOT EXISTS renginiai (
+      id INTEGER PRIMARY KEY, pavadinimas TEXT NOT NULL, data TEXT NOT NULL, laikas TEXT NOT NULL DEFAULT '',
+      vieta TEXT NOT NULL DEFAULT '', adresas TEXT NOT NULL DEFAULT '', kaina TEXT NOT NULL DEFAULT '', nuoroda TEXT NOT NULL DEFAULT '',
+      busena TEXT NOT NULL CHECK (busena IN ('laukia', 'rodoma', 'atmesta')), saltinis TEXT NOT NULL DEFAULT 'di',
+      sukurta TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')));
     -- Pranešimai: anoniminis telefono adresas, raktai šifravimui, pasirinktos temos, kurią dieną gavo paskutinį
     CREATE TABLE IF NOT EXISTS prenumeratos (
       endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, temos TEXT NOT NULL,

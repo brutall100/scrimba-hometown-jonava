@@ -742,3 +742,25 @@ test('kiti renginiai (ticketmarket.lt): rodomi su savo vieta ir šaltiniu, be pl
   // Pradžioje – vieta vietoj salės
   assert.match(page(out, 'index.html'), /Jonavos Hipocredit - KK Lietkabelis<\/span>\s*<span class="agenda__meta">[\s\S]*?· Jonavos sporto arena<\/span>/);
 });
+
+test('panelėje patvirtinti renginiai (pvz., šokių studija) rodomi su savo vieta, adresu ir šaltiniu', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'renginiai-panele.json'), JSON.stringify([{ date: '2026-12-12', time: '18:00', venue: '', title: 'KD Legacy kalėdinis koncertas', url: 'https://kdlegacy.lt/renginiai', source: 'panele', place: 'KD Legacy studija', address: 'Turgaus g. 11, Jonava', details: { image: '', about: [], price: 'Nemokamai', tickets: '' } }]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T08:00:00Z') });
+  const ev = page(out, 'renginiai/renginiai/index.html');
+  assert.match(ev, /<h1 class="evd__title">KD Legacy kalėdinis koncertas<\/h1>/);
+  assert.match(ev, /<dt>Vieta<\/dt><dd>KD Legacy studija<br><span class="facts__sub">Turgaus g\. 11, Jonava<\/span>/);
+  assert.match(ev, /Informacija – <a href="https:\/\/kdlegacy\.lt\/renginiai"[^>]*>kdlegacy\.lt<\/a>/);
+  assert.match(ev, /Bilietai ir informacija – kdlegacy\.lt/);
+  assert.match(page(out, 'renginiai/index.html'), /Kiti renginiai – [\s\S]*?kdlegacy\.lt/);
+});
+
+test('⚙ mygtukas: žyma „valdytojas“ atpažįstama ir tada, kai prieš ją yra kitų slapukų', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const src = page(out, 'index.html').match(/if\((\/\(\^\|;[^/]*\/)\.test\(document\.cookie\)\)/)[1];
+  const re = new Function(`return ${src}`)();
+  assert.ok(re.test('valdytojas=1'));
+  assert.ok(re.test('_ga=GA1.1; valdytojas=1'));
+  assert.ok(!re.test('nevaldytojas=1'));
+});

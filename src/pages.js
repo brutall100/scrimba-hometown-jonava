@@ -86,7 +86,7 @@ export function layout({ path, title, description, body, ld, image, ctx }) {
 <link rel="preload" href="${u('/fonts/newsreader-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${u('/fonts/manrope-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${u('/css/site.css')}?v=${ctx.version}">
-<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.dataset.theme=t}catch(e){}if(/(^|;\s*)valdytojas=1/.test(document.cookie))document.documentElement.dataset.admin='1'</script>
+<script>try{var t=localStorage.getItem('tema');if(t)document.documentElement.dataset.theme=t}catch(e){}if(/(^|;\\s*)valdytojas=1/.test(document.cookie))document.documentElement.dataset.admin='1'</script>
 ${ld ? jsonLd(ld) : ''}
 </head>
 <body>

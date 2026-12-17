@@ -52,6 +52,8 @@ cd admin && npm test     # panelės testai
 
 - jkc.lt: rodomi faktai, plakatas ir tik aprašymo pradžia (iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“.
 - Naujienų portalai: tik antraštė, RSS ištrauka ir nuoroda. Jų nuotraukų nerodome – vietoj jų mūsų nuotrauka su užrašu „Iliustracija“.
+- ticketmarket.lt: tik faktai (pavadinimas, data, vieta, kaina) ir nuoroda bilietams; plakatų nerodome (leidimo nėra). Šaltinis – „Kiti renginiai – ticketmarket.lt“.
+- DI rasti renginiai rodomi tik žmogui patvirtinus panelėje (DI gali suklysti dėl datos).
 - OpenStreetMap: užrašas „© OpenStreetMap“ prie žemėlapių. Wikimedia nuotraukoms – autorius ir licencija.
 - 2026-12-14 išsiųsti laiškai JKC, „Jonavos žinioms“ ir „Jonavos naujienoms“ dėl leidimo. Leidus – galima rodyti visą aprašymą ar portalų nuotraukas.
 - **„Jonavos naujienos“ (2026-12-15, red. Evaldas Utyra):** RSS naudoti **leidžia**. Nuotraukų – **ne** (dalis priklauso kitiems autoriams, jų perleisti negali). Jų nuotraukų nerodome ir toliau.
@@ -69,6 +71,8 @@ cd admin && npm test     # panelės testai
 | Oro efektai, garsas | `public/js/oras.js`, `public/js/garsas.js` |
 | Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
 | Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
+| Renginiai iš kelių šaltinių: JKC (`renginiai.js`), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`); organizatorius – `eventOrg()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |
+| Panelė: kiti renginiai – DI kasdien paieško (Gemini + Google), žmogus patvirtina; pridėti ranka | `admin/src/renginiai.js`, puslapis `/valdymas/renginiai` |
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
@@ -81,4 +85,4 @@ cd admin && npm test     # panelės testai
 ## Nustatymai (aplinkos kintamieji)
 
 - Svetainė: `SITE_URL`, `BASE_PATH`, `DATA_DIR`, `GALLERY_URL`, `PANEL_URL`, `PUBLIC_FORM`, `QUIZ_LIVE_URL` (numatytai `https://viktorina.live`), `CREATOR_URL`, `PUSH_API` (numatytai `/pranesimai`).
-- Panelė: `GEMINI_API` arba `GEMINI_API_KEY`, `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`), `R2_*`, `PANEL_URL`, `SITE_URL`, `PUBLIC_FORM`, `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`, `REBUILD_CMD`, `REBUILD_CWD`, `FOOD_FILE`, `PLACES_FILE`, `DATA_DIR`, `PORT`, `VAPID_PUBLIC` / `VAPID_PRIVATE` (pranešimų raktai, sukuriami `npm run vapid`; niekada nekeisti), `VAPID_SUBJECT`, `PUSH_PLAN`.
+- Panelė: `GEMINI_API` arba `GEMINI_API_KEY`, `GEMINI_MODEL` (numatytai `gemini-flash-lite-latest`), `R2_*`, `PANEL_URL`, `SITE_URL`, `PUBLIC_FORM`, `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET`, `REBUILD_CMD`, `REBUILD_CWD`, `FOOD_FILE`, `PLACES_FILE`, `DATA_DIR`, `PORT`, `VAPID_PUBLIC` / `VAPID_PRIVATE` (pranešimų raktai, sukuriami `npm run vapid`; niekada nekeisti), `VAPID_SUBJECT`, `PUSH_PLAN`, `EVENTS_FILE` (patvirtinti renginiai, numatytai `<svetainė>/data/renginiai-panele.json`), `SITE_DATA_DIR`.

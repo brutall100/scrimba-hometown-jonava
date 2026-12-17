@@ -13,11 +13,12 @@ import * as v from './views.js';
 import { foodKey } from '../../src/util.js';
 import { captioner, MAX } from './aprasymas.js';
 import { pushRoutes } from './pranesimai.js';
+import { eventRoutes, eventFinder } from './renginiai.js';
 import { TOPIC_SLUGS } from '../../src/temos.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fetch } = {}) {
+export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fetch, findEvents, now } = {}) {
   const db = cfg.db ?? openDb(cfg.dataDir);
   const pendingDir = join(cfg.dataDir, 'laukia');
   const localDir = join(cfg.dataDir, 'viesa');
@@ -426,6 +427,10 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     res.redirect(303, '/valdymas/slaptazodis?ok=slaptazodis');
   });
 
+  // ---------- Kiti renginiai (DI paieška + patvirtinimas) ----------
+  const find = findEvents ?? eventFinder({ ...(cfg.gemini ?? {}), fetch: fetchAi });
+  const events = eventRoutes(app, { db, cfg: { eventsFile: cfg.eventsFile ?? join(cfg.dataDir, 'renginiai-panele.json'), siteDataDir: cfg.siteDataDir ?? cfg.dataDir }, v, rebuild, findEvents: find, ...(now && { now }) });
+
   // ---------- Pranešimai į telefonus ----------
   pushRoutes(app, { db, cfg, ip });
 
@@ -437,7 +442,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     html(res, v.plain({ title: 'Įvyko klaida', text: 'Kažkas nepavyko. Bandykite dar kartą po minutės.' }), 500);
   });
 
-  return { app, db, storage };
+  return { app, db, storage, events, findEvents: find };
 }
 
 async function turnstileCheck(secret, response, remoteip) {
