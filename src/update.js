@@ -32,6 +32,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const load = async (name) => (await import(`./fetch/${name}.js`)).fetchData;
   await run([
     { name: 'renginiai', fetchData: await load('renginiai') },
+    // Kiti Jonavos renginiai (pvz., sporto arena) – iš ticketmarket.lt
+    { name: 'ticketmarket', fetchData: await load('ticketmarket') },
     { name: 'naujienos', fetchData: await load('naujienos') },
     { name: 'orai', fetchData: await load('orai') },
     { name: 'maistas', fetchData: await load('maistas'), everyHours: 24 },

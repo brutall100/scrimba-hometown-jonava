@@ -13,6 +13,23 @@ const readJson = (file, fallback) => {
 };
 
 // Galerija: pirma nuotraukos iš panelės, po jų – svetainės pačios (content/galerija.json, failai public/img/galerija/).
+// Renginiai: JKC + kiti šaltiniai. Tas pats renginys (ta pati diena, panašus pavadinimas) rodomas vieną kartą – iš JKC.
+const words = (t) => new Set(String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4));
+const sameEvent = (a, b) => {
+  if (a.date !== b.date) return false;
+  const x = words(a.title), y = words(b.title);
+  const common = [...x].filter((w) => y.has(w)).length;
+  return common > 0 && common >= Math.min(x.size, y.size) * 0.6;
+};
+function allEvents(jkc, others) {
+  const list = Array.isArray(jkc) ? [...jkc] : [];
+  for (const e of Array.isArray(others) ? others : []) {
+    if (!e?.date || !e?.title || list.some((x) => sameEvent(x, e))) continue;
+    list.push(e);
+  }
+  return list;
+}
+
 function mergeGallery(panel, local) {
   const photos = [...(panel?.photos ?? []), ...(local?.photos ?? [])];
   if (!photos.length) return null;
@@ -36,7 +53,8 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     version: now.getTime().toString(36),
     updated: lastOk ? new Date(lastOk) : null,
     weather: d('orai.json', null),
-    events: d('renginiai.json', []).filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
+    events: allEvents(d('renginiai.json', []), [...d('ticketmarket.json', []), ...d('renginiai-panele.json', [])])
+      .filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     news: d('naujienos.json', []),
     // Jei OpenStreetMap dar nė karto neatsakė, rodoma atsarginė kopija iš content/
     food: d('maistas.json', null) ?? readJson(join(ROOT, 'content/maistas-atsarginis.json'), []),

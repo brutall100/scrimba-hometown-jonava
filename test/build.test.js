@@ -712,3 +712,33 @@ test('„Tik prie naujienų“ nuotraukos – prie naujienų, bet ne galerijoje;
   assert.ok(!existsSync(join(out, 'galerija/index.html')));
   assert.match(page(out, 'naujienos/index.html'), /src="https:\/\/r2\.test\/1-m\.webp"/);
 });
+
+test('kiti renginiai (ticketmarket.lt): rodomi su savo vieta ir šaltiniu, be plakato; JKC dublikatai praleidžiami', async () => {
+  const { data, out } = setup();
+  const jkc = JSON.parse(readFileSync(join(data, 'renginiai.json'), 'utf8'));
+  const tm = (title, date, place, extra = {}) => ({ date, time: '17:00', venue: '', title, url: `https://www.ticketmarket.lt/lt/e/renginys/${title.toLowerCase().replace(/[^a-z]+/g, '-')}`, source: 'ticketmarket', place, details: { image: '', about: [], price: 'Nuo 8 €', tickets: 'https://www.ticketmarket.lt/lt/e/renginys/x' }, ...extra });
+  writeFileSync(join(data, 'ticketmarket.json'), JSON.stringify([
+    tm('Jonavos Hipocredit - KK Lietkabelis', '2026-12-11', 'Jonavos sporto arena'),
+    tm(jkc[1].title, jkc[1].date, 'Jonavos kultūros centras'), // tas pats JKC renginys – nedubliuojam
+  ]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T08:00:00Z') });
+  const list = page(out, 'renginiai/index.html');
+  assert.equal(list.split(jkc[1].title).length - 1 >= 1, true);
+  assert.equal((list.match(/Jonavos Hipocredit - KK Lietkabelis/g) ?? []).length >= 1, true);
+  const ev = page(out, 'renginiai/jonavos-hipocredit-kk-lietkabelis/index.html');
+  assert.match(ev, /<dt>Vieta<\/dt><dd>Jonavos sporto arena<br><span class="facts__sub">Žeimių g\. 17, Jonava<\/span>/);
+  assert.match(ev, /Informacija – <a href="https:\/\/www\.ticketmarket\.lt\/lt\/miestas\/Jonava"[^>]*>ticketmarket\.lt<\/a>/);
+  // Pačiame renginio aprašyme – jokio JKC (poraštėje šaltiniai išvardyti visiems puslapiams)
+  assert.doesNotMatch(ev.match(/<div class="evd__grid">[\s\S]*?<\/aside>/)[0], /jkc\.lt|Jonavos kultūros centras/);
+  assert.doesNotMatch(ev, /class="evd__img"/);
+  assert.match(ev, /"organizer":\{"@type":"Organization","name":"Jonavos sporto arena"/);
+  const ics = readFileSync(join(out, 'renginiai/jonavos-hipocredit-kk-lietkabelis/renginys.ics'), 'utf8').replace(/\r\n[ \t]/g, '');
+  assert.match(ics, /LOCATION:Jonavos sporto arena\\, Žeimių g\. 17\\, Jonava/);
+  // Dublikatas – tik vieną kartą (iš JKC)
+  // (jei būtų įtrauktas antrą kartą, gautų adresą su data gale)
+  const dupSlug = jkc[1].title.toLowerCase().replace(/[^a-z]+/g, '-');
+  assert.ok(!existsSync(join(out, `renginiai/${dupSlug}-${jkc[1].date}/index.html`)));
+  assert.ok(!readdirSync(join(out, 'renginiai')).some((x) => x.endsWith(`-${jkc[1].date}`) && x.startsWith(dupSlug)));
+  // Pradžioje – vieta vietoj salės
+  assert.match(page(out, 'index.html'), /Jonavos Hipocredit - KK Lietkabelis<\/span>\s*<span class="agenda__meta">[\s\S]*?· Jonavos sporto arena<\/span>/);
+});

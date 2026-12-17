@@ -127,7 +127,7 @@ ${body}
     <div class="foot__col">
       <h2>Iš kur informacija</h2>
       <ul>
-        <li>Renginiai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a></li>
+        <li>Renginiai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a>, <a href="https://www.ticketmarket.lt/lt/miestas/Jonava"${NEW_TAB}>ticketmarket.lt</a></li>
         <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a></li>
         <li>Orai: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
         <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a></li>
@@ -178,7 +178,7 @@ const agendaItem = (e, ctx) => html`<li class="agenda__item">
     <time class="agenda__date" datetime="${e.date}"><span class="agenda__num">${day.num(e.date)}</span><span class="agenda__mon">${day.monthShort(e.date)}</span></time>
     <span class="agenda__body">
       <span class="agenda__title">${e.title}</span>
-      <span class="agenda__meta"><span class="${e.date === ctx.today ? 'is-today' : ''}">${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span>${e.time ? html` · ${e.time}` : ''}${e.venue ? html` · ${e.venue}` : ''}</span>
+      <span class="agenda__meta"><span class="${e.date === ctx.today ? 'is-today' : ''}">${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span>${e.time ? html` · ${e.time}` : ''}${where(e) ? html` · ${where(e)}` : ''}</span>
     </span>
     ${icon('i-arrow', 'icon agenda__go')}
   </a>
@@ -190,12 +190,36 @@ const excerpt = (e) => {
   const text = String((e.details?.about ?? []).find((t) => String(t).trim()) ?? '').replace(/\s+/g, ' ').trim();
   return text.length > 300 ? `${text.slice(0, 297).replace(/\s+\S*$/, '')}…` : text;
 };
+// Renginio organizatorius ir vieta: JKC (jkc.lt), ticketmarket.lt (pvz., sporto arena) arba panelė
+export const JKC_ORG = { kind: 'jkc', name: 'Jonavos kultūros centras', address: 'Žeimių g. 15, Jonava', street: 'Žeimių g. 15', placeSlug: 'kulturos-centras', site: 'jkc.lt', home: 'https://www.jkc.lt' };
+const KNOWN_VENUES = { 'jonavos sporto arena': 'Žeimių g. 17' };
+export function eventOrg(e) {
+  if (e.source === 'ticketmarket') {
+    const street = KNOWN_VENUES[String(e.place).toLowerCase()] ?? '';
+    return { kind: 'tm', name: e.place, address: street ? `${street}, Jonava` : 'Jonava', street, site: 'ticketmarket.lt', home: 'https://www.ticketmarket.lt/lt/miestas/Jonava' };
+  }
+  if (e.source === 'panele') {
+    let site = '';
+    try { site = e.url ? new URL(e.url).hostname.replace(/^www\./, '') : ''; } catch { /* be nuorodos */ }
+    return { kind: 'panele', name: e.place || 'Jonava', address: e.address || 'Jonava', street: e.address ? e.address.replace(/,\s*Jonava$/i, '') : '', site, home: e.url || '' };
+  }
+  return JKC_ORG;
+}
+const isJkc = (e) => eventOrg(e).kind === 'jkc';
+// Kur vyksta: JKC – salė („Didžioji salė“), kitiems – vietos pavadinimas
+const where = (e) => (isJkc(e) ? e.venue : eventOrg(e).name);
+const srcCredit = (org) => (org.site ? html`<p class="srcnote">Informacija – <a href="${safeUrl(org.home)}"${NEW_TAB}>${org.site}</a></p>` : '');
 // JKC sąlyga (2026-12-16): prie renginių ir plakatų nurodomas šaltinis – Jonavos kultūros centras
 const jkcCredit = (what = '') => html`<p class="srcnote">Informacija${what ? ` ir ${what}` : ''} – <a href="https://www.jkc.lt"${NEW_TAB}>Jonavos kultūros centras (jkc.lt)</a></p>`;
+// Kitų šaltinių renginiai (ticketmarket.lt ir t. t.) – šaltinis nurodomas prie sąrašo
+const otherCredits = (ctx) => {
+  const sites = [...new Map(ctx.events.filter((e) => !isJkc(e)).map((e) => eventOrg(e)).filter((o) => o.site).map((o) => [o.site, o])).values()];
+  return sites.length ? html`<p class="srcnote">Kiti renginiai – ${sites.map((o, i) => html`${i ? ', ' : ''}<a href="${safeUrl(o.home)}"${NEW_TAB}>${o.site}</a>`)}</p>` : '';
+};
 const eventDescription = (e) => {
   const text = excerpt(e);
   if (text) return text;
-  return `${e.title} – renginys Jonavos kultūros centre${e.venue ? ` (${e.venue})` : ''}.`;
+  return isJkc(e) ? `${e.title} – renginys Jonavos kultūros centre${e.venue ? ` (${e.venue})` : ''}.` : `${e.title} – renginys Jonavoje (${eventOrg(e).name}).`;
 };
 const eventOffer = (e) => {
   const price = e.details?.price ?? '';
@@ -216,10 +240,10 @@ const eventLd = (e) => ({
   ...eventOffer(e),
   location: {
     '@type': 'Place',
-    name: e.venue ? `Jonavos kultūros centras, ${e.venue}` : 'Jonavos kultūros centras',
-    address: { '@type': 'PostalAddress', streetAddress: 'Žeimių g. 15', addressLocality: 'Jonava', postalCode: 'LT-55158', addressCountry: 'LT' },
+    name: isJkc(e) && e.venue ? `${JKC_ORG.name}, ${e.venue}` : eventOrg(e).name,
+    address: { '@type': 'PostalAddress', ...(eventOrg(e).street ? { streetAddress: eventOrg(e).street } : {}), addressLocality: 'Jonava', ...(isJkc(e) ? { postalCode: 'LT-55158' } : {}), addressCountry: 'LT' },
   },
-  organizer: { '@type': 'Organization', name: 'Jonavos kultūros centras', url: 'https://www.jkc.lt' },
+  organizer: { '@type': 'Organization', name: eventOrg(e).name, ...(eventOrg(e).home ? { url: eventOrg(e).home } : {}) },
 });
 
 const CUISINE = { pizza: 'pica', burger: 'mėsainiai', kebab: 'kebabai', sushi: 'sušiai', asian: 'Azijos', chinese: 'kinų', italian: 'itališka', coffee_shop: 'kava', regional: 'vietinė', lithuanian: 'lietuviška', chicken: 'vištiena', sandwich: 'sumuštiniai', ice_cream: 'ledai', cake: 'pyragai', international: 'įvairi' };
@@ -447,8 +471,8 @@ ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
 <section class="section wrap split" id="savaite" aria-labelledby="savaite-h">
   <div class="split__side">
     <h2 class="h2" id="savaite-h">Šią savaitę Jonavoje</h2>
-    <p class="lead">Koncertai, spektakliai ir kinas Jonavos kultūros centre.</p>
-    ${jkcCredit('plakatai')}
+    <p class="lead">Koncertai, spektakliai, kinas ir sportas Jonavoje.</p>
+    ${jkcCredit('plakatai')}${otherCredits(ctx)}
     <a class="more" href="${u('/renginiai/')}">Visi renginiai${events.length ? html` <span class="count">${events.length}</span>` : ''} ${icon('i-arrow')}</a>
   </div>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
@@ -548,7 +572,7 @@ const eventCard = (e, ctx) => {
   <span class="evc__body">
     <span class="evc__when${e.date === ctx.today ? ' is-today' : ''}">${whenLabel(e.date, ctx.today, ctx.tomorrow)}${e.time ? html` · ${e.time}` : ''}</span>
     <span class="evc__title">${e.title}</span>
-    ${e.venue ? html`<span class="evc__venue">${icon('i-pin')}${e.venue}</span>` : ''}
+    ${where(e) ? html`<span class="evc__venue">${icon('i-pin')}${where(e)}</span>` : ''}
   </span>
 </a>`;
 };
@@ -582,7 +606,7 @@ export function eventsPage(ctx) {
   }
   const fd = first?.details ?? {};
   const body = html`
-${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonavos kultūros centre. Sąrašas atnaujinamas kas valandą.', jkcCredit('plakatai'))}
+${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas, parodos ir sportas Jonavoje. Sąrašas atnaujinamas kas valandą.', html`${jkcCredit('plakatai')}${otherCredits(ctx)}`)}
 <div class="wrap evpage">
   ${first ? html`<article class="evtop">
     <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${fd.image
@@ -592,7 +616,7 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonav
       <p class="evtop__kicker"><span class="live-dot"></span>Artimiausias renginys · ${whenLabel(first.date, ctx.today, ctx.tomorrow)}${first.time ? html` ${first.time}` : ''}</p>
       <h2 class="evtop__title"><a href="${eventHref(first)}">${first.title}</a></h2>
       ${fd.about?.[0] ? html`<p class="evtop__about">${clip(fd.about[0], 230)}</p>` : ''}
-      <p class="evtop__facts">${icon('i-pin')}${first.venue || JKC.name}${fd.price ? html` · ${fd.price}` : ''}</p>
+      <p class="evtop__facts">${icon('i-pin')}${where(first) || eventOrg(first).name}${fd.price ? html` · ${fd.price}` : ''}</p>
       <p class="evtop__btns">
         ${fd.tickets ? html`<a class="btn btn--primary" href="${safeUrl(fd.tickets)}"${NEW_TAB}>Pirkti bilietus ${icon('i-ext')}</a>` : ''}
         <a class="btn btn--line" href="${eventHref(first)}">Plačiau ${icon('i-arrow')}</a>
@@ -627,11 +651,10 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas ir parodos Jonav
 }
 
 // ---------- Vienas renginys ----------
-const JKC = { name: 'Jonavos kultūros centras', address: 'Žeimių g. 15, Jonava', slug: 'kulturos-centras' };
-
 export function eventPage(e, ctx) {
   const d = e.details ?? {};
-  const place = ctx.places.find((p) => p.slug === JKC.slug);
+  const org = eventOrg(e);
+  const place = org.placeSlug ? ctx.places.find((p) => p.slug === org.placeSlug) : null;
   const nearFood = place ? ctx.food.map((f) => ({ f, d: distanceKm([place.lat, place.lon], [f.lat, f.lon]) }))
     .filter((a) => a.d < 1.5).sort((a, b) => a.d - b.d).slice(0, 4) : [];
   const others = ctx.events.filter((x) => x !== e).slice(0, 3);
@@ -645,19 +668,19 @@ export function eventPage(e, ctx) {
       <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
       ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${safeUrl(d.image)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
       ${excerpt(e) ? html`<div class="prose"><p>${excerpt(e)}</p></div>` : ''}
-      <p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Skaityti visą aprašymą – jkc.lt ${icon('i-ext')}</a></p>
-      ${jkcCredit(d.image ? 'plakatas' : '')}
+      ${isJkc(e) ? html`<p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Skaityti visą aprašymą – jkc.lt ${icon('i-ext')}</a></p>
+      ${jkcCredit(d.image ? 'plakatas' : '')}` : srcCredit(org)}
     </div>
     <aside class="evd__side">
       <dl class="facts">
         <div><dt>Data</dt><dd>${when}</dd></div>
         ${e.time ? html`<div><dt>Laikas</dt><dd>${e.time}</dd></div>` : ''}
-        <div><dt>Vieta</dt><dd>${place ? html`<a href="${u(`/lankytinos-vietos/${JKC.slug}/`)}">${JKC.name}</a>` : JKC.name}${e.venue ? html`, ${e.venue}` : ''}<br><span class="facts__sub">${JKC.address}</span></dd></div>
+        <div><dt>Vieta</dt><dd>${place ? html`<a href="${u(`/lankytinos-vietos/${org.placeSlug}/`)}">${org.name}</a>` : org.name}${isJkc(e) && e.venue ? html`, ${e.venue}` : ''}<br><span class="facts__sub">${org.address}</span></dd></div>
         ${d.price ? html`<div><dt>Kaina</dt><dd>${d.price}</dd></div>` : ''}
       </dl>
       ${d.tickets
         ? html`<a class="btn btn--primary btn--block" href="${safeUrl(d.tickets)}"${NEW_TAB}>Pirkti bilietus ${icon('i-ext')}</a>`
-        : html`<a class="btn btn--primary btn--block" href="${safeUrl(e.url)}"${NEW_TAB}>Bilietai ir informacija – jkc.lt ${icon('i-ext')}</a>`}
+        : e.url ? html`<a class="btn btn--primary btn--block" href="${safeUrl(e.url)}"${NEW_TAB}>Bilietai ir informacija – ${org.site || 'organizatorius'} ${icon('i-ext')}</a>` : ''}
       <a class="btn btn--line btn--block" href="${u(`/renginiai/${e.slug}/renginys.ics`)}" download>${icon('i-cal')} Įsidėti į kalendorių</a>
       ${place ? html`<a class="btn btn--line btn--block" href="${mapsLink(place.lat, place.lon)}"${NEW_TAB}>${icon('i-route')} Kaip nuvykti</a>` : ''}
     </aside>
@@ -674,7 +697,7 @@ export function eventPage(e, ctx) {
   return layout({
     path: `/renginiai/${e.slug}/`,
     title: `${e.title} – ${day.long(e.date)}`,
-    description: d.about?.[0] ? clip(d.about[0], 155) : `${e.title}. ${when}${e.time ? `, ${e.time}` : ''}, ${JKC.name}.`,
+    description: d.about?.[0] ? clip(d.about[0], 155) : `${e.title}. ${when}${e.time ? `, ${e.time}` : ''}, ${org.name}.`,
     body,
     ctx,
     ld: { '@context': 'https://schema.org', ...eventLd(e) },
@@ -706,10 +729,10 @@ function vevent(e, ctx, { alarm }) {
     `DTSTAMP:${icsTime(ctx.now)}`,
     ...when,
     `SUMMARY:${icsEsc(e.title)}`,
-    `LOCATION:${icsEsc(`${JKC.name}${e.venue ? `, ${e.venue}` : ''}, ${JKC.address}`)}`,
+    `LOCATION:${icsEsc(`${eventOrg(e).name}${isJkc(e) && e.venue ? `, ${e.venue}` : ''}, ${eventOrg(e).address}`)}`,
     `URL:${cfg.siteUrl}/renginiai/${e.slug}/`,
     // Kaip ir puslapyje – tik trumpa ištrauka ir nuoroda į visą aprašymą jkc.lt (JKC sąlyga)
-    ...(excerpt(e) ? [`DESCRIPTION:${icsEsc(`${excerpt(e)}\n\nVisas aprašymas: ${e.url}`)}`] : []),
+    ...(excerpt(e) ? [`DESCRIPTION:${icsEsc(`${excerpt(e)}\n\nVisas aprašymas: ${e.url}`)}`] : e.url && !isJkc(e) ? [`DESCRIPTION:${icsEsc(`Bilietai ir informacija: ${e.url}`)}`] : []),
     ...(alarm ? ['BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT2H', `DESCRIPTION:${icsEsc(e.title)}`, 'END:VALARM'] : []),
     'END:VEVENT',
   ];
