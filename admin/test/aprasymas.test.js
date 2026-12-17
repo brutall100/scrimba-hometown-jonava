@@ -45,6 +45,7 @@ test('DI aprašymas ir tema: Gemini su Google paieška; nepavykus – iš duomen
   assert.match(prompt, /Joninių slėnis/);
   assert.match(prompt, /2026 m\. sausio 15 d\./); // tiksli data – paieškai
   assert.match(prompt, /Miestas ir architektūra/); // temų sąrašas DI
+  assert.match(prompt, /prie Neries \(ne Nemuno\)/); // DI kartais parašydavo „Nemuno upė“
   assert.doesNotMatch(prompt, /55\.07|24\.26/); // tikslių koordinačių Google nesiunčiam
   assert.deepEqual(body.tools, [{ google_search: {} }]);
   assert.equal(body.generationConfig.responseMimeType, undefined); // su paieška JSON režimas neleidžiamas

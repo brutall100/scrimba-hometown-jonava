@@ -109,15 +109,17 @@ for (const el of $$('[data-hours]')) {
   b.classList.add(open ? 'is-open' : 'is-closed');
 }
 
-// Kiek vietų dabar atidaryta (kur pavalgyti)
+// Kiek vietų dabar atidaryta (kur pavalgyti) – tarp matomų, todėl perskaičiuojama ir pakeitus filtrą
 const nowEl = $('#atidaryta-dabar');
-if (nowEl) {
-  const n = $$('[data-open="1"]').length;
+const countOpen = () => {
+  if (!nowEl) return;
+  const n = $$('[data-open="1"]:not([hidden])').length;
   const last = n % 10, teen = n % 100 > 10 && n % 100 < 20;
   const words = last === 1 && !teen ? 'vieta dabar atidaryta' : last > 1 && !teen ? 'vietos dabar atidarytos' : 'vietų dabar atidaryta';
   $('span:last-child', nowEl).textContent = `${n} ${words}`;
   nowEl.hidden = false;
-}
+};
+countOpen();
 
 // Filtrai
 for (const group of $$('[data-filter-for]')) {
@@ -127,16 +129,19 @@ for (const group of $$('[data-filter-for]')) {
   const openOnly = $('#tik-atidaryta', group);
   const emptyMsg = $(`${group.dataset.filterFor}-tuscia`);
   let value = '';
+  // Išskirtinis elementas virš sąrašo (artimiausias renginys, pagrindinė naujiena) filtruojamas kartu
+  const extras = $$(`[data-filter-extra="${group.dataset.filterFor}"]`);
   // Elementas gali turėti kelias žymas, atskirtas „|“ (pvz. renginys: savaite|kinas); grupės (mėnesiai) be matomų elementų slepiamos
   const apply = () => {
     let shown = 0;
-    for (const item of $$(`[data-${attr}]`, list)) {
+    for (const item of [...$$(`[data-${attr}]`, list), ...extras]) {
       const ok = (!value || item.dataset[attr].split('|').includes(value)) && (!openOnly?.checked || item.dataset.open === '1');
       item.hidden = !ok;
       shown += ok;
     }
     for (const g of $$('[data-group]', list)) g.hidden = !$$(`[data-${attr}]:not([hidden])`, g).length;
     if (emptyMsg) emptyMsg.hidden = shown > 0;
+    countOpen();
   };
   group.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');

@@ -150,6 +150,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .top__inner { display: flex; align-items: center; gap: .5rem; height: 68px; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; margin-right: auto; color: var(--ink); text-decoration: none; }
 .brand__mark { width: 40px; height: 40px; flex: none; }
+.nw { white-space: nowrap; }
 .heart { display: inline-block; width: .62em; height: .62em; margin: 0 .02em; fill: #e39a2b; vertical-align: -.02em; }
 /* Didžiajame užraše širdelė plaka kartu su „miesto pulsu“ */
 .hero__title .heart { width: .64em; height: .64em; margin: 0 -.035em 0 .05em; filter: drop-shadow(0 2px 14px rgb(0 0 0 / .3)); transform-origin: 50% 60%; animation: heartbeat var(--beat, .8s) ease-out infinite; }

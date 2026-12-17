@@ -98,7 +98,7 @@ export function captioner({ key, model, places, fetch = globalThis.fetch, timeou
     try {
       const place = placeName(info, places);
       const when = whenText(info);
-      const prompt = 'Tai nuotrauka iš Jonavos (Lietuva). Atsakyk TIK JSON: {"aprasymas": "…", "tema": "…"}. '
+      const prompt = 'Tai nuotrauka iš Jonavos (Lietuva). Jonava stovi prie Neries (ne Nemuno) – upę vadink Nerimi. Atsakyk TIK JSON: {"aprasymas": "…", "tema": "…"}. '
         + `aprasymas – vienas sakinys lietuviškai, iki ${MAX - 30} ženklų. `
         + (when || place ? `Nuotrauka daryta${when ? ` ${when}` : ''}${place ? ` vietoje „${place}“` : ' Jonavoje'}. `
           + 'Paieškok Google, koks renginys ar įvykis tuo metu toje vietoje vyko (pvz., varžybos, šventė, koncertas). '

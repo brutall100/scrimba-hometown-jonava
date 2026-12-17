@@ -447,7 +447,7 @@ test('savaitgalio planas: skiltis pradžioje su duomenimis naršyklei, be JavaSc
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const home = page(out, 'index.html');
   assert.match(home, /<section class="section plan" id="planas"[^>]*hidden/);
-  assert.match(home, /<h2 class="h2" id="plan-h" aria-label="Šį savaitgalį Jonavoje">Šį savaitgalį J<svg class="heart"/);
+  assert.match(home, /<h2 class="h2" id="plan-h" aria-label="Šį savaitgalį Jonavoje">Šį savaitgalį <span class="nw">J<svg class="heart"/);
   // Laikrodis, savaitgalio laikraštis, klausimai ir dienos juosta – juos užpildo naršyklė
   assert.match(home, /<div class="plan__count" id="plan-count"><\/div>/);
   assert.match(home, /<div class="paper" id="plan-paper"><\/div>/);
@@ -484,7 +484,7 @@ test('viktorina: puslapis su duomenimis naršyklei, nuoroda į viktorina.live, k
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const v = page(out, 'viktorina/index.html');
-  assert.match(v, /<h1 class="phead__title" aria-label="Ar pažįsti Jonavą\?">Ar pažįsti J<svg class="heart"/);
+  assert.match(v, /<h1 class="phead__title" aria-label="Ar pažįsti Jonavą\?">Ar pažįsti <span class="nw">J<svg class="heart"/);
   assert.match(v, /<button[^>]*id="quiz-go"[^>]*>Pradėti</);
   const json = JSON.parse(v.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/)[1]);
   assert.ok(json.facts.length >= 10 && json.places.some((p) => p.img));
@@ -904,7 +904,7 @@ test('pradžia: „Šią savaitę J♥navoje“ – be aprašymo; „Visi rengin
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const sec = page(out, 'index.html').match(/<section class="section wrap week" id="savaite"[\s\S]*?<\/section>/)?.[0];
   assert.ok(sec, 'yra savaitės blokas');
-  assert.match(sec, /<h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę J<svg class="heart"[^>]*>[\s\S]*?<\/svg>navoje<\/h2>/);
+  assert.match(sec, /<h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę <span class="nw">J<svg class="heart"[^>]*>[\s\S]*?<\/svg>navoje<\/span><\/h2>/);
   assert.doesNotMatch(sec, /class="lead"/);
   const list = sec.indexOf('<ol class="agenda">'), all = sec.indexOf('Visi renginiai'), credit = sec.indexOf('Jonavos kultūros centras (jkc.lt)');
   assert.ok(list > 0 && all > list && credit > list, 'mygtukas ir šaltiniai – po sąrašu');
@@ -937,10 +937,10 @@ test('antraštėse „Jonava…“ – širdelė vietoj „o“, ekrano skaitytu
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const home = page(out, 'index.html');
   const heart = '<svg class="heart"[^>]*>[\\s\\S]*?<\\/svg>';
-  assert.match(home, new RegExp(`<h2 class="h2" id="quiz-h" aria-label="Ar pažįsti Jonavą\\?">Ar pažįsti J${heart}navą\\?</h2>`));
-  assert.match(home, new RegExp(`<h2 class="h2" id="stats-h" aria-label="Jonava skaičiais">J${heart}nava skaičiais</h2>`));
-  assert.match(page(out, 'renginiai/index.html'), new RegExp(`<h1 class="phead__title" aria-label="Renginiai Jonavoje">Renginiai J${heart}navoje</h1>`));
-  assert.match(page(out, 'naujienos/index.html'), new RegExp(`<h1 class="phead__title" aria-label="Jonavos naujienos">J${heart}navos naujienos</h1>`));
+  assert.match(home, new RegExp(`<h2 class="h2" id="quiz-h" aria-label="Ar pažįsti Jonavą\\?">Ar pažįsti <span class="nw">J${heart}navą\\?</span></h2>`));
+  assert.match(home, new RegExp(`<h2 class="h2" id="stats-h" aria-label="Jonava skaičiais"><span class="nw">J${heart}nava</span> skaičiais</h2>`));
+  assert.match(page(out, 'renginiai/index.html'), new RegExp(`<h1 class="phead__title" aria-label="Renginiai Jonavoje">Renginiai <span class="nw">J${heart}navoje</span></h1>`));
+  assert.match(page(out, 'naujienos/index.html'), new RegExp(`<h1 class="phead__title" aria-label="Jonavos naujienos"><span class="nw">J${heart}navos</span> naujienos</h1>`));
   // Be „Jonavos“ – kaip buvo
   assert.match(page(out, 'kur-pavalgyti/index.html'), /<h1 class="phead__title" aria-label="Kur pavalgyti Jonavoje">/);
   assert.doesNotMatch(home, /<h2 class="h2"[^>]*aria-label="[^"]*"[^>]*>[^<]*Jonav/);
@@ -1002,4 +1002,23 @@ test('savininko projektai: poraštėje „Kiti mano projektai“, renginio pusla
   // Naršyklėje – šuolio animacija
   assert.match(page(out, 'js/site.js'), /a\[data-jump\]/);
   assert.match(page(out, 'css/site.css'), /\.jump__heart \{/);
+});
+
+test('ataskaitos pataisos: antraštė nelūžta žodžio viduryje, išskirtinis renginys/naujiena – su filtrais, „Visi“ – visų skaičius', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  // „J♥navoje“ – vienas nelūžtantis žodis
+  assert.match(page(out, 'renginiai/index.html'), /<h1 class="phead__title" aria-label="Renginiai Jonavoje">Renginiai <span class="nw">J<svg class="heart"[^>]*>[\s\S]*?<\/svg>navoje<\/span><\/h1>/);
+  assert.match(page(out, 'css/site.css'), /\.nw \{ white-space: nowrap; \}/);
+  // Išskirtinis renginys filtruojamas kartu su sąrašu
+  const ev = page(out, 'renginiai/index.html');
+  assert.match(ev, /<article class="evtop" data-filter-extra="#renginiai" data-tags="[^"]*">/);
+  const total = (ev.match(/"@type":"Event"/g) ?? []).length;
+  assert.match(ev, new RegExp(`data-value="">Visi <span class="count">${total}</span>`));
+  // Išskirtinė naujiena – taip pat
+  assert.match(page(out, 'naujienos/index.html'), /<a class="nwlead" data-filter-extra="#naujienos" data-src="[^"]+"/);
+  // Naršyklėje: papildomi elementai filtruojami, „dabar atidaryta“ perskaičiuojama
+  const js = page(out, 'js/site.js');
+  assert.match(js, /data-filter-extra/);
+  assert.match(js, /countOpen\(\)/);
 });

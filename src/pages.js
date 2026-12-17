@@ -46,7 +46,8 @@ const ECG_D = 'M1 9h9l3-6 4 12 4-10 3 4h15';
 const ECG = raw(`<svg class="pulse__ecg" viewBox="0 0 40 16" aria-hidden="true"><path d="${ECG_D}"/><path class="pulse__beat" pathLength="1" d="${ECG_D}"/></svg>`);
 const HEART = raw('<svg class="heart" viewBox="0 0 48 48"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></svg>');
 // Antraštėse „Jonava…“ – širdelė vietoj „o“, kaip logotipe (ekrano skaitytuvui – aria-label su visu žodžiu)
-const heartTitle = (t) => raw(esc(t).replace(/Jo(?=nav)/g, `J${HEART}`));
+// Žodis su širdele – nelūžtantis (kitaip telefone „J♥“ ir „navoje“ atsiduria skirtingose eilutėse)
+const heartTitle = (t) => raw(esc(t).replace(/(\S*?)Jo(nav\S*)/g, (_, a, b) => `<span class="nw">${a}J${HEART}${b}</span>`));
 
 // ---------- Bendras išdėstymas ----------
 const NAV = [
@@ -692,7 +693,7 @@ export function eventsPage(ctx) {
   const body = html`
 ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas, parodos ir sportas Jonavoje. Sąrašas atnaujinamas kas valandą.', html`${jkcCredit('plakatai')}${otherCredits(ctx)}`)}
 <div class="wrap evpage">
-  ${first ? html`<article class="evtop">
+  ${first ? html`<article class="evtop" data-filter-extra="#renginiai" data-tags="${eventTags(first, ctx)}">
     <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${posterOf(first)
       ? html`<img src="${posterOf(first)}" alt="" decoding="async" style="${posterStyle(first)}">`
       : phBox(first.title.charAt(0))}</a>
@@ -708,7 +709,7 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas, parodos ir spor
     </div>
   </article>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau arba žiūrėkite jkc.lt.')}
   ${rest.length ? html`<div class="filters" role="group" aria-label="Rodyti renginius" data-filter-for="#renginiai">
-    <button type="button" class="chip" aria-pressed="true" data-value="">Visi <span class="count">${rest.length}</span></button>
+    <button type="button" class="chip" aria-pressed="true" data-value="">Visi <span class="count">${events.length}</span></button>
     <button type="button" class="chip" aria-pressed="false" data-value="savaite">Šią savaitę</button>
     <button type="button" class="chip" aria-pressed="false" data-value="savaitgalis">Savaitgalį</button>
     <button type="button" class="chip" aria-pressed="false" data-value="kinas">Kinas</button>
@@ -1156,7 +1157,7 @@ export function newsPage(ctx) {
   const body = html`
 ${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas straipsnis atsidaro naujame skirtuke.')}
 <div class="wrap">
-  ${lead ? html`<a class="nwlead" href="${safeUrl(lead.url)}"${NEW_TAB}>
+  ${lead ? html`<a class="nwlead" data-filter-extra="#naujienos" data-src="${lead.source}" href="${safeUrl(lead.url)}"${NEW_TAB}>
     <span class="nwlead__img">${newsImg(lead, pick(lead))}</span>
     <span class="nwlead__text">
       <span class="nwsrc">${lead.source} · ${relative(lead.date, ctx.now, lead)}</span>
