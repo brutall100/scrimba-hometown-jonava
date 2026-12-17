@@ -128,7 +128,7 @@ ${body}
       <h2>Iš kur informacija</h2>
       <ul>
         <li>Renginiai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a>, <a href="https://www.ticketmarket.lt/lt/miestas/Jonava"${NEW_TAB}>ticketmarket.lt</a></li>
-        <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a></li>
+        <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a>, <a href="https://www.bcjonavahipocredit.lt/naujienos"${NEW_TAB}>BC Jonava Hipocredit</a></li>
         <li>Orai: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
         <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a></li>
         <li>Nuotraukos: <a href="https://commons.wikimedia.org"${NEW_TAB}>Wikimedia Commons</a> ir jonaviečiai, autoriai nurodyti prie nuotraukų</li>
@@ -1084,7 +1084,7 @@ function homeNews(list, ctx) {
     return html`<li class="news${i === 0 ? ' news--big' : ''}">
   <a href="${safeUrl(n.url)}"${NEW_TAB}>
     <span class="news__img">${pic ? html`<img src="${pic.src}" alt="" loading="lazy" decoding="async">` : topicTile(n)}</span>
-    <span class="news__meta">${n.source} · ${relative(n.date, ctx.now)}</span>
+    <span class="news__meta">${n.source} · ${relative(n.date, ctx.now, n)}</span>
     <span class="news__title">${n.title}</span>
     ${i === 0 && n.summary ? html`<span class="news__sum">${n.summary}</span>` : ''}
     ${pic ? html`<span class="news__ill">Iliustracija · ${pic.credit}</span>` : ''}
@@ -1103,7 +1103,7 @@ ${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas s
   ${lead ? html`<a class="nwlead" href="${safeUrl(lead.url)}"${NEW_TAB}>
     <span class="nwlead__img">${newsImg(lead, pick(lead))}</span>
     <span class="nwlead__text">
-      <span class="nwsrc">${lead.source} · ${relative(lead.date, ctx.now)}</span>
+      <span class="nwsrc">${lead.source} · ${relative(lead.date, ctx.now, lead)}</span>
       <span class="nwlead__title">${lead.title}</span>
       ${lead.summary ? html`<span class="nwlead__sum">${lead.summary}</span>` : ''}
       <span class="nwmore">Skaityti ${icon('i-ext')}</span>
@@ -1116,7 +1116,7 @@ ${pageHead('Jonavos naujienos', 'Naujausios žinios iš vietos portalų. Visas s
   <ul class="nwgrid" id="naujienos" data-attr="src">${rest.map((n) => html`<li data-src="${n.source}">
     <a class="nwc" href="${safeUrl(n.url)}"${NEW_TAB}>
       <span class="nwc__img">${newsImg(n, pick(n))}</span>
-      <span class="nwc__body"><span class="nwsrc">${n.source} · ${relative(n.date, ctx.now)}</span><span class="nwc__title">${n.title}</span></span>
+      <span class="nwc__body"><span class="nwsrc">${n.source} · ${relative(n.date, ctx.now, n)}</span><span class="nwc__title">${n.title}</span></span>
     </a>
   </li>`)}</ul>` : ''}
 </div>`;

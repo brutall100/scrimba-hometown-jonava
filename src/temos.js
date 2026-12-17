@@ -17,7 +17,9 @@ export const ALL_TOPICS = [...NEWS_TOPICS, OTHER_TOPIC];
 export const TOPIC_SLUGS = new Set(ALL_TOPICS.map((t) => t.slug));
 
 export function newsTopic(n) {
+  // Krepšinio klubo naujienos – visada sportas (antraštėse dažnai tik žaidėjų pavardės)
+  if (n?.source === 'BC Jonava Hipocredit') return { ...pick(NEWS_TOPICS.find((t) => t.slug === 'sportas')), emoji: '🏀' };
   const low = String(n?.title ?? '').toLowerCase();
-  const { slug, label, emoji, color } = NEWS_TOPICS.find((t) => t.re.test(low)) ?? OTHER_TOPIC;
-  return { slug, label, emoji, color };
+  return pick(NEWS_TOPICS.find((t) => t.re.test(low)) ?? OTHER_TOPIC);
 }
+const pick = ({ slug, label, emoji, color }) => ({ slug, label, emoji, color });

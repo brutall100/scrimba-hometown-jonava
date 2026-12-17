@@ -1,4 +1,5 @@
-import { get, text, clip } from '../util.js';
+import { get, text, decode, clip } from '../util.js';
+import { tzOffset } from '../html.js';
 
 export const SOURCES = [
   { name: 'Jonavos žinios', url: 'https://www.jonavoszinios.lt/rss' },
@@ -26,9 +27,43 @@ export function parse(xml, source) {
   }).filter((n) => n.title && n.url);
 }
 
+// Krepšinio klubas „Jonava Hipocredit“ (žaidžia Jonavos sporto arenoje): RSS neturi, imame naujienų puslapį.
+// Tik antraštė, data, trumpa ištrauka ir nuoroda – jų nuotraukų nerodome.
+export const CLUB = 'BC Jonava Hipocredit';
+const CLUB_URL = 'https://www.bcjonavahipocredit.lt/naujienos';
+export function parseClub(html) {
+  return String(html).split('<div class="news-list-post">').slice(1).map((block) => {
+    const link = block.match(/<h4><a href="([^"]+)">([\s\S]*?)<\/a><\/h4>/);
+    const day = block.match(/fa-calendar-alt"><\/i>\s*(\d{4}-\d{2}-\d{2})/)?.[1];
+    if (!link || !day || !link[1].startsWith(`${CLUB_URL}/`)) return null;
+    const summary = text(decode(block.match(/<p class="text-justify">([\s\S]*?)<\/p>/)?.[1] ?? '')).replace(/\s*\.\.\.$/, '…');
+    return {
+      title: text(decode(link[2])),
+      url: link[1],
+      // Laiko svetainė nerodo – vidurdienis, o rodome tik dieną („Šiandien“, „Vakar“)
+      date: new Date(`${day}T12:00:00${tzOffset(day)}`).toISOString(),
+      dateOnly: true,
+      summary: clip(summary, 220),
+      source: CLUB,
+    };
+  }).filter((n) => n && n.title);
+}
+
 export async function fetchData() {
-  const results = await Promise.allSettled(SOURCES.map(async (s) => parse(await get(s.url), s.name)));
-  const ok = results.filter((r) => r.status === 'fulfilled').flatMap((r) => r.value);
-  if (!ok.length) throw results.find((r) => r.reason)?.reason ?? new Error('naujienų nėra');
-  return ok.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
+  const results = await Promise.allSettled([
+    ...SOURCES.map(async (s) => parse(await get(s.url), s.name)),
+    (async () => parseClub(await get(CLUB_URL)))(),
+  ]);
+  const lists = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  if (!lists.flat().length) throw results.find((r) => r.reason)?.reason ?? new Error('naujienų nėra');
+  return mergeSources(lists);
+}
+
+// 40 naujausių iš visų šaltinių, bet kiekvienam šaltiniui – bent 6 jo naujausios
+// (kitaip dažnai rašantis portalas išstumia retesnius: klubą, kitą portalą)
+export function mergeSources(lists, { total = 40, each = 6 } = {}) {
+  const byDate = (a, b) => b.date.localeCompare(a.date);
+  const keep = new Set(lists.flat().sort(byDate).slice(0, total));
+  for (const l of lists) for (const n of [...l].sort(byDate).slice(0, each)) keep.add(n);
+  return [...keep].sort(byDate);
 }

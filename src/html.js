@@ -40,13 +40,14 @@ export function tzOffset(iso) {
   return s.match(/GMT([+-]\d{2}:\d{2})/)?.[1] ?? '+02:00';
 }
 
-export function relative(isoDateTime, now) {
+// dateOnly – kai šaltinis laiko nenurodo: „Šiandien“, „Vakar“ be valandos
+export function relative(isoDateTime, now, { dateOnly = false } = {}) {
   const d = new Date(isoDateTime);
   const today = ltDate(now);
   const yesterday = ltDate(new Date(now - 864e5));
   const date = ltDate(d);
-  if (date === today) return `Šiandien ${ltTime(d)}`;
-  if (date === yesterday) return `Vakar ${ltTime(d)}`;
+  if (date === today) return dateOnly ? 'Šiandien' : `Šiandien ${ltTime(d)}`;
+  if (date === yesterday) return dateOnly ? 'Vakar' : `Vakar ${ltTime(d)}`;
   return capitalize(day.long(date));
 }
 
