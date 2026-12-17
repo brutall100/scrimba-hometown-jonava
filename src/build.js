@@ -65,8 +65,11 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     status,
   };
   // Kiekvienas renginys gauna adresą pagal jkc.lt nuorodą; tas pats renginys kitą dieną – su data gale
+  // Krepšinio varžovo logotipas: turimas (public/img/klubai) arba atnaujinimo parsiųstas (data/klubai); nėra – tik mūsų
+  const clubLogo = (slug) => (/^[a-z0-9-]+$/.test(slug ?? '') && [join(ROOT, 'public/img/klubai'), join(dataDir, 'klubai')].some((dir) => existsSync(join(dir, `${slug}.webp`))) ? `/img/klubai/${slug}.webp` : '');
   const used = new Set();
   ctx.events = ctx.events.map((e) => {
+    if (e.source === 'krepsinis') e = { ...e, details: { ...e.details, opponentLogo: clubLogo(e.details?.opponentSlug) } };
     const base = e.slug || ((e.url.split('/').filter(Boolean).pop() || 'renginys').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'renginys');
     const slug = used.has(base) ? `${base}-${e.date}` : base;
     used.add(slug);
@@ -86,6 +89,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   cpSync(join(ROOT, 'public'), outDir, { recursive: true });
+  if (existsSync(join(dataDir, 'klubai'))) cpSync(join(dataDir, 'klubai'), join(outDir, 'img/klubai'), { recursive: true, filter: (f) => !/\.[^/]+$/.test(f) || f.endsWith('.webp') });
   mkdirSync(join(outDir, 'js'), { recursive: true });
   cpSync(join(ROOT, 'src/hours.js'), join(outDir, 'js/hours.js'));
   cpSync(join(ROOT, 'src/gyvai.js'), join(outDir, 'js/gyvai.js'));

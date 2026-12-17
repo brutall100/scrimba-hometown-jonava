@@ -835,6 +835,22 @@ test('krepšinio rungtynės: iš klubo tvarkaraščio su klubo logotipu; ticketm
   assert.match(list, /Kiti renginiai – [^\n]*bcjonavahipocredit\.lt/);
   assert.ok(existsSync(join(out, 'img/renginiai/bc-jonava-hipocredit.webp')));
   assert.ok(existsSync(join(out, 'img/klubai/lietkabelis.webp')));
+  // Naujas varžovas: logotipas, kurį atnaujinimas parsiuntė į data/klubai/, keliauja į dist/
+  const g = JSON.parse(readFileSync(join(data, 'krepsinis.json'), 'utf8'));
+  g[0].details.opponentSlug = 'naujokai';
+  writeFileSync(join(data, 'krepsinis.json'), JSON.stringify(g));
+  mkdirSync(join(data, 'klubai'));
+  writeFileSync(join(data, 'klubai/naujokai.webp'), 'RIFF');
+  g[1].details.opponentSlug = 'nezinomi';
+  writeFileSync(join(data, 'krepsinis.json'), JSON.stringify(g));
+  const out2 = join(out, '..', `${out.split('/').pop()}-2`);
+  await build({ dataDir: data, outDir: out2, now: new Date('2026-12-17T10:00:00Z') });
+  assert.ok(existsSync(join(out2, 'img/klubai/naujokai.webp')));
+  assert.match(page(out2, 'renginiai/krepsinis-2026-12-19-lietkabelis/index.html'), /<img src="\/img\/klubai\/naujokai\.webp"/);
+  // Logotipo dar nėra – tik mūsų logotipas
+  const zal = page(out2, 'renginiai/krepsinis-2026-12-26-zalgiris/index.html');
+  assert.doesNotMatch(zal, /evd__vs/);
+  assert.match(zal, /<img class="evd__img is-logo"/);
   // Kortelė renginių sąraše – abu logotipai
   assert.match(list, /<span class="evc__img is-logo is-vs"><img src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"[^>]*><img src="\/img\/klubai\/zalgiris\.webp"/);
 });

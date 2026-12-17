@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { parse, CLUB_URL, CLUB_LOGO } from '../src/fetch/krepsinis.js';
 
 const fx = readFileSync(new URL('./fixtures/bcjonava-tvarkarastis.html', import.meta.url), 'utf8');
@@ -26,7 +26,8 @@ test('krepšinis: iš klubo tvarkaraščio imamos tik namų rungtynės Jonavos s
       imageKind: 'logo',
       imageCredit: 'BC Jonava Hipocredit',
       opponent: 'Lietkabelis',
-      opponentLogo: '/img/klubai/lietkabelis.webp',
+      opponentSlug: 'lietkabelis',
+      opponentLogoSrc: 'https://www.bcjonava.lt/storage/427/T5zZbk6ub8Hc6SDeguAhz4RbmsSVzEmXltbSE4V1.svg',
       about: ['Krepšinio rungtynės – Lietuvos krepšinio lyga (LKL).'],
       price: '',
       tickets: 'https://www.ticketmarket.lt/lt/e/renginys/bc-hipocredit-jonava-rungtynes-bilietai-20261219',
@@ -43,8 +44,8 @@ test('krepšinis: iš klubo tvarkaraščio imamos tik namų rungtynės Jonavos s
   assert.match(liepaja.details.about[0], /ENBL/);
   assert.equal(liepaja.details.tickets, '');
   assert.equal(list.at(-1).date, '2027-05-11');
-  // Visų namų rungtynių varžovai – su logotipu (failai laikomi pas mus)
-  assert.ok(list.every((e) => /^\/img\/klubai\/[a-z0-9-]+\.webp$/.test(e.details.opponentLogo)), list.map((e) => e.details.opponent).join(', '));
+  // Visų namų rungtynių varžovų logotipai jau laikomi pas mus (public/img/klubai/)
+  assert.ok(list.every((e) => existsSync(new URL(`../public/img/klubai/${e.details.opponentSlug}.webp`, import.meta.url))), list.map((e) => e.details.opponent).join(', '));
 });
 
 test('krepšinis: metai – artimiausi dabarčiai (pavasarį gruodžio rungtynės – praėję metai)', () => {
@@ -63,7 +64,11 @@ test('krepšinis: blogos nuorodos ir išvykos rungtynės atmetamos', () => {
     + game('Rytas', 'Jonavos „Hipocredit“', 'Active Vilnius arena', ''), now);
   assert.equal(list.length, 1);
   assert.equal(list[0].details.tickets, '');
-  // Rytas – logotipas yra; nežinomas varžovas – be logotipo
-  assert.equal(list[0].details.opponentLogo, '/img/klubai/rytas.webp');
-  assert.equal(parse(game('Jonavos „Hipocredit“', 'Naujokai BC', 'Jonavos sporto arena', ''), now)[0].details.opponentLogo, '');
+  // Logotipo adresas – tik https iš klubo svetainių
+  assert.equal(list[0].details.opponentSlug, 'rytas');
+  assert.equal(list[0].details.opponentLogoSrc, '');
+  const ok = game('Jonavos „Hipocredit“', 'Naujokai BC', 'Jonavos sporto arena', '').replace('y.png', 'https://www.bcjonava.lt/storage/9/naujokai.png');
+  assert.equal(parse(ok, now)[0].details.opponentLogoSrc, 'https://www.bcjonava.lt/storage/9/naujokai.png');
+  const evil = game('Jonavos „Hipocredit“', 'Naujokai BC', 'Jonavos sporto arena', '').replace('y.png', 'https://blogas.example/x.png');
+  assert.equal(parse(evil, now)[0].details.opponentLogoSrc, '');
 });

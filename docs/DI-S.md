@@ -206,3 +206,13 @@ Kitos 3 svetainės: veikia / neveikia
 Klaidos: (tikslus tekstas, be raktų ir slaptažodžių)
 Klausimai savininkui / DI PC: ...
 ```
+
+## Krepšinio rungtynės (2026-12-17)
+
+- Namų rungtynės imamos iš https://www.bcjonavahipocredit.lt/tvarkarastis → `data/krepsinis.json` → puslapiai `/renginiai/krepsinis-<data>-<varžovas>/`.
+- Prie rungtynių – mūsų klubo ir varžovo logotipai. Turimi – `public/img/klubai/*.webp` (git'e).
+- **Naujas varžovas:** atnaujinimas (`npm run update`) pats parsiunčia jo logotipą iš klubo tvarkaraščio, paverčia 200 px WebP
+  ir įrašo į `<DATA_DIR>/klubai/<varžovas>.webp`; build jį nukopijuoja į `dist/img/klubai/`. Tam naudojamas `sharp` iš
+  `admin/node_modules` – todėl panelės priklausomybės turi būti įdiegtos. Jei sharp nėra, žurnale – `✗ klubų logotipai: …`,
+  o svetainė rodo tik mūsų logotipą (niekas nesugenda).
+- Ranka nieko keisti nereikia. Jei logotipas neparsisiunčia – aprašykite ataskaitoje (žurnalo eilutę), DI PC pataisys.
