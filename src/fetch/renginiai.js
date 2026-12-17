@@ -40,20 +40,19 @@ export function parseDetails(html) {
   };
 }
 
-// Prie sąrašo prideda smulkmenas: jau žinomų renginių – iš ankstesnių duomenų, naujų – parsiunčia (ne daugiau MAX_NEW)
-export async function addDetails(list, prev, load) {
+// Prie sąrašo prideda smulkmenas. Per kartą parsiunčiama ne daugiau MAX_NEW puslapių: pirma nauji renginiai,
+// tada seniausiai tikrinti (JKC keičia plakatus, kainas – jų prašymu informacija turi būti aktuali).
+const STALE = 6 * 3600e3;
+export async function addDetails(list, prev, load, now = new Date()) {
   const known = new Map(prev.filter((e) => e.details).map((e) => [e.url, e.details]));
-  let fetched = 0;
-  const out = [];
-  for (const e of list) {
-    let details = known.get(e.url);
-    if (!details && fetched < MAX_NEW) {
-      fetched++;
-      try { details = parseDetails(await load(e.url)); known.set(e.url, details); } catch { /* bandysim kitą kartą */ }
-    }
-    out.push(details ? { ...e, details } : e);
+  const urls = [...new Set(list.map((e) => e.url))];
+  const fresh = urls.filter((u) => !known.has(u));
+  const stale = urls.filter((u) => known.has(u) && !(now - Date.parse(known.get(u).checked ?? '') < STALE))
+    .sort((x, y) => (known.get(x).checked ?? '').localeCompare(known.get(y).checked ?? ''));
+  for (const url of [...fresh, ...stale].slice(0, MAX_NEW)) {
+    try { known.set(url, { ...parseDetails(await load(url)), checked: now.toISOString() }); } catch { /* bandysim kitą kartą, lieka seni duomenys */ }
   }
-  return out;
+  return list.map((e) => (known.has(e.url) ? { ...e, details: known.get(e.url) } : e));
 }
 
 export async function fetchData(prev) {

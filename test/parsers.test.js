@@ -51,14 +51,18 @@ test('renginio puslapis: nepažįstamas puslapis → tušti laukai', () => {
   assert.deepEqual(parseDetails('<html></html>'), { image: '', about: [], price: '', tickets: '' });
 });
 
-test('renginiai: smulkmenos parsiunčiamos tik naujiems renginiams', async () => {
+const NOW = new Date('2026-12-17T12:00:00Z');
+const ago = (h) => new Date(+NOW - h * 3600e3).toISOString();
+
+test('renginiai: neseniai tikrintų renginių smulkmenos nesiunčiamos iš naujo, naujų – parsiunčiamos', async () => {
   const a = { date: '2026-12-12', title: 'A', url: 'https://www.jkc.lt/renginys/a' };
   const b = { date: '2026-12-13', title: 'B', url: 'https://www.jkc.lt/renginys/b' };
   const c = { date: '2026-12-14', title: 'C', url: 'https://www.jkc.lt/renginys/c' };
-  const prev = [{ ...a, details: { image: '', about: ['Senas.'], price: '5 €', tickets: '' } }];
+  const prev = [{ ...a, details: { image: '', about: ['Senas.'], price: '5 €', tickets: '', checked: ago(1) } }];
   const asked = [];
   const load = async (url) => { asked.push(url); if (url.endsWith('/c')) throw new Error('neveikia'); return fx('jkc-renginys.html'); };
-  const out = await addDetails([a, b, c], prev, load);
+  const out = await addDetails([a, b, c], prev, load, NOW);
+  assert.equal(out[1].details.checked, NOW.toISOString());
   assert.deepEqual(asked, [b.url, c.url]);
   assert.equal(out[0].details.price, '5 €');
   assert.equal(out[1].details.price, 'Nuo 24,60 €');
@@ -70,9 +74,30 @@ test('renginiai: smulkmenos parsiunčiamos tik naujiems renginiams', async () =>
 test('renginiai: per vieną kartą parsiunčiama ne daugiau kaip 8 puslapiai', async () => {
   const list = Array.from({ length: 12 }, (_, i) => ({ date: '2026-12-20', title: `R${i}`, url: `https://www.jkc.lt/renginys/r${i}` }));
   let n = 0;
-  const out = await addDetails(list, [], async () => { n++; return '<html></html>'; });
+  const out = await addDetails(list, [], async () => { n++; return '<html></html>'; }, NOW);
   assert.equal(n, 8);
   assert.equal(out.filter((e) => e.details).length, 8);
+});
+
+test('renginiai: JKC pakeitė plakatą ar kainą – seniai tikrinti renginiai atnaujinami (seniausi pirmi, nauji – prieš juos)', async () => {
+  const ev = (k) => ({ date: '2026-12-20', title: k, url: `https://www.jkc.lt/renginys/${k}` });
+  const old = (k, checked) => ({ ...ev(k), details: { image: `https://www.jkc.lt/storage/1/${k}-senas.jpg`, about: [], price: '5 €', tickets: '', ...(checked ? { checked } : {}) } });
+  const prev = [old('sviezias', ago(2)), old('senas', ago(30)), old('be-datos'), old('lūžta', ago(40))];
+  // Nauji 6 + 4 seni, o per kartą – tik 8: pirma nauji, tada seniausiai tikrinti
+  const fresh = Array.from({ length: 6 }, (_, i) => ev(`naujas${i}`));
+  const asked = [];
+  const load = async (url) => { asked.push(url.split('/').pop()); if (url.endsWith('l%C5%AB%C5%BEta') || url.endsWith('lūžta')) throw new Error('neveikia'); return fx('jkc-renginys.html'); };
+  const out = await addDetails([ev('sviezias'), ev('senas'), ev('be-datos'), ev('lūžta'), ...fresh], prev, load, NOW);
+  assert.deepEqual(asked, [...fresh.map((e) => e.title), 'be-datos', 'lūžta']);
+  const by = (k) => out.find((e) => e.title === k).details;
+  assert.equal(by('be-datos').price, 'Nuo 24,60 €');
+  assert.equal(by('be-datos').checked, NOW.toISOString());
+  // Nepavyko – lieka seni duomenys
+  assert.equal(by('lūžta').price, '5 €');
+  // Kitą kartą (be naujų) – ateis eilė ir „senas“; neseniai tikrintas – ne
+  asked.length = 0;
+  await addDetails([ev('sviezias'), ev('senas')], out, load, NOW);
+  assert.deepEqual(asked, ['senas']);
 });
 
 test('naujienos: portalų nuotraukų neimame – tik tekstas ir nuoroda', () => {
