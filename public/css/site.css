@@ -341,6 +341,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .agenda__thumb.is-logo img { width: 70%; height: auto; aspect-ratio: 1; object-fit: contain; align-self: end; margin-bottom: 12%; }
 .evc__img.is-logo { display: grid; place-items: center; background: color-mix(in srgb, #2f7d55 12%, #fff); }
 .evc__img.is-logo img { width: 52%; height: auto; aspect-ratio: 1; object-fit: contain; }
+/* Rungtynės: du logotipai greta (mūsų – varžovo) */
+.agenda__thumb.is-vs { display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 4px 14%; }
+.agenda__thumb.is-vs img { width: 48%; height: auto; aspect-ratio: 1; object-fit: contain; margin: 0; }
+.evc__img.is-vs { display: flex; align-items: center; justify-content: center; gap: 6%; }
+.evc__img.is-vs img { width: 38%; }
+.evd__vs { display: flex; align-items: center; gap: 1rem; width: fit-content; margin-top: 1.8rem; padding: 1rem 1.4rem; border-radius: var(--radius); background: color-mix(in srgb, #2f7d55 12%, #fff); }
+.evd__vs img { width: clamp(88px, 26vw, 150px); height: auto; aspect-ratio: 1; object-fit: contain; }
+.evd__vs span { font: 700 2rem/1 var(--display); color: #1d3a33; }
 .evd__img.is-logo { width: 180px; height: 180px; object-fit: contain; box-shadow: none; border-radius: 50%; }
 .agenda__badge { position: absolute; left: .3rem; top: .3rem; display: grid; justify-items: center; padding: .2rem .35rem; border-radius: 8px; background: rgb(7 23 26 / .82); color: #fff; font-size: .6rem; font-weight: 700; line-height: 1.1; letter-spacing: .06em; text-transform: uppercase; }
 .agenda__badge b { font: 650 1.05rem/1 var(--display); letter-spacing: -.02em; }

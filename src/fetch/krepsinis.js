@@ -1,5 +1,6 @@
 // BC Jonava Hipocredit namų rungtynės (Jonavos sporto arena) – iš klubo tvarkaraščio.
-// Imame tik faktus: data, laikas, varžovas, lyga, bilietų nuoroda. Prie rungtynių – klubo logotipas (laikomas pas mus).
+// Imame tik faktus: data, laikas, varžovas, lyga, bilietų nuoroda. Prie rungtynių – klubo ir varžovo logotipai (laikomi pas mus).
+import { existsSync } from 'node:fs';
 import { get, decode, text } from '../util.js';
 
 export const CLUB = 'BC Jonava Hipocredit';
@@ -9,6 +10,8 @@ export const CLUB_LOGO = '/img/renginiai/bc-jonava-hipocredit.webp';
 const MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
 const LEAGUES = { LKL: 'Lietuvos krepšinio lyga (LKL)', ENBL: 'Europos šiaurės krepšinio lyga (ENBL)', KMT: 'Karaliaus Mindaugo taurė' };
 const LT = { ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 'u', ž: 'z' };
+// Varžovų logotipai – public/img/klubai/<pavadinimas>.webp (naujam varžovui failą įdėti ranka; kol nėra – be logotipo)
+const opponentLogo = (slug) => (existsSync(new URL(`../../public/img/klubai/${slug}.webp`, import.meta.url)) ? `/img/klubai/${slug}.webp` : '');
 const slugify = (s) => s.toLowerCase().replace(/[ąčęėįšųūž]/g, (c) => LT[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Tvarkaraštyje metų nėra – imame tuos, kuriais data arčiausiai šiandienos
@@ -46,6 +49,8 @@ export function parse(html, now = new Date()) {
         image: CLUB_LOGO,
         imageKind: 'logo',
         imageCredit: CLUB,
+        opponent: teams[1],
+        opponentLogo: opponentLogo(slugify(teams[1])),
         about: [league ? `Krepšinio rungtynės – ${LEAGUES[league] ?? league}.` : 'Krepšinio rungtynės.'],
         price: '',
         tickets: /^https:\/\//i.test(href) ? decode(href) : '',

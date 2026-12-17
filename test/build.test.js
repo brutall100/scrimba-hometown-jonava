@@ -818,8 +818,8 @@ test('krepšinio rungtynės: iš klubo tvarkaraščio su klubo logotipu; ticketm
   const ev = page(out, 'renginiai/krepsinis-2026-12-19-lietkabelis/index.html');
   assert.match(ev, /<h1 class="evd__title">Jonavos „Hipocredit“ – Lietkabelis<\/h1>/);
   // Logotipas (ne plakatas) ir jo šaltinis
-  assert.match(ev, /<img class="evd__img is-logo" src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"/);
-  assert.match(ev, /<p class="srcnote">Logotipas – BC Jonava Hipocredit<\/p>/);
+  assert.match(ev, /<div class="evd__vs"><img src="\/img\/renginiai\/bc-jonava-hipocredit\.webp" alt="BC Jonava Hipocredit"[^>]*><span aria-hidden="true">–<\/span><img src="\/img\/klubai\/lietkabelis\.webp" alt="Lietkabelis"[^>]*><\/div>/);
+  assert.match(ev, /<p class="srcnote">Logotipai – BC Jonava Hipocredit ir Lietkabelis<\/p>/);
   assert.match(ev, /Informacija – <a href="https:\/\/www\.bcjonavahipocredit\.lt\/tvarkarastis"[^>]*>bcjonavahipocredit\.lt<\/a>/);
   // Vieta ir organizatorius
   assert.match(ev, /Jonavos sporto arena<br><span class="facts__sub">Žeimių g\. 17, Jonava<\/span>/);
@@ -829,11 +829,14 @@ test('krepšinio rungtynės: iš klubo tvarkaraščio su klubo logotipu; ticketm
   assert.match(ev, /href="https:\/\/www\.ticketmarket\.lt\/lt\/e\/renginys\/bc-hipocredit-jonava-rungtynes-bilietai-20261219"[^>]*>Pirkti bilietus/);
   // Pradžioje – logotipas sporto kortelėje
   const item = page(out, 'index.html').match(/<li class="agenda__item">[\s\S]*?<\/li>/g).find((x) => x.includes('Lietkabelis'));
-  assert.match(item, /<span class="agenda__thumb is-logo" style="--c: #[0-9a-f]{6}"><img src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"/);
+  assert.match(item, /<span class="agenda__thumb is-logo is-vs" style="--c: #[0-9a-f]{6}"><img src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"[^>]*><img src="\/img\/klubai\/lietkabelis\.webp"/);
   assert.match(item, /agenda__chip[^>]*>Sportas</);
   // Šaltinis prie sąrašo
   assert.match(list, /Kiti renginiai – [^\n]*bcjonavahipocredit\.lt/);
   assert.ok(existsSync(join(out, 'img/renginiai/bc-jonava-hipocredit.webp')));
+  assert.ok(existsSync(join(out, 'img/klubai/lietkabelis.webp')));
+  // Kortelė renginių sąraše – abu logotipai
+  assert.match(list, /<span class="evc__img is-logo is-vs"><img src="\/img\/renginiai\/bc-jonava-hipocredit\.webp"[^>]*><img src="\/img\/klubai\/zalgiris\.webp"/);
 });
 
 test('renginiai iš content/renginiai.json (pridėti per kodą): rodomi; vyksta JKC – vieta su nuoroda ir „Kaip nuvykti“', async () => {

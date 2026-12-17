@@ -197,7 +197,7 @@ const agendaItem = (e, ctx) => {
   const poster = posterOf(e);
   return html`<li class="agenda__item">
   <a class="agenda__link" href="${eventHref(e)}">
-    <span class="agenda__thumb${isLogo(e) && poster ? ' is-logo' : ''}" style="--c: ${kind.color}">${poster
+    <span class="agenda__thumb${isLogo(e) && poster ? ' is-logo' : ''}${vsLogos(e) ? ' is-vs' : ''}" style="--c: ${kind.color}">${vsLogos(e) ? vsImgs(vsLogos(e)) : poster
       ? html`<img src="${poster}" alt="" loading="lazy" decoding="async">`
       : html`<span class="agenda__emoji" aria-hidden="true">${kind.emoji}</span>`}<time class="agenda__badge" datetime="${e.date}"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</time></span>
     <span class="agenda__body">
@@ -247,6 +247,13 @@ const posterOf = (e) => {
 };
 // Klubo logotipas vietoj plakato – rodomas visas, ne apkarpytas
 const isLogo = (e) => e.details?.imageKind === 'logo';
+// Rungtynės: mūsų klubo ir varžovo logotipai (varžovo – tik mūsų failas iš /img/klubai/)
+const vsLogos = (e) => {
+  const d = e.details ?? {};
+  if (!isLogo(e) || !posterOf(e) || !/^\/img\/klubai\/[a-z0-9-]+\.webp$/.test(d.opponentLogo ?? '')) return null;
+  return [[posterOf(e), d.imageCredit], [u(d.opponentLogo), d.opponent || 'Varžovai']];
+};
+const vsImgs = (logos, alt) => logos.map(([src, name]) => html`<img src="${src}" alt="${alt ? name : ''}" loading="lazy" decoding="async">`);
 // Kur vyksta: JKC – salė („Didžioji salė“), kitiems – vietos pavadinimas
 const where = (e) => (isJkc(e) ? e.venue : eventOrg(e).name);
 const srcCredit = (org) => (org.site ? html`<p class="srcnote">Informacija – <a href="${safeUrl(org.home)}"${NEW_TAB}>${org.site}</a></p>` : '');
@@ -604,7 +611,7 @@ const eventTags = (e, ctx) => [
 const eventCard = (e, ctx) => {
   const price = priceLabel(e.details?.price);
   return html`<a class="evc" href="${eventHref(e)}" data-tags="${eventTags(e, ctx)}">
-  <span class="evc__img${isLogo(e) && posterOf(e) ? ' is-logo' : ''}">${posterOf(e)
+  <span class="evc__img${isLogo(e) && posterOf(e) ? ' is-logo' : ''}${vsLogos(e) ? ' is-vs' : ''}">${vsLogos(e) ? vsImgs(vsLogos(e)) : posterOf(e)
     ? html`<img src="${posterOf(e)}" alt="" loading="lazy" decoding="async" style="${posterStyle(e)}">`
     : phBox(e.title.charAt(0))}
     <span class="evc__date"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</span>
@@ -707,10 +714,10 @@ export function eventPage(e, ctx) {
       <nav class="crumbs" aria-label="Kelias"><a href="${u('/renginiai/')}">Renginiai</a><span aria-hidden="true">/</span><span>${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span></nav>
       <h1 class="evd__title">${e.title}</h1>
       <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
-      ${posterOf(e) ? html`<img class="evd__img${isLogo(e) ? ' is-logo' : ''}" src="${posterOf(e)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${posterOf(e)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
+      ${vsLogos(e) ? html`<div class="evd__vs">${vsImgs(vsLogos(e).slice(0, 1), true)}<span aria-hidden="true">–</span>${vsImgs(vsLogos(e).slice(1), true)}</div>` : posterOf(e) ? html`<img class="evd__img${isLogo(e) ? ' is-logo' : ''}" src="${posterOf(e)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${posterOf(e)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
       ${excerpt(e) ? html`<div class="prose"><p>${excerpt(e)}</p></div>` : ''}
       ${isJkc(e) ? html`<p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Skaityti visą aprašymą – jkc.lt ${icon('i-ext')}</a></p>
-      ${jkcCredit(d.image ? 'plakatas' : '')}` : html`${d.imageCredit && posterOf(e) ? html`<p class="srcnote">${isLogo(e) ? 'Logotipas' : 'Plakatas'} – ${d.imageCredit}</p>` : ''}${srcCredit(org)}`}
+      ${jkcCredit(d.image ? 'plakatas' : '')}` : html`${d.imageCredit && posterOf(e) ? html`<p class="srcnote">${vsLogos(e) ? html`Logotipai – ${d.imageCredit} ir ${d.opponent}` : html`${isLogo(e) ? 'Logotipas' : 'Plakatas'} – ${d.imageCredit}`}</p>` : ''}${srcCredit(org)}`}
     </div>
     <aside class="evd__side">
       <dl class="facts">

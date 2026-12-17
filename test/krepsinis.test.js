@@ -25,6 +25,8 @@ test('krepšinis: iš klubo tvarkaraščio imamos tik namų rungtynės Jonavos s
       image: CLUB_LOGO,
       imageKind: 'logo',
       imageCredit: 'BC Jonava Hipocredit',
+      opponent: 'Lietkabelis',
+      opponentLogo: '/img/klubai/lietkabelis.webp',
       about: ['Krepšinio rungtynės – Lietuvos krepšinio lyga (LKL).'],
       price: '',
       tickets: 'https://www.ticketmarket.lt/lt/e/renginys/bc-hipocredit-jonava-rungtynes-bilietai-20261219',
@@ -41,6 +43,8 @@ test('krepšinis: iš klubo tvarkaraščio imamos tik namų rungtynės Jonavos s
   assert.match(liepaja.details.about[0], /ENBL/);
   assert.equal(liepaja.details.tickets, '');
   assert.equal(list.at(-1).date, '2027-05-11');
+  // Visų namų rungtynių varžovai – su logotipu (failai laikomi pas mus)
+  assert.ok(list.every((e) => /^\/img\/klubai\/[a-z0-9-]+\.webp$/.test(e.details.opponentLogo)), list.map((e) => e.details.opponent).join(', '));
 });
 
 test('krepšinis: metai – artimiausi dabarčiai (pavasarį gruodžio rungtynės – praėję metai)', () => {
@@ -59,4 +63,7 @@ test('krepšinis: blogos nuorodos ir išvykos rungtynės atmetamos', () => {
     + game('Rytas', 'Jonavos „Hipocredit“', 'Active Vilnius arena', ''), now);
   assert.equal(list.length, 1);
   assert.equal(list[0].details.tickets, '');
+  // Rytas – logotipas yra; nežinomas varžovas – be logotipo
+  assert.equal(list[0].details.opponentLogo, '/img/klubai/rytas.webp');
+  assert.equal(parse(game('Jonavos „Hipocredit“', 'Naujokai BC', 'Jonavos sporto arena', ''), now)[0].details.opponentLogo, '');
 });
