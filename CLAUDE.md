@@ -47,6 +47,7 @@ cd admin && npm test     # panelės testai
 - Judančiai pradžios nuotraukai – jokio `filter`; `.wx` – jokio `backdrop-filter`.
 - Priartinimas slenkant – ant `.hero__media img`, ne ant viso `.hero__media` bloko. Kitaip slenkant trūkčioja bėganti juosta.
 - Matavimas: Playwright tracing, `PipelineReporter` būsena `STATE_DROPPED`, CPU sulėtintas 4×.
+- Podėlis (ETag): `?v=` – dizaino ir JS turinio „piršto atspaudas“ (`assetVersion`), ne laikas; build kepa į `dist.new`, nepasikeitusiems failams grąžina seną datą (`keepTimes`), .ics `DTSTAMP` – dienos pradžia. Kas valandą keičiasi tik `index.html` ir `pranesimai.json`. Serveryje: `?v=` CSS/JS – 1 m. immutable, be `?v=` JS, HTML, `sw.js` – `no-cache` (DI S, 2026-12-17).
 
 ## Šaltiniai ir teisės
 

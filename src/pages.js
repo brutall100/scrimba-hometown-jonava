@@ -819,7 +819,7 @@ function vevent(e, ctx, { alarm }) {
   return [
     'BEGIN:VEVENT',
     `UID:${e.slug}@${cfg.siteUrl.replace(/^https?:\/\//, '').split('/')[0]}`,
-    `DTSTAMP:${icsTime(ctx.now)}`,
+    `DTSTAMP:${ltDate(ctx.now).replace(/-/g, '')}T000000Z`, // dienos pradžia – failas per dieną nesikeičia (tas pats ETag)
     ...when,
     `SUMMARY:${icsEsc(e.title)}`,
     `LOCATION:${icsEsc(`${eventOrg(e).name}${isJkc(e) && e.venue ? `, ${e.venue}` : ''}, ${eventOrg(e).address}`)}`,

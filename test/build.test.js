@@ -1022,3 +1022,47 @@ test('ataskaitos pataisos: antraštė nelūžta žodžio viduryje, išskirtinis 
   assert.match(js, /data-filter-extra/);
   assert.match(js, /countOpen\(\)/);
 });
+
+test('ETag: versijos žymė ?v= – iš dizaino ir JS turinio, ne iš laiko (kas valandą nesikeičia)', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const v1 = page(out, 'index.html').match(/site\.css\?v=([a-z0-9]+)/)[1];
+  const out2 = mkdtempSync(join(tmpdir(), 'vj-dist-'));
+  await build({ dataDir: data, outDir: out2, now: new Date('2026-12-10T09:00:00Z') });
+  const v2 = page(out2, 'index.html').match(/site\.css\?v=([a-z0-9]+)/)[1];
+  assert.equal(v1, v2);
+  assert.match(v1, /^[a-z0-9]{8}$/);
+  assert.match(page(out, 'index.html'), new RegExp(`site\\.js\\?v=${v1}`));
+});
+
+test('ETag: nepasikeitę failai išlaiko seną datą, pasikeitę ir nauji – gauna naują', async () => {
+  const { keepTimes } = await import('../src/build.js');
+  const { utimesSync, statSync } = await import('node:fs');
+  const old = mkdtempSync(join(tmpdir(), 'vj-old-')), neu = mkdtempSync(join(tmpdir(), 'vj-new-'));
+  const past = new Date('2026-01-01T00:00:00Z');
+  for (const [f, s] of [['a.txt', 'tas pats'], ['b.txt', 'senas'], ['d/c.txt', 'giliau']]) {
+    mkdirSync(join(old, f, '..'), { recursive: true });
+    writeFileSync(join(old, f), s);
+    utimesSync(join(old, f), past, past);
+  }
+  for (const [f, s] of [['a.txt', 'tas pats'], ['b.txt', 'naujas'], ['d/c.txt', 'giliau'], ['naujas.txt', 'x']]) {
+    mkdirSync(join(neu, f, '..'), { recursive: true });
+    writeFileSync(join(neu, f), s);
+  }
+  const kept = keepTimes(old, neu);
+  assert.equal(kept, 2);
+  assert.equal(+statSync(join(neu, 'a.txt')).mtime, +past);
+  assert.equal(+statSync(join(neu, 'd/c.txt')).mtime, +past);
+  assert.notEqual(+statSync(join(neu, 'b.txt')).mtime, +past);
+  // Pirmą kartą (seno aplanko nėra) – nieko nedaro
+  assert.equal(keepTimes(join(old, 'nera'), neu), 0);
+});
+
+test('ETag: kalendoriaus failai per tą pačią dieną nesikeičia (DTSTAMP – dienos pradžia)', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const out2 = mkdtempSync(join(tmpdir(), 'vj-dist-'));
+  await build({ dataDir: data, outDir: out2, now: new Date('2026-12-10T15:30:00Z') });
+  assert.equal(page(out, 'renginiai/kalendorius.ics'), page(out2, 'renginiai/kalendorius.ics'));
+  assert.match(page(out, 'renginiai/kalendorius.ics'), /DTSTAMP:20261210T000000Z/);
+});

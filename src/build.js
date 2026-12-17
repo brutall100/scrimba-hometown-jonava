@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, renameSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, cpSync, renameSync, readdirSync, statSync, utimesSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import cfg from './site.config.js';
@@ -9,6 +10,32 @@ import { routes } from './marsrutai.js';
 import { plan } from './pranesimai.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Versijos žymė ?v= – dizaino ir naršyklės JS turinio „piršto atspaudas“: keičiasi tik pasikeitus failams,
+// ne kas valandą (kitaip kas valandą pasikeistų visi puslapiai ir jų ETag)
+function assetVersion() {
+  const h = createHash('sha1');
+  const files = [join(ROOT, 'public/css/site.css'), ...readdirSync(join(ROOT, 'public/js')).filter((f) => f.endsWith('.js')).sort().map((f) => join(ROOT, 'public/js', f)),
+    ...['hours', 'gyvai', 'planas', 'viktorina', 'sw'].map((f) => join(ROOT, `src/${f}.js`))];
+  for (const f of files) if (existsSync(f)) h.update(readFileSync(f));
+  return BigInt(`0x${h.digest('hex').slice(0, 12)}`).toString(36).padStart(8, '0').slice(-8);
+}
+
+// Nepasikeitusiems failams grąžinama sena data: tada ir ETag/Last-Modified nesikeičia, o naršyklė gauna 304, ne visą failą
+const walk = (dir, base = dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(join(dir, d.name), base) : [join(dir, d.name).slice(base.length + 1)]));
+export function keepTimes(oldDir, newDir) {
+  if (!existsSync(oldDir)) return 0;
+  let kept = 0;
+  for (const rel of walk(newDir)) {
+    const before = join(oldDir, rel), after = join(newDir, rel);
+    if (!existsSync(before)) continue;
+    const s = statSync(before);
+    if (!s.isFile() || s.size !== statSync(after).size || !readFileSync(before).equals(readFileSync(after))) continue;
+    utimesSync(after, s.atime, s.mtime);
+    kept++;
+  }
+  return kept;
+}
 const readJson = (file, fallback) => {
   try { return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : fallback; } catch { return fallback; }
 };
@@ -49,7 +76,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     today,
     tomorrow: ltDate(new Date(+now + 864e5)),
     weekEnd: ltDate(new Date(+now + 6 * 864e5)),
-    version: now.getTime().toString(36),
+    version: assetVersion(),
     updated: lastOk ? new Date(lastOk) : null,
     weather: d('orai.json', null),
     events: allEvents(d('renginiai.json', []), [...d('krepsinis.json', []), ...d('ticketmarket.json', []), ...d('renginiai-panele.json', []), ...readJson(contentEvents, [])])
@@ -136,6 +163,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   // Kepam į dist.new ir tik tada sukeičiam: lankytojai niekada nemato pusiau paruoštos svetainės.
   const dist = join(ROOT, 'dist');
   const r = await build({ outDir: `${dist}.new` });
+  keepTimes(dist, `${dist}.new`);
   rmSync(`${dist}.old`, { recursive: true, force: true });
   if (existsSync(dist)) renameSync(dist, `${dist}.old`);
   renameSync(`${dist}.new`, dist);
