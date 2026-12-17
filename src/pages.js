@@ -194,11 +194,11 @@ export function eventKind(e) {
 // Sąraše: mažas plakatas (tik JKC – jie leido) arba temos ženkliukas; data – ant kortelės, tema – žyme virš pavadinimo
 const agendaItem = (e, ctx) => {
   const kind = eventKind(e);
-  const poster = isJkc(e) && e.details?.image && safeUrl(e.details.image) !== '#' ? e.details.image : '';
+  const poster = posterOf(e);
   return html`<li class="agenda__item">
   <a class="agenda__link" href="${eventHref(e)}">
     <span class="agenda__thumb" style="--c: ${kind.color}">${poster
-      ? html`<img src="${safeUrl(poster)}" alt="" loading="lazy" decoding="async">`
+      ? html`<img src="${poster}" alt="" loading="lazy" decoding="async">`
       : html`<span class="agenda__emoji" aria-hidden="true">${kind.emoji}</span>`}<time class="agenda__badge" datetime="${e.date}"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</time></span>
     <span class="agenda__body">
       <span class="agenda__chip" style="--c: ${kind.color}">${kind.label}</span>
@@ -234,6 +234,13 @@ export function eventOrg(e) {
   return JKC_ORG;
 }
 const isJkc = (e) => eventOrg(e).kind === 'jkc';
+// Plakatas: JKC (leido) arba kito organizatoriaus, jei nurodyta, kieno jis (imageCredit – leidimą turime).
+// Svetainėje laikomas failas („/img/…“) arba https nuoroda.
+const posterOf = (e) => {
+  const img = e.details?.image ?? '';
+  if (!img || (!isJkc(e) && !e.details?.imageCredit)) return '';
+  return /^\/[^/]/.test(img) ? u(img) : safeUrl(img) !== '#' ? img : '';
+};
 // Kur vyksta: JKC – salė („Didžioji salė“), kitiems – vietos pavadinimas
 const where = (e) => (isJkc(e) ? e.venue : eventOrg(e).name);
 const srcCredit = (org) => (org.site ? html`<p class="srcnote">Informacija – <a href="${safeUrl(org.home)}"${NEW_TAB}>${org.site}</a></p>` : '');
@@ -263,7 +270,7 @@ const eventLd = (e) => ({
   eventStatus: 'https://schema.org/EventScheduled',
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   url: `${cfg.siteUrl}/renginiai/${e.slug}/`,
-  ...(e.details?.image ? { image: safeUrl(e.details.image) } : {}),
+  ...(posterOf(e) ? { image: posterOf(e).startsWith('/') ? `${cfg.siteUrl}${posterOf(e).slice(cfg.basePath.length)}` : posterOf(e) } : {}),
   description: eventDescription(e),
   ...eventOffer(e),
   location: {
@@ -422,7 +429,7 @@ function planSection(ctx) {
     center: [55.0723, 24.2797],
     events: ctx.events.filter((e) => e.date <= ctx.weekEnd).map((e) => ({
       t: e.title, date: e.date, time: HM.test(e.time || '') ? e.time.slice(0, 5) : '', href: eventHref(e),
-      img: e.details?.image && safeUrl(e.details.image) !== '#' ? e.details.image : '', venue: e.venue || '',
+      img: posterOf(e), venue: e.venue || '',
     })),
     places: ctx.places.map((p) => ({ n: p.name, cat: p.category, lat: p.lat, lon: p.lon, href: u(`/lankytinos-vietos/${p.slug}/`), img: p.image ? u(`/img/vietos/${p.image.file}`) : '' })),
     food: ctx.food.map((f) => ({ n: f.name, type: f.type, hours: f.hours || '', lat: f.lat, lon: f.lon, map: mapsLink(f.lat, f.lon) })),
@@ -591,8 +598,8 @@ const eventTags = (e, ctx) => [
 const eventCard = (e, ctx) => {
   const price = priceLabel(e.details?.price);
   return html`<a class="evc" href="${eventHref(e)}" data-tags="${eventTags(e, ctx)}">
-  <span class="evc__img">${e.details?.image
-    ? html`<img src="${safeUrl(e.details.image)}" alt="" loading="lazy" decoding="async" style="${posterStyle(e)}">`
+  <span class="evc__img">${posterOf(e)
+    ? html`<img src="${posterOf(e)}" alt="" loading="lazy" decoding="async" style="${posterStyle(e)}">`
     : phBox(e.title.charAt(0))}
     <span class="evc__date"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</span>
     ${price ? html`<span class="evc__price${price === 'Nemokamai' ? ' is-free' : ''}">${price}</span>` : ''}
@@ -637,8 +644,8 @@ export function eventsPage(ctx) {
 ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas, parodos ir sportas Jonavoje. Sąrašas atnaujinamas kas valandą.', html`${jkcCredit('plakatai')}${otherCredits(ctx)}`)}
 <div class="wrap evpage">
   ${first ? html`<article class="evtop">
-    <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${fd.image
-      ? html`<img src="${safeUrl(fd.image)}" alt="" decoding="async" style="${posterStyle(first)}">`
+    <a class="evtop__img" href="${eventHref(first)}" tabindex="-1" aria-hidden="true">${posterOf(first)
+      ? html`<img src="${posterOf(first)}" alt="" decoding="async" style="${posterStyle(first)}">`
       : phBox(first.title.charAt(0))}</a>
     <div class="evtop__text">
       <p class="evtop__kicker"><span class="live-dot"></span>Artimiausias renginys · ${whenLabel(first.date, ctx.today, ctx.tomorrow)}${first.time ? html` ${first.time}` : ''}</p>
@@ -694,10 +701,10 @@ export function eventPage(e, ctx) {
       <nav class="crumbs" aria-label="Kelias"><a href="${u('/renginiai/')}">Renginiai</a><span aria-hidden="true">/</span><span>${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span></nav>
       <h1 class="evd__title">${e.title}</h1>
       <p class="evd__when">${when}${e.time ? html` · ${e.time}` : ''}</p>
-      ${d.image ? html`<img class="evd__img" src="${safeUrl(d.image)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${safeUrl(d.image)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
+      ${posterOf(e) ? html`<img class="evd__img" src="${posterOf(e)}" alt="${e.title}" loading="eager" decoding="async" style="${posterStyle(e)}" data-zoom data-full="${posterOf(e)}" data-cap="${e.title}" role="button" tabindex="0">${lightbox}` : ''}
       ${excerpt(e) ? html`<div class="prose"><p>${excerpt(e)}</p></div>` : ''}
       ${isJkc(e) ? html`<p class="evd__src"><a href="${safeUrl(e.url)}"${NEW_TAB}>Skaityti visą aprašymą – jkc.lt ${icon('i-ext')}</a></p>
-      ${jkcCredit(d.image ? 'plakatas' : '')}` : srcCredit(org)}
+      ${jkcCredit(d.image ? 'plakatas' : '')}` : html`${d.imageCredit && posterOf(e) ? html`<p class="srcnote">Plakatas – ${d.imageCredit}</p>` : ''}${srcCredit(org)}`}
     </div>
     <aside class="evd__side">
       <dl class="facts">

@@ -655,7 +655,7 @@ test('JKC sąlygos (2026-12-16): prie plakatų – šaltinis JKC; ir kalendoriuj
   assert.match(page(out, 'index.html'), credit('plakatai'));
   assert.match(page(out, 'renginiai/index.html'), credit('plakatai'));
   const slugs = readdirSync(join(out, 'renginiai'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
-  const withPoster = slugs.map((x) => page(out, `renginiai/${x}/index.html`)).filter((h) => /class="evd__img"/.test(h));
+  const withPoster = slugs.map((x) => page(out, `renginiai/${x}/index.html`)).filter((h) => /class="evd__img"/.test(h) && /jkc\.lt\/renginys/.test(h));
   assert.ok(withPoster.length);
   for (const h of withPoster) assert.match(h, credit('plakatas'));
   // Kalendoriuje (.ics) – ta pati trumpa ištrauka (iki 300 ženklų) ir nuoroda į visą aprašymą jkc.lt
@@ -824,4 +824,12 @@ test('renginiai iš content/renginiai.json (pridėti per kodą): rodomi; vyksta 
   assert.match(ev, /Kaip nuvykti/);
   assert.match(ev, /<dt>Kaina<\/dt><dd>Nemokamai<\/dd>/);
   assert.match(page(out, 'renginiai/index.html'), /Kalėdinis KD Legacy šokių studijos koncertas/);
+  // Organizatoriaus plakatas (su leidimu – nurodyta, kieno): svetainėje laikomas failas, su užrašu
+  assert.ok(existsSync(join(out, 'img/renginiai/kd-legacy-kaledinis-2026.webp')));
+  assert.match(ev, /<img class="evd__img" src="\/img\/renginiai\/kd-legacy-kaledinis-2026\.webp"/);
+  assert.match(ev, /<p class="srcnote">Plakatas – KD Legacy šokių studija<\/p>/);
+  assert.match(ev, /"image":"https?:\/\/[^"]+\/img\/renginiai\/kd-legacy-kaledinis-2026\.webp"/);
+  // Renginių sąraše – kortelė su plakatu
+  const card = page(out, 'renginiai/index.html').match(/<a class="evc" href="[^"]*2-kaledinis-studijos-koncertas[^"]*"[\s\S]*?<\/a>/)[0];
+  assert.match(card, /<img src="\/img\/renginiai\/kd-legacy-kaledinis-2026\.webp"/);
 });

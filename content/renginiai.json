@@ -10,10 +10,13 @@
   "address": "Žeimių g. 15, Jonava",
   "organizer": "KD Legacy šokių studija",
   "details": {
-   "image": "",
-   "about": ["Kalėdinis KD Legacy šokių studijos koncertas. Renginys nemokamas – kviečiame visus norinčius."],
+   "image": "/img/renginiai/kd-legacy-kaledinis-2026.webp",
+   "about": [
+    "Kalėdinis KD Legacy šokių studijos koncertas. Renginys nemokamas – kviečiame visus norinčius."
+   ],
    "price": "Nemokamai",
-   "tickets": ""
+   "tickets": "",
+   "imageCredit": "KD Legacy šokių studija"
   }
  }
 ]
