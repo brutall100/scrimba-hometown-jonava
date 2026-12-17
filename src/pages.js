@@ -1,5 +1,5 @@
 import cfg from './site.config.js';
-import { html, raw, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
+import { html, raw, esc, safeUrl, jsonLd, day, capitalize, relative, ltDate, ltTime, tzOffset, distanceKm, fmtKm, fmtTemp } from './html.js';
 import { parseHours, formatHours } from './hours.js';
 import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
@@ -45,6 +45,8 @@ const river = (cls) => html`<svg class="${cls}" viewBox="0 0 1240 200" preserveA
 const ECG_D = 'M1 9h9l3-6 4 12 4-10 3 4h15';
 const ECG = raw(`<svg class="pulse__ecg" viewBox="0 0 40 16" aria-hidden="true"><path d="${ECG_D}"/><path class="pulse__beat" pathLength="1" d="${ECG_D}"/></svg>`);
 const HEART = raw('<svg class="heart" viewBox="0 0 48 48"><path d="M24 43S4.5 31.5 4.5 17.4C4.5 11 9.3 6 15.4 6c3.8 0 6.8 1.9 8.6 4.9C25.8 7.9 28.8 6 32.6 6 38.7 6 43.5 11 43.5 17.4 43.5 31.5 24 43 24 43z"/></svg>');
+// Antraštėse „Jonava…“ – širdelė vietoj „o“, kaip logotipe (ekrano skaitytuvui – aria-label su visu žodžiu)
+const heartTitle = (t) => raw(esc(t).replace(/Jo(?=nav)/g, `J${HEART}`));
 
 // ---------- Bendras išdėstymas ----------
 const NAV = [
@@ -149,7 +151,7 @@ ${body}
 const credit = (img) => (img ? html`<p class="credit">Nuotrauka: <a href="${img.source}"${NEW_TAB}>${img.author}</a>, ${img.license}</p>` : '');
 
 const pageHead = (title, lead, extra = '') => html`<header class="phead wrap">
-  <h1 class="phead__title">${title}</h1>
+  <h1 class="phead__title" aria-label="${title}">${heartTitle(title)}</h1>
   <p class="phead__lead">${lead}</p>
   ${extra}
 </header>`;
@@ -183,9 +185,12 @@ const EVENT_KINDS = [
   ['Koncertas', '🎵', '#a8781f', /koncert|muzik|dain|orkestr|džiaz|choras|rondo|grupė|\bduo\b|album|sounds|\bturas\b|\btour\b|kvartet|ansambl|jubiliej/],
   ['Paroda', '🖼️', '#5a7d2f', /parod/],
 ];
+// Sporto šaka – savas ženkliukas (gimnastika – ne krepšinio kamuolys)
+const SPORTS = [[/hipocredit|krepšin|\bkk\b/, '🏀'], [/gimnastik/, '🤸'], [/futbol|\bfk\b/, '⚽'], [/tinklin/, '🏐'], [/bėgim/, '🏃']];
 export function eventKind(e) {
   const low = String(e.title ?? '').toLowerCase();
   const k = EVENT_KINDS.find(([, , , re]) => re.test(low));
+  if (k?.[0] === 'Sportas') return { label: k[0], emoji: SPORTS.find(([re]) => re.test(low))?.[1] ?? '🏅', color: k[2] };
   if (k) return { label: k[0], emoji: k[1], color: k[2] };
   // JKC Didžiojoje salėje be aiškios temos dažniausiai vyksta koncertai
   if (isJkc(e) && /didžioji salė/i.test(e.venue ?? '')) return { label: 'Koncertas', emoji: '🎵', color: '#a8781f' };
@@ -361,7 +366,7 @@ function statsBand(st) {
   ].filter(Boolean);
   return html`<section class="section stats" aria-labelledby="stats-h">
   <div class="wrap">
-    <h2 class="h2" id="stats-h">Jonava skaičiais</h2>
+    <h2 class="h2" id="stats-h" aria-label="Jonava skaičiais">${heartTitle('Jonava skaičiais')}</h2>
     <dl class="stats__row">${items.map((i) => html`<div class="stat">
       <dt class="stat__label">${i.label}</dt>
       <dd class="stat__value">${i.value}</dd>
@@ -397,7 +402,7 @@ function galleryBand(ctx) {
   if (!g?.photos?.length) return '';
   return html`<section class="section wrap" aria-labelledby="galerija-h">
   <div class="shead">
-    <h2 class="h2" id="galerija-h">Jonava nuotraukose</h2>
+    <h2 class="h2" id="galerija-h" aria-label="Jonava nuotraukose">${heartTitle('Jonava nuotraukose')}</h2>
     <p class="lead">Nuotraukos pagal temas: metų laikai, Neris, miestas ir šventės.</p>
   </div>
   <ul class="gal gal--band">${g.photos.slice(0, 6).map((p) => galleryItem(g, p))}</ul>
@@ -487,8 +492,8 @@ const MONTHS_GEN = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'bir
 
 export function home(ctx) {
   const { weather: w, events, places, food, news } = ctx;
-  const week = events.filter((e) => e.date <= ctx.weekEnd);
-  const agenda = (week.length >= 4 ? week : events).slice(0, 6);
+  // Iki 9 artimiausių (pirma – šios savaitės): kompiuteryje 3 stulpeliai, planšetėje 8, telefone 6 (CSS)
+  const agenda = events.slice(0, 9);
   const featured = HOME_PLACES.map((s) => places.find((p) => p.slug === s)).filter(Boolean);
   const foodPick = [...food].sort((a, b) => Boolean(b.hours) - Boolean(a.hours)).slice(0, 6);
   const h = ctx.hero;
@@ -540,7 +545,7 @@ ${ticker(ctx)}
 ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
 
 <section class="section wrap week" id="savaite" aria-labelledby="savaite-h">
-  <h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę J${HEART}navoje</h2>
+  <h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">${heartTitle('Šią savaitę Jonavoje')}</h2>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
   <div class="week__foot">
     ${allEventsLink(events, agenda)}
@@ -553,7 +558,7 @@ ${planSection(ctx)}
 <section class="section quizband" aria-labelledby="quiz-h">
   <div class="wrap quizband__inner">
     <div>
-      <h2 class="h2" id="quiz-h">Ar pažįsti Jonavą?</h2>
+      <h2 class="h2" id="quiz-h" aria-label="Ar pažįsti Jonavą?">${heartTitle('Ar pažįsti Jonavą?')}</h2>
       <p class="lead">10 klausimų apie miestą: atpažinkite vietas iš nuotraukų ir pasitikrinkite, ką žinote apie Jonavos istoriją.</p>
     </div>
     <p class="quizband__btns"><a class="btn btn--primary" href="${u('/viktorina/')}">Pradėti viktoriną ${icon('i-arrow')}</a>

@@ -217,7 +217,8 @@ test('logotipo širdelė: viršuje, didžiajame užraše, „Šią savaitę J♥
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
   const home = page(out, 'index.html');
   assert.match(home, /<h1 class="hero__title"><span class="sr-only">Jonava<\/span><span aria-hidden="true">J<\/span><button class="sound"[^>]*><svg class="heart[^"]*"/);
-  assert.equal(home.match(/<svg class="heart/g).length, 4);
+  // viršuje, didžiajame užraše, „Šią savaitę“, „Jonava skaičiais“, „Ar pažįsti Jonavą?“ ir apačioje
+  assert.equal(home.match(/<svg class="heart/g).length, 6);
 });
 
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
@@ -479,7 +480,7 @@ test('viktorina: puslapis su duomenimis naršyklei, nuoroda į viktorina.live, k
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
   const v = page(out, 'viktorina/index.html');
-  assert.match(v, /<h1 class="phead__title">Ar pažįsti Jonavą\?<\/h1>/);
+  assert.match(v, /<h1 class="phead__title" aria-label="Ar pažįsti Jonavą\?">Ar pažįsti J<svg class="heart"/);
   assert.match(v, /<button[^>]*id="quiz-go"[^>]*>Pradėti</);
   const json = JSON.parse(v.match(/<script type="application\/json" id="quiz-data">([\s\S]*?)<\/script>/)[1]);
   assert.ok(json.facts.length >= 10 && json.places.some((p) => p.img));
@@ -924,4 +925,47 @@ test('„Visi renginiai“ temos: dažniausios pirmos, daugiskaita; bendrinė �
   const ev = (title) => ({ title, venue: '' });
   assert.equal(eventTopics([ev('Koncertas A'), ev('Koncertas B'), ev('Animacinis kino filmas'), ev('Hipocredit – Rytas'), ev('Kalėdinis vakaras'), ev('Spektaklis (rež. X)')]), 'Koncertai, kinas, sportas');
   assert.equal(eventTopics([ev('Kalėdinis vakaras')]), '');
+});
+
+test('antraštėse „Jonava…“ – širdelė vietoj „o“, ekrano skaitytuvui – visas žodis', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const home = page(out, 'index.html');
+  const heart = '<svg class="heart"[^>]*>[\\s\\S]*?<\\/svg>';
+  assert.match(home, new RegExp(`<h2 class="h2" id="quiz-h" aria-label="Ar pažįsti Jonavą\\?">Ar pažįsti J${heart}navą\\?</h2>`));
+  assert.match(home, new RegExp(`<h2 class="h2" id="stats-h" aria-label="Jonava skaičiais">J${heart}nava skaičiais</h2>`));
+  assert.match(page(out, 'renginiai/index.html'), new RegExp(`<h1 class="phead__title" aria-label="Renginiai Jonavoje">Renginiai J${heart}navoje</h1>`));
+  assert.match(page(out, 'naujienos/index.html'), new RegExp(`<h1 class="phead__title" aria-label="Jonavos naujienos">J${heart}navos naujienos</h1>`));
+  // Be „Jonavos“ – kaip buvo
+  assert.match(page(out, 'kur-pavalgyti/index.html'), /<h1 class="phead__title" aria-label="Kur pavalgyti Jonavoje">/);
+  assert.doesNotMatch(home, /<h2 class="h2"[^>]*aria-label="[^"]*"[^>]*>[^<]*Jonav/);
+});
+
+test('„Gyvai“ taškelis – akcento spalvos ir mirksi', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const css = page(out, 'css/site.css');
+  assert.match(css, /\.live-dot \{[^}]*background: var\(--amber\)[^}]*animation: blink/);
+});
+
+test('pradžios renginiai: iki 9 (savaitės + artimiausi), kompiuteryje – 3 stulpeliai, telefone – 6', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const sec = page(out, 'index.html').match(/<section class="section wrap week"[\s\S]*?<\/section>/)[0];
+  const total = [...page(out, 'renginiai/index.html').matchAll(/"@type":"Event"/g)].length;
+  assert.equal((sec.match(/<li class="agenda__item">/g) ?? []).length, Math.min(9, total));
+  const css = page(out, 'css/site.css');
+  assert.match(css, /\.week \.agenda__item:nth-child\(n \+ 7\) \{ display: none; \}/);
+  assert.match(css, /\.week \.agenda \{ grid-template-columns: repeat\(3, 1fr\)/);
+});
+
+test('sporto renginių ženkliukas pagal sporto šaką', async () => {
+  const { eventKind } = await import('../src/pages.js');
+  const e = (title) => eventKind({ title, venue: '' }).emoji;
+  assert.equal(e('Jonavos „Hipocredit“ – Rytas'), '🏀');
+  assert.equal(e('Atviras aerobinės gimnastikos Kalėdinis turnyras 2026'), '🤸');
+  assert.equal(e('Futbolo varžybos'), '⚽');
+  assert.equal(e('Tinklinio turnyras'), '🏐');
+  assert.equal(e('Kalėdinis bėgimas'), '🏃');
+  assert.equal(e('Šachmatų čempionatas'), '🏅');
 });
