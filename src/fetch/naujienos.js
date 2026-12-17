@@ -46,7 +46,8 @@ export function parseClub(html) {
       summary: clip(summary, 220),
       source: CLUB,
     };
-  }).filter((n) => n && n.title);
+  // Išvykos rungtynės vyksta ne Jonavoje – tai ne Jonavos naujiena (ir ne Jonavos pulsas)
+  }).filter((n) => n && n.title && !/\bišvyk/i.test(`${n.title} ${n.summary}`));
 }
 
 export async function fetchData() {

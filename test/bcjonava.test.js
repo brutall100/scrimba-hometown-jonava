@@ -9,18 +9,30 @@ const fx = readFileSync(new URL('./fixtures/bcjonava-naujienos.html', import.met
 
 test('BC Jonava Hipocredit: antraštė, data, ištrauka ir nuoroda (be nuotraukų)', () => {
   const list = parseClub(fx);
-  assert.equal(list.length, 3);
-  assert.deepEqual(list[0], {
-    title: 'Ketvirtame kėlinyje sustoję jonaviečiai patyrė pralaimėjimą Gargžduose',
-    url: 'https://www.bcjonavahipocredit.lt/naujienos/ketvirtame-kelinyje-sustoje-jonavieciai-patyre-pralaimejima-gargzduose',
-    date: '2026-12-13T10:00:00.000Z',
+  assert.deepEqual(list, [{
+    title: 'Nicholas Johnsonas palieka Jonavos „Hipocredit“',
+    url: 'https://www.bcjonavahipocredit.lt/naujienos/nicholas-johnsonas-palieka-jonavos-hipocredit',
+    date: list[0].date,
     dateOnly: true,
-    summary: 'Jonavos „Hipocredit“ (3-10) išvykoje 76:88 (13:17, 26:23, 20:16, 17:32) patyrė pralaimėjimą prieš Gargždų „Gargžd…',
+    summary: list[0].summary,
     source: CLUB,
-  });
+  }]);
+  assert.equal(list[0].date, '2026-12-11T10:00:00.000Z');
+  assert.match(list[0].summary, /^Jonavos „Hipocredit“ gynėjas Nicholas Johnsonas palieka komandą/);
   assert.ok(list.every((n) => !('image' in n)));
   // Svetimos nuorodos atmetamos
   assert.deepEqual(parseClub('<div class="news-list-post"><h4><a href="https://blogas.lt/x">X</a></h4><li><i class="fas fa-calendar-alt"></i> 2026-12-13</li></div>'), []);
+});
+
+test('BC Jonava: išvykos rungtynės – ne Jonavoje, todėl jų nerodome (ir pulsas jų nejaučia); namų rungtynės lieka', () => {
+  const post = (slug, title, summary) => `<div class="news-list-post"><h4><a href="https://www.bcjonavahipocredit.lt/naujienos/${slug}">${title}</a></h4>
+    <li><i class="fas fa-calendar-alt"></i> 2026-12-05</li><p class="text-justify">${summary}</p></div>`;
+  const list = parseClub(post('a', 'Ketvirtame kėlinyje sustoję jonaviečiai patyrė pralaimėjimą Gargžduose', 'Jonavos „Hipocredit“ (3-10) išvykoje 76:88 patyrė pralaimėjimą')
+    + post('b', 'Pergalė išvykoje prieš „Rytą“', 'Jonaviečiai laimėjo Vilniuje')
+    + post('c', 'Antroje pusėje sustoję jonaviečiai neapgynė namų aikštelės', 'Jonavos „Hipocredit“ ekipa patyrė pralaimėjimą'));
+  assert.deepEqual(list.map((n) => n.title), ['Antroje pusėje sustoję jonaviečiai neapgynė namų aikštelės']);
+  // Fikstūroje: Gargždai ir Vokietija – išvykos, lieka tik žinia apie žaidėją
+  assert.deepEqual(parseClub(fx).map((n) => n.title), ['Nicholas Johnsonas palieka Jonavos „Hipocredit“']);
 });
 
 test('BC Jonava: be laiko – „Šiandien“/„Vakar“ be valandos; tema visada „Sportas“', () => {
