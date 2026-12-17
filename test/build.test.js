@@ -212,12 +212,12 @@ test('pradžia: gyva svetainė – bėganti juosta, pulsas, paros laikas; be „
   assert.match(home, /<canvas class="page-fx" aria-hidden="true"><\/canvas>/);
 });
 
-test('logotipo širdelė: viršuje, didžiajame užraše ir apačioje, o ekrano skaitytuvui – „Jonava“', async () => {
+test('logotipo širdelė: viršuje, didžiajame užraše, „Šią savaitę J♥navoje“ ir apačioje, o ekrano skaitytuvui – „Jonava“', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T19:30:00Z') });
   const home = page(out, 'index.html');
   assert.match(home, /<h1 class="hero__title"><span class="sr-only">Jonava<\/span><span aria-hidden="true">J<\/span><button class="sound"[^>]*><svg class="heart[^"]*"/);
-  assert.equal(home.match(/<svg class="heart/g).length, 3);
+  assert.equal(home.match(/<svg class="heart/g).length, 4);
 });
 
 test('galerija: be nuotraukų puslapio ir meniu punkto nėra', async () => {
@@ -882,4 +882,16 @@ test('renginiai iš content/renginiai.json (pridėti per kodą): rodomi; vyksta 
   // Renginių sąraše – kortelė su plakatu
   const card = page(out, 'renginiai/index.html').match(/<a class="evc" href="[^"]*2-kaledinis-studijos-koncertas[^"]*"[\s\S]*?<\/a>/)[0];
   assert.match(card, /<img src="\/img\/renginiai\/kd-legacy-kaledinis-2026\.webp"/);
+});
+
+test('pradžia: „Šią savaitę J♥navoje“ – be aprašymo; „Visi renginiai“ ir šaltiniai – po sąrašu', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const sec = page(out, 'index.html').match(/<section class="section wrap week" id="savaite"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(sec, 'yra savaitės blokas');
+  assert.match(sec, /<h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę J<svg class="heart"[^>]*>[\s\S]*?<\/svg>navoje<\/h2>/);
+  assert.doesNotMatch(sec, /class="lead"/);
+  const list = sec.indexOf('<ol class="agenda">'), all = sec.indexOf('Visi renginiai'), credit = sec.indexOf('Jonavos kultūros centras (jkc.lt)');
+  assert.ok(list > 0 && all > list && credit > list, 'mygtukas ir šaltiniai – po sąrašu');
+  assert.match(sec, /<a class="btn btn--line week__all" href="\/renginiai\/">Visi renginiai <span class="count">\d+<\/span>/);
 });

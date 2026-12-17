@@ -516,14 +516,13 @@ export function home(ctx) {
 ${ticker(ctx)}
 ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
 
-<section class="section wrap split" id="savaite" aria-labelledby="savaite-h">
-  <div class="split__side">
-    <h2 class="h2" id="savaite-h">Šią savaitę Jonavoje</h2>
-    <p class="lead">Koncertai, spektakliai, kinas ir sportas Jonavoje.</p>
-    ${jkcCredit('plakatai')}${otherCredits(ctx)}
-    <a class="more" href="${u('/renginiai/')}">Visi renginiai${events.length ? html` <span class="count">${events.length}</span>` : ''} ${icon('i-arrow')}</a>
-  </div>
+<section class="section wrap week" id="savaite" aria-labelledby="savaite-h">
+  <h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę J${HEART}navoje</h2>
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
+  <div class="week__foot">
+    <a class="btn btn--line week__all" href="${u('/renginiai/')}">Visi renginiai${events.length ? html` <span class="count">${events.length}</span>` : ''} ${icon('i-arrow')}</a>
+    <div class="week__credits">${jkcCredit('plakatai')}${otherCredits(ctx)}</div>
+  </div>
 </section>
 
 ${planSection(ctx)}

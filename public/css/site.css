@@ -87,6 +87,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .split { grid-template-columns: minmax(260px, 4fr) 8fr; gap: 4rem; }
   .split__side { position: sticky; top: 96px; }
 }
+/* Pradžia: „Šią savaitę J♥navoje“ – antraštė, sąrašas, apačioje mygtukas ir šaltiniai */
+.week__title .heart { width: .6em; height: .6em; margin: 0 .01em 0 .03em; vertical-align: -.03em; }
+.week .agenda { margin-top: clamp(1.25rem, 3vw, 2rem); }
+@media (min-width: 900px) { .week .agenda { grid-template-columns: 1fr 1fr; gap: .9rem 1.25rem; } }
+.week__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 1.5rem; }
+.week__all .icon { width: 1.1em; height: 1.1em; transition: transform .4s var(--ease); }
+.week__all:hover .icon { transform: translateX(4px); }
+.week__credits { display: grid; gap: .25rem; }
 .more { display: inline-flex; align-items: center; gap: .5rem; margin-top: 1.75rem; font-weight: 700; color: var(--ink); text-decoration: none; }
 .split__side .more { margin-top: .5rem; }
 .more .icon { transition: transform .4s var(--ease); }
