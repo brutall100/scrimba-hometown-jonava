@@ -766,3 +766,41 @@ test('⚙ mygtukas: žyma „valdytojas“ atpažįstama ir tada, kai prieš ją
   assert.ok(re.test('_ga=GA1.1; valdytojas=1'));
   assert.ok(!re.test('nevaldytojas=1'));
 });
+
+test('renginių sąrašas: mažas plakatas (tik JKC – leido) arba temos ženkliukas, su data ir temos žyme', async () => {
+  const { eventKind } = await import('../src/pages.js');
+  const k = (title) => eventKind({ title }).label;
+  assert.equal(k('Jonavos Hipocredit - KK Lietkabelis'), 'Sportas');
+  assert.equal(k('Atviras aerobinės gimnastikos Kalėdinis turnyras 2026'), 'Sportas');
+  assert.equal(k('Animacinis kino filmas KALĖDŲ SENELIO DIRBTUVĖS'), 'Kinas');
+  assert.equal(k('Spektaklis „Juodvarnių seserys“'), 'Teatras');
+  assert.equal(k('Vilniaus tango teatras - TANGO INSTINKTAS'), 'Šokiai');
+  assert.equal(k('KD Legacy kalėdinis šokių vakaras'), 'Šokiai');
+  assert.equal(k('Šventinis koncertas „Siaučiant pūgai“'), 'Koncertas');
+  assert.equal(k('Jonavos menininkų paroda'), 'Paroda');
+  assert.equal(k('„Humoro klubas“ su programa „Komedija plius PVM“'), 'Humoras');
+  assert.equal(k('MERŪNAS. Naujo albumo pristatymas / JONAVA'), 'Koncertas');
+  assert.equal(k('Kristina Zmailaitė ir Edmundas Seilius I Phantom sounds: scena ir kinas'), 'Koncertas');
+  assert.equal(k('Kalėdinė mugė'), 'Renginys');
+  assert.equal(k('PAMOKA. E.Ionesco (rež. R.Kazlas) / JONAVA'), 'Teatras');
+  // JKC Didžioji salė be aiškios temos – dažniausiai koncertas
+  assert.equal(eventKind({ title: 'Česlovas Gabalis ir Pelenai. Bryan Adams – Jonavoje', venue: 'Didžioji salė' }).label, 'Koncertas');
+
+  const { data, out } = setup();
+  const jkc = JSON.parse(readFileSync(join(data, 'renginiai.json'), 'utf8'));
+  for (const e of jkc) e.details = { ...(e.details ?? {}), image: 'https://www.jkc.lt/storage/1/plakatas.jpg' };
+  writeFileSync(join(data, 'renginiai.json'), JSON.stringify(jkc));
+  writeFileSync(join(data, 'ticketmarket.json'), JSON.stringify([{ date: '2026-12-11', time: '17:00', venue: '', title: 'Jonavos Hipocredit - KK Lietkabelis', url: 'https://www.ticketmarket.lt/lt/e/renginys/a', source: 'ticketmarket', place: 'Jonavos sporto arena', details: { image: 'https://www.ticketmarket.lt/files/x.png', about: [], price: 'Nuo 8 €', tickets: 'https://www.ticketmarket.lt/lt/e/renginys/a' } }]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T08:00:00Z') });
+  const items = page(out, 'index.html').match(/<li class="agenda__item">[\s\S]*?<\/li>/g);
+  const item = (t) => items.find((x) => x.includes(t));
+  // JKC renginys su plakatu – plakatas
+  assert.match(items.find((x) => !x.includes('Hipocredit')), /<span class="agenda__thumb" style="--c: #[0-9a-f]{6}"><img src="https:\/\/www\.jkc\.lt\/storage\/1\/plakatas\.jpg" alt="" loading="lazy" decoding="async">/);
+  // Kitų šaltinių plakatų nerodome (leidimo nėra) – temos ženkliukas
+  const arena = item('Jonavos Hipocredit - KK Lietkabelis');
+  assert.doesNotMatch(arena, /<img/);
+  assert.match(arena, /<span class="agenda__emoji" aria-hidden="true">🏀<\/span>/);
+  assert.match(arena, /<span class="agenda__chip" style="--c: #[0-9a-f]{6}">Sportas<\/span>/);
+  // Data – ant kortelės
+  assert.match(arena, /<time class="agenda__badge" datetime="2026-12-11"><b>11<\/b>/);
+});

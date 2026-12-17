@@ -173,16 +173,42 @@ const NEW_TAB = raw(' target="_blank" rel="noopener"');
 
 const whenLabel = (date, today, tomorrow) => (date === today ? 'Šiandien' : date === tomorrow ? 'Rytoj' : capitalize(day.weekday(date)));
 
-const agendaItem = (e, ctx) => html`<li class="agenda__item">
+// Renginio tema pagal pavadinimą: spalva, ženkliukas ir žymė sąraše
+const EVENT_KINDS = [
+  ['Sportas', '🏀', '#2f7d55', /hipocredit|turnyr|rungtyn|varžyb|gimnastik|krepšin|futbol|tinklin|čempionat|bėgim|\bkk\b|\bfk\b/],
+  ['Kinas', '🎬', '#3b6ea5', /\bkino\b|filmas|\bfilm/],
+  ['Šokiai', '💃', '#b4483a', /šok|tango|legacy|balet/],
+  ['Humoras', '🎤', '#8a5a2b', /humor|stand-?up|juok/],
+  ['Teatras', '🎭', '#7d55b4', /spektakl|teatr|premjera|komedij|drama|\brež\.|pjes/],
+  ['Koncertas', '🎵', '#a8781f', /koncert|muzik|dain|orkestr|džiaz|choras|rondo|grupė|\bduo\b|album|sounds|\bturas\b|\btour\b|kvartet|ansambl|jubiliej/],
+  ['Paroda', '🖼️', '#5a7d2f', /parod/],
+];
+export function eventKind(e) {
+  const low = String(e.title ?? '').toLowerCase();
+  const k = EVENT_KINDS.find(([, , , re]) => re.test(low));
+  if (k) return { label: k[0], emoji: k[1], color: k[2] };
+  // JKC Didžiojoje salėje be aiškios temos dažniausiai vyksta koncertai
+  if (isJkc(e) && /didžioji salė/i.test(e.venue ?? '')) return { label: 'Koncertas', emoji: '🎵', color: '#a8781f' };
+  return { label: 'Renginys', emoji: '🎟️', color: '#4f6b6e' };
+}
+// Sąraše: mažas plakatas (tik JKC – jie leido) arba temos ženkliukas; data – ant kortelės, tema – žyme virš pavadinimo
+const agendaItem = (e, ctx) => {
+  const kind = eventKind(e);
+  const poster = isJkc(e) && e.details?.image && safeUrl(e.details.image) !== '#' ? e.details.image : '';
+  return html`<li class="agenda__item">
   <a class="agenda__link" href="${eventHref(e)}">
-    <time class="agenda__date" datetime="${e.date}"><span class="agenda__num">${day.num(e.date)}</span><span class="agenda__mon">${day.monthShort(e.date)}</span></time>
+    <span class="agenda__thumb" style="--c: ${kind.color}">${poster
+      ? html`<img src="${safeUrl(poster)}" alt="" loading="lazy" decoding="async">`
+      : html`<span class="agenda__emoji" aria-hidden="true">${kind.emoji}</span>`}<time class="agenda__badge" datetime="${e.date}"><b>${day.num(e.date)}</b>${day.monthShort(e.date)}</time></span>
     <span class="agenda__body">
+      <span class="agenda__chip" style="--c: ${kind.color}">${kind.label}</span>
       <span class="agenda__title">${e.title}</span>
       <span class="agenda__meta"><span class="${e.date === ctx.today ? 'is-today' : ''}">${whenLabel(e.date, ctx.today, ctx.tomorrow)}</span>${e.time ? html` · ${e.time}` : ''}${where(e) ? html` · ${where(e)}` : ''}</span>
     </span>
     ${icon('i-arrow', 'icon agenda__go')}
   </a>
 </li>`;
+};
 
 // Google renginių paieškai: trumpas aprašymas ir kaina eurais („Nuo 24,60 €“ → 24.60, nemokamas → 0)
 // Iš jkc.lt rodome tik aprašymo pradžią (pirma pastraipa, iki 300 ženklų) – visas tekstas lieka jų svetainėje
