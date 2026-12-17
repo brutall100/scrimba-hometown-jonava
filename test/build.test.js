@@ -833,6 +833,10 @@ test('krepšinio rungtynės: iš klubo tvarkaraščio su klubo logotipu; ticketm
   assert.match(item, /agenda__chip[^>]*>Sportas</);
   // Šaltinis prie sąrašo
   assert.match(list, /Kiti renginiai – [^\n]*bcjonavahipocredit\.lt/);
+  // Pradžioje „Kiti renginiai“ – ne prie sąrašo, o apačioje (poraštėje, prie „Renginiai:“)
+  const home = page(out, 'index.html');
+  assert.doesNotMatch(home.match(/<div class="week__credits">[\s\S]*?<\/div>/)[0], /Kiti renginiai/);
+  assert.match(home.match(/<footer[\s\S]*<\/footer>/)[0], /<li>Renginiai: <a href="https:\/\/www\.jkc\.lt\/renginiai"[^>]*>Jonavos kultūros centras<\/a>, <a href="https:\/\/www\.ticketmarket\.lt\/lt\/miestas\/Jonava"[^>]*>ticketmarket\.lt<\/a>, <a href="https:\/\/www\.bcjonavahipocredit\.lt\/tvarkarastis"[^>]*>bcjonavahipocredit\.lt<\/a>(, <a [^>]+>[a-z.]+<\/a>)*<\/li>/);
   assert.ok(existsSync(join(out, 'img/renginiai/bc-jonava-hipocredit.webp')));
   assert.ok(existsSync(join(out, 'img/klubai/lietkabelis.webp')));
   // Naujas varžovas: logotipas, kurį atnaujinimas parsiuntė į data/klubai/, keliauja į dist/
