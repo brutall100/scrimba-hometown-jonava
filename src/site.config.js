@@ -16,7 +16,8 @@ export default {
   // Pranešimų nustatymų adresas (panelėje, tame pačiame domene). Kol panelė jo neturi – puslapis taip ir parašo.
   pushApi: (process.env.PUSH_API ?? '/pranesimai').replace(/\/$/, ''),
   quizLiveUrl: (process.env.QUIZ_LIVE_URL ?? 'https://viktorina.live').replace(/\/$/, ''),
-  // Kiti savininko projektai (poraštė „Kiti mano projektai“). Nuoga Siela programėlė dar tik testuojama – nuoroda į svetainę.
+  // Kiti savininko projektai. Rodomi tik ten, kur natūraliai tinka (Pasitūsinam – „Nėra su kuo eiti?“),
+  // jokio sąrašo. Nuoga Siela ir Palydėk mane miesto gide vietos neturi – nerodomi.
   projects: [
     { id: 'viktorina', name: 'Viktorina.live', jump: 'viktorina.live', url: 'https://viktorina.live', text: 'Protmūšis gyvai – žaisk su visa Lietuva' },
     { id: 'pasitusinam', name: 'Pasitūsinam', jump: 'Pasitūsinam', url: 'https://play.google.com/store/apps/details?id=lt.pasitusinam.app', text: 'Rask kompaniją šiandienos planams · programėlė, 20+' },

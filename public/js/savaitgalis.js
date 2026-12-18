@@ -161,12 +161,12 @@ function renderStrip(p) {
   card.append(top, lane);
   if (p.noEvent) card.append(el('p', 'plan__note', 'Renginių šią dieną nėra – planas pasivaikščiojimui ir pietums.'));
   const parts = [card];
-  // Vienam – pasiūlymas rasti kompaniją (savininko programėlė Pasitūsinam)
+  // Vienam – tyli eilutė „Rask kompaniją šiam vakarui“ (veda į Pasitūsinam, tai pasako tik širdelės šuolis)
   if (answers.who === 'solo' && data.buddy) {
-    const b = el('a', 'buddy'); b.href = data.buddy.url; b.dataset.jump = data.buddy.jump;
-    const t = el('span'); t.append(el('b', '', 'Vienam nuobodu?'), el('small', '', 'Pasitūsinam programėlėje rasi kompaniją šiam vakarui · 20+'));
-    b.append(img(data.buddy.img), t);
-    parts.push(b);
+    const p2 = el('p', 'buddy', 'Vienam nuobodu? ');
+    const a = el('a', '', 'Rask kompaniją šiam vakarui'); a.href = data.buddy.url; a.dataset.jump = data.buddy.jump;
+    p2.append(a);
+    parts.push(p2);
   }
   out.replaceChildren(...parts);
 }

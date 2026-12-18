@@ -138,10 +138,6 @@ ${body}
       </ul>
     </div>
   </div>
-  <div class="foot__more wrap">
-    <h2>Kiti mano projektai</h2>
-    <ul class="projs">${cfg.projects.map((pr) => html`<li><a class="proj" href="${pr.url}" data-jump="${pr.jump}"><img src="${u(`/img/projektai/${pr.id}.webp`)}" alt="" width="40" height="40" loading="lazy"><span><b>${pr.name}</b><small>${pr.text}</small></span></a></li>`)}</ul>
-  </div>
   <div class="foot__bottom wrap">
     <p>Svetainę sukūrė ${cfg.creatorUrl ? html`<a href="${cfg.creatorUrl}"${NEW_TAB}>${cfg.creator}</a>` : html`<strong>${cfg.creator}</strong>`}</p>
   </div>
@@ -460,7 +456,7 @@ function planSection(ctx) {
     food: ctx.food.map((f) => ({ n: f.name, type: f.type, hours: f.hours || '', lat: f.lat, lon: f.lon, map: mapsLink(f.lat, f.lon) })),
     days: (ctx.weather?.days ?? []).map((d) => ({ date: d.date, code: d.code, text: d.text, max: d.max, min: d.min })),
     // Atsakius „Vienas“ – pasiūlymas rasti kompaniją (savininko programėlė)
-    buddy: (({ url, jump, id } = {}) => (url ? { url, jump, img: u(`/img/projektai/${id}.webp`) } : null))(cfg.projects.find((x) => x.id === 'pasitusinam')),
+    buddy: (({ url, jump } = {}) => (url ? { url, jump } : null))(cfg.projects.find((x) => x.id === 'pasitusinam')),
   };
   if (!data.places.length) return '';
   // Savaitgalio laikraštis (B), „Pritaikyti man“ – 3 klausimai (C), rezultatas – dienos juosta (D). Viską užpildo savaitgalis.js.
@@ -735,10 +731,10 @@ ${pageHead('Renginiai Jonavoje', 'Koncertai, spektakliai, kinas, parodos ir spor
   });
 }
 
-// „Nėra su kuo eiti?“ – savininko programėlė Pasitūsinam (kompanija šiandienos planams)
+// „Nėra su kuo eiti?“ – viena tyli eilutė, be logotipo: kur veda (Pasitūsinam), pasako tik širdelės šuolis
 const buddy = () => {
   const pr = cfg.projects.find((x) => x.id === 'pasitusinam');
-  return pr ? html`<a class="buddy" href="${pr.url}" data-jump="${pr.jump}"><img src="${u(`/img/projektai/${pr.id}.webp`)}" alt="" width="44" height="44" loading="lazy"><span><b>Nėra su kuo eiti?</b><small>Pasitūsinam programėlėje rasi kompaniją · 20+</small></span>${icon('i-arrow', 'icon buddy__go')}</a>` : '';
+  return pr ? html`<p class="buddy">Nėra su kuo eiti? <a href="${pr.url}" data-jump="${pr.jump}">Rask kompaniją šiam vakarui</a></p>` : '';
 };
 
 // ---------- Vienas renginys ----------

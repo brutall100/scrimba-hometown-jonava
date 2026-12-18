@@ -863,24 +863,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .foot__bottom strong, .foot__bottom a { color: var(--amber); font-weight: 700; }
 .foot :focus-visible { outline-color: var(--amber); }
 @media (min-width: 900px) { .foot__inner { grid-template-columns: 1.3fr 1fr 1.5fr; gap: 4rem; } }
-/* Kiti savininko projektai poraštėje */
-.foot__more { padding-bottom: 2.5rem; }
-.foot__more h2 { font: 700 .85rem/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--band-ink-2); margin-bottom: 1rem; }
-.projs { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.proj { display: flex; align-items: center; gap: .75rem; padding: .6rem .75rem; border-radius: 14px; background: rgb(255 255 255 / .05); color: var(--band-ink); text-decoration: none; transition: background-color .25s, transform .35s var(--ease); }
-.proj:hover { background: rgb(255 255 255 / .1); transform: translateY(-2px); }
-.proj img { flex: none; width: 40px; height: 40px; border-radius: 10px; background: #0f0f1f; }
-.proj span { display: grid; gap: .1rem; min-width: 0; }
-.proj b { font-weight: 700; }
-.proj small { font-size: .8rem; color: var(--band-ink-2); }
-/* Renginio puslapyje: „Nėra su kuo eiti?“ – Pasitūsinam */
-.buddy { display: flex; align-items: center; gap: .75rem; margin-top: .4rem; padding: .7rem .85rem; border-radius: 16px; border: 1.5px dashed var(--line); color: var(--ink); text-decoration: none; transition: background-color .25s, border-color .25s; }
-.buddy:hover { background: var(--card); border-color: transparent; }
-.buddy img { flex: none; width: 44px; height: 44px; border-radius: 11px; }
-.buddy span { display: grid; gap: .1rem; flex: 1; }
-.buddy b { font-weight: 700; }
-.buddy small { font-size: .82rem; color: var(--ink-2); }
-.buddy__go { flex: none; width: 1.2em; height: 1.2em; color: var(--river); }
+/* „Nėra su kuo eiti?“ – tyli eilutė (savininko programėlė, be reklamos) */
+.buddy { margin: .3rem 0 0; font-size: .9rem; color: var(--ink-2); }
+.buddy a { color: var(--river); font-weight: 600; text-underline-offset: .2em; }
 /* Širdelės šuolis į kitą savininko svetainę */
 .jump { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 1rem; overflow: hidden; }
 .jump__bg { position: fixed; left: var(--x); top: var(--y); width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; background: #e39a2b; transform: scale(0); animation: jump-bg .55s cubic-bezier(.6, 0, .3, 1) forwards; }

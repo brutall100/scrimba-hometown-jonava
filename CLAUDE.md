@@ -66,20 +66,20 @@ cd admin && npm test     # panelės testai
 
 ## Savininko projektai – reklamuoti ir sieti
 
-Aldas turi ir kitų projektų. Kur tinka – siūlyk juos susieti su jonava.eu (tai „integracija“, ne reklamos juostos).
+Aldas turi ir kitų projektų. Juos siejame **subtiliai**: nuoroda atsiranda tik ten, kur ji natūraliai tinka, tarsi netyčia, ir nuveda ten, kur reikia. **Jokių sąrašų, logotipų ar reklamos kortelių** (Aldas 2026-12-18: „Jeigu netinka – geriau nevesti“).
 
 | Projektas | Kas tai | Kur susieta |
 |---|---|---|
-| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina su prizais; Android programėlė `lt.viktorina.live` | Viktorinos mygtukai „Žaisti gyvai“, poraštė |
-| Pasitūsinam | Android programėlė `lt.pasitusinam.app` (Google Play): rask kompaniją šiandienos planams – žmonės netoliese, „Noriu prisijungti“; 20+. Svetainė pasitusinam.lt dar neveikia | Renginio puslapyje „Nėra su kuo eiti?“, poraštė |
-| nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti. Programėlė `lt.nuogasiela.app` dar tik vidiniame testavime – nuoroda į svetainę | Poraštė |
-| palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Poraštė |
+| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina su prizais; Android programėlė `lt.viktorina.live` | Po „Ar pažįsti Jonavą?“ – mygtukas „Žaisti gyvai“ |
+| Pasitūsinam | Android programėlė `lt.pasitusinam.app` (Google Play): rask kompaniją šiandienos planams – žmonės netoliese, „Noriu prisijungti“; 20+. Svetainė pasitusinam.lt dar neveikia | Tyli eilutė „Nėra su kuo eiti? Rask kompaniją šiam vakarui“ renginio puslapyje; savaitgalio plane atsakius „Vienas“ |
+| nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti. Programėlė `lt.nuogasiela.app` dar tik vidiniame testavime | Niekur – miesto gide natūralios vietos nėra |
+| palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Niekur – miesto gide natūralios vietos nėra |
 
-Sąrašas – `src/site.config.js` (`projects`), ženkliukai – `public/img/projektai/<id>.webp`.
+Sąrašas – `src/site.config.js` (`projects`).
 
-- Siek, kad žmogus norėtų paspausti: nuoroda ten, kur ji natūrali (viktorina → viktorina.live), su trumpu „kodėl“.
+- Nuoroda – kaip natūrali pagalba tame kontekste („Nėra su kuo eiti?“, „Žaisti gyvai“), ne projekto pavadinimas ar logotipas. Kur veda, pasako širdelės šuolis.
 - **Perėjimas** į kitą Aldo svetainę – „širdelės šuolis“: nuorodai `data-jump="<pavadinimas>"` (tame pačiame lange, be `target=_blank`); `public/js/site.js` – oranžinis ratas nuo paspaudimo vietos, plakanti širdelė ir „Keliaujame į …“. Be judesio (naršyklės nustatymas) – iškart.
-- Poraštėje gali būti blokas „Kiti mano projektai“.
+- **Nedaryti:** blokų „Kiti mano projektai“, projektų sąrašų poraštėje, logotipų kortelių.
 - **Jautrios temos:** „Nuoga Siela“ ir „Palydėk mane“ – tik ramiai ir pagarbiai. Niekada šalia kriminalų, nelaimių ar mirčių naujienų, jokių iššokančių langų ir skubinimo.
 
 ## Kur ką keisti
