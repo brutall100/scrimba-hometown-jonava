@@ -4,7 +4,7 @@ import { createDispatcher } from './src/pranesimai.js';
 import { dailySearch } from './src/renginiai.js';
 
 const cfg = config();
-const { app, db, events, findEvents } = createApp(cfg);
+const { app, db, events, findEvents, jkcPhotos } = createApp(cfg);
 app.listen(cfg.port, '127.0.0.1', () => {
   console.log(`Panelė veikia: http://127.0.0.1:${cfg.port}/valdymas/ (saugykla: ${cfg.r2 ? 'Cloudflare R2' : 'vietinis aplankas'})`);
   if (cfg.publicForm && !cfg.turnstile) console.warn('Dėmesio: Turnstile nenustatytas, vieša forma be robotų patikros.');
@@ -25,3 +25,7 @@ if (cfg.gemini?.key) {
   setTimeout(search, 60e3);
   setInterval(search, 30 * 60e3);
 }
+
+// JKC renginių nuotraukos: kartą per dieną (po 8 val.) – nauji albumai iš jkc.lt į galeriją
+setTimeout(jkcPhotos, 90e3);
+setInterval(jkcPhotos, 30 * 60e3);

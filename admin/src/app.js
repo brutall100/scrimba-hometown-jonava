@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { openDb, slugify } from './db.js';
 import { hashPassword, checkPassword, randomPassword, createSession, readSession, endSession, sameToken, limiter, COOKIE } from './auth.js';
 import { processPhoto, PhotoError, MAX_BYTES } from './images.js';
+import { jkcImporter, fetchText, fetchBuffer } from './jkcgalerija.js';
 import { r2Storage, localStorage } from './storage.js';
 import { publish, rebuilder } from './gallery.js';
 import * as v from './views.js';
@@ -443,7 +444,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     html(res, v.plain({ title: 'Įvyko klaida', text: 'Kažkas nepavyko. Bandykite dar kartą po minutės.' }), 500);
   });
 
-  return { app, db, storage, events, findEvents: find };
+  // JKC renginių nuotraukos – kasdien automatiškai (tas pats kelias kaip įkeliant: veidai, WebP, saugykla)
+  const jkcPhotos = jkcImporter({ db, get: fetchText, getBuffer: fetchBuffer, process: processPhoto, put: putPhoto, newKey, changed });
+  return { app, db, storage, events, findEvents: find, jkcPhotos };
 }
 
 async function turnstileCheck(secret, response, remoteip) {
