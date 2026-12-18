@@ -75,7 +75,7 @@ Aldas turi ir kitų projektų. Juos siejame **subtiliai**: nuoroda atsiranda tik
 | nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti. Programėlė `lt.nuogasiela.app` dar tik vidiniame testavime | Niekur – miesto gide natūralios vietos nėra |
 | palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Niekur – miesto gide natūralios vietos nėra |
 
-Sąrašas – `src/site.config.js` (`projects`).
+Sąrašas – `src/site.config.js` (`projects`). Logotipai laikomi `public/img/projektai/<id>.webp` (svetainėje nerodomi – atsargai).
 
 - Nuoroda – kaip natūrali pagalba tame kontekste („Nėra su kuo eiti?“, „Žaisti gyvai“), ne projekto pavadinimas ar logotipas. Kur veda, pasako širdelės šuolis.
 - **Perėjimas** į kitą Aldo svetainę – „širdelės šuolis“: nuorodai `data-jump="<pavadinimas>"` (tame pačiame lange, be `target=_blank`); `public/js/site.js` – oranžinis ratas nuo paspaudimo vietos, plakanti širdelė ir „Keliaujame į …“. Be judesio (naršyklės nustatymas) – iškart.
