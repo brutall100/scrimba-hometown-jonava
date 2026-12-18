@@ -663,7 +663,8 @@ test('JKC sąlygos (2026-12-16): prie plakatų – šaltinis JKC; ir kalendoriuj
   writeFileSync(join(data, 'renginiai.json'), JSON.stringify(list));
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-09T08:00:00Z') });
   const credit = (what) => new RegExp(`Informacija ir ${what} – <a href="https:\\/\\/www\\.jkc\\.lt"[^>]*>Jonavos kultūros centras \\(jkc\\.lt\\)<\\/a>`);
-  assert.match(page(out, 'index.html'), credit('plakatai'));
+  // Pradžioje – poraštėje (JKC leido 2026-12-18)
+  assert.match(page(out, 'index.html'), /<li>Renginiai ir plakatai: <a href="https:\/\/www\.jkc\.lt\/renginiai"/);
   assert.match(page(out, 'renginiai/index.html'), credit('plakatai'));
   const slugs = readdirSync(join(out, 'renginiai'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
   const withPoster = slugs.map((x) => page(out, `renginiai/${x}/index.html`)).filter((h) => /class="evd__img"/.test(h) && /jkc\.lt\/renginys/.test(h));
@@ -846,8 +847,8 @@ test('krepšinio rungtynės: iš klubo tvarkaraščio su klubo logotipu; ticketm
   assert.match(list, /Kiti renginiai – [^\n]*bcjonavahipocredit\.lt/);
   // Pradžioje „Kiti renginiai“ – ne prie sąrašo, o apačioje (poraštėje, prie „Renginiai:“)
   const home = page(out, 'index.html');
-  assert.doesNotMatch(home.match(/<div class="week__credits">[\s\S]*?<\/div>/)[0], /Kiti renginiai/);
-  assert.match(home.match(/<footer[\s\S]*<\/footer>/)[0], /<li>Renginiai: <a href="https:\/\/www\.jkc\.lt\/renginiai"[^>]*>Jonavos kultūros centras<\/a>, <a href="https:\/\/www\.ticketmarket\.lt\/lt\/miestas\/Jonava"[^>]*>ticketmarket\.lt<\/a>, <a href="https:\/\/www\.bcjonavahipocredit\.lt\/tvarkarastis"[^>]*>bcjonavahipocredit\.lt<\/a>(, <a [^>]+>[a-z.]+<\/a>)*<\/li>/);
+  assert.doesNotMatch(home.match(/<section class="section wrap week"[\s\S]*?<\/section>/)[0], /Kiti renginiai/);
+  assert.match(home.match(/<footer[\s\S]*<\/footer>/)[0], /<li>Renginiai ir plakatai: <a href="https:\/\/www\.jkc\.lt\/renginiai"[^>]*>Jonavos kultūros centras<\/a>, <a href="https:\/\/www\.ticketmarket\.lt\/lt\/miestas\/Jonava"[^>]*>ticketmarket\.lt<\/a>, <a href="https:\/\/www\.bcjonavahipocredit\.lt\/tvarkarastis"[^>]*>bcjonavahipocredit\.lt<\/a>(, <a [^>]+>[a-z.]+<\/a>)*<\/li>/);
   assert.ok(existsSync(join(out, 'img/renginiai/bc-jonava-hipocredit.webp')));
   assert.ok(existsSync(join(out, 'img/klubai/lietkabelis.webp')));
   // Naujas varžovas: logotipas, kurį atnaujinimas parsiuntė į data/klubai/, keliauja į dist/
@@ -906,8 +907,11 @@ test('pradžia: „Šią savaitę J♥navoje“ – be aprašymo; „Visi rengin
   assert.ok(sec, 'yra savaitės blokas');
   assert.match(sec, /<h2 class="h2 week__title" id="savaite-h" aria-label="Šią savaitę Jonavoje">Šią savaitę <span class="nw">J<svg class="heart"[^>]*>[\s\S]*?<\/svg>navoje<\/span><\/h2>/);
   assert.doesNotMatch(sec, /class="lead"/);
-  const list = sec.indexOf('<ol class="agenda">'), all = sec.indexOf('Visi renginiai'), credit = sec.indexOf('Jonavos kultūros centras (jkc.lt)');
-  assert.ok(list > 0 && all > list && credit > list, 'mygtukas ir šaltiniai – po sąrašu');
+  const list = sec.indexOf('<ol class="agenda">'), all = sec.indexOf('Visi renginiai');
+  assert.ok(list > 0 && all > list, 'mygtukas – po sąrašu');
+  // JKC leido (2026-12-18): šaltinis pradžioje – poraštėje, ne po sąrašu
+  assert.doesNotMatch(sec, /Jonavos kultūros centras \(jkc\.lt\)|week__credits/);
+  assert.match(page(out, 'index.html').match(/<footer[\s\S]*<\/footer>/)[0], /<li>Renginiai ir plakatai: <a href="https:\/\/www\.jkc\.lt\/renginiai"[^>]*>Jonavos kultūros centras<\/a>/);
   // „Visi renginiai“ – plakatų puokštė ir kalendoriaus lapelis (iki kada ir kiek)
   const link = sec.match(/<a class="weekall" href="\/renginiai\/">[\s\S]*?<\/a>/)?.[0];
   assert.ok(link, 'yra nuoroda „Visi renginiai“');

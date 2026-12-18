@@ -130,7 +130,7 @@ ${body}
     <div class="foot__col">
       <h2>Iš kur informacija</h2>
       <ul>
-        <li>Renginiai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a>, <a href="https://www.ticketmarket.lt/lt/miestas/Jonava"${NEW_TAB}>ticketmarket.lt</a>${otherSites(ctx).filter((o) => o.site !== 'ticketmarket.lt').map((o) => html`, <a href="${safeUrl(o.home)}"${NEW_TAB}>${o.site}</a>`)}</li>
+        <li>Renginiai ir plakatai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a>, <a href="https://www.ticketmarket.lt/lt/miestas/Jonava"${NEW_TAB}>ticketmarket.lt</a>${otherSites(ctx).filter((o) => o.site !== 'ticketmarket.lt').map((o) => html`, <a href="${safeUrl(o.home)}"${NEW_TAB}>${o.site}</a>`)}</li>
         <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a>, <a href="https://www.bcjonavahipocredit.lt/naujienos"${NEW_TAB}>BC Jonava Hipocredit</a></li>
         <li>Orai: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
         <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a></li>
@@ -555,7 +555,6 @@ ${w ? raw('<canvas class="page-fx" aria-hidden="true"></canvas>') : ''}
   ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => agendaItem(e, ctx))}</ol>` : empty('Šiuo metu renginių sąraše nėra. Užsukite vėliau.')}
   <div class="week__foot">
     ${allEventsLink(events, agenda)}
-    <div class="week__credits">${jkcCredit('plakatai')}</div>
   </div>
 </section>
 
