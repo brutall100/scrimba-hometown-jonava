@@ -43,7 +43,7 @@ function setup(start) {
     }
   };
   render();
-  const asked = [], stored = [];
+  const asked = [], stored = [], removed = [];
   let rebuilt = 0;
   const run = jkcImporter({
     db,
@@ -51,11 +51,12 @@ function setup(start) {
     getBuffer: async (url) => Buffer.from(url),
     process: async (buf) => ({ full: buf, thumb: buf, width: 1280, height: 853, faces: 2 }),
     put: async (key) => { stored.push(key); },
+    remove: async (key) => { removed.push(key); },
     changed: async () => { rebuilt++; },
     now: () => new Date(`${day}T07:30:00Z`),
     log: () => {},
   });
-  return { db, run, asked, stored, rebuilt: () => rebuilt, addAlbum: (x) => { albums = [x, ...albums]; render(); }, nextDay: (d) => { day = d; } };
+  return { db, run, asked, stored, removed, rebuilt: () => rebuilt, addAlbum: (x) => { albums = [x, ...albums]; render(); }, nextDay: (d) => { day = d; } };
 }
 
 test('JKC importas: pirmą kartą – 4 naujausi albumai po 6 nuotraukas į „Šventės ir renginiai“, autorius – JKC; senesni tik pažymimi', async () => {
@@ -90,4 +91,25 @@ test('JKC importas: vėliau – kiekvienas naujas albumas; kartą per dieną', a
   await run();
   assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 12);
   assert.equal(rebuilt(), 2);
+});
+
+test('JKC importas: anksčiau paimtos (sulietos) JKC nuotraukos vieną kartą pakeičiamos – kitos nuotraukos neliečiamos', async () => {
+  const { db, run, removed, stored } = setup([['a', 'A', '2026-12-10', 6]]);
+  const theme = db.prepare('SELECT id FROM temos LIMIT 1').get().id;
+  const add = db.prepare("INSERT INTO nuotraukos (tema_id, autorius, busena, raktas, plotis, aukstis, saltinis) VALUES (?, ?, 'rodoma', ?, 1, 1, ?)");
+  add.run(theme, 'Jonavos kultūros centras', 'senas-jkc', 'jkc');
+  add.run(theme, 'Vidmantas Kalita', 'vidmanto', 'panele');
+  db.exec("CREATE TABLE IF NOT EXISTS jkc_albumai (nuoroda TEXT PRIMARY KEY, pavadinimas TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', nuotrauku INTEGER NOT NULL DEFAULT 0, sukurta TEXT NOT NULL DEFAULT '')");
+  db.prepare('INSERT INTO jkc_albumai (nuoroda, nuotrauku) VALUES (?, 6)').run('https://www.jkc.lt/nuotrauku-galerija/a');
+  await run();
+  assert.deepEqual(removed, ['senas-jkc']);
+  const rows = db.prepare('SELECT raktas, saltinis FROM nuotraukos ORDER BY id').all();
+  assert.ok(rows.some((r) => r.raktas === 'vidmanto'));
+  assert.ok(!rows.some((r) => r.raktas === 'senas-jkc'));
+  assert.equal(rows.filter((r) => r.saltinis === 'jkc').length, 6); // albumas paimtas iš naujo
+  assert.equal(stored.length, 6);
+  // Tik vieną kartą
+  db.prepare("DELETE FROM nustatymai WHERE raktas = 'jkc_galerijos'").run();
+  await run();
+  assert.deepEqual(removed, ['senas-jkc']);
 });

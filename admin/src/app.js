@@ -444,8 +444,12 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     html(res, v.plain({ title: 'Įvyko klaida', text: 'Kažkas nepavyko. Bandykite dar kartą po minutės.' }), 500);
   });
 
-  // JKC renginių nuotraukos – kasdien automatiškai (tas pats kelias kaip įkeliant: veidai, WebP, saugykla)
-  const jkcPhotos = jkcImporter({ db, get: fetchText, getBuffer: fetchBuffer, process: processPhoto, put: putPhoto, newKey, changed });
+  // JKC renginių nuotraukos – kasdien automatiškai (WebP, saugykla; veidai nesuliejami – vieši renginiai)
+  const jkcPhotos = jkcImporter({
+    db, get: fetchText, getBuffer: fetchBuffer, put: putPhoto, newKey, changed,
+    process: (buf) => processPhoto(buf, { blur: false }), // vieši renginiai – be suliejimo
+    remove: async (key) => { await storage.remove(`nuotraukos/${key}.webp`); await storage.remove(`nuotraukos/${key}-maza.webp`); },
+  });
   return { app, db, storage, events, findEvents: find, jkcPhotos };
 }
 

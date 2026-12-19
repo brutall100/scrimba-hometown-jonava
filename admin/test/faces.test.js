@@ -63,6 +63,16 @@ test('processPhoto: WebP, be EXIF, sumažinta, veidai suskaičiuoti', async () =
   assert.ok((await sharp(p.thumb).metadata()).width <= 640);
 });
 
+test('processPhoto be suliejimo (JKC renginiai): veidai neieškomi ir neliečiami, EXIF vis tiek išmetamas', async () => {
+  const withExif = await sharp(CREW).withExif({ IFD0: { Make: 'Telefonas' } }).jpeg().toBuffer();
+  const p = await processPhoto(withExif, { blur: false });
+  assert.equal(p.faces, 0);
+  assert.equal((await sharp(p.full).metadata()).exif, undefined);
+  // Ta pati nuotrauka su suliejimu – kitokia (veidai sulieti)
+  const b = await processPhoto(withExif);
+  assert.ok(!p.full.equals(b.full));
+});
+
 test('processPhoto atmeta ne nuotraukas ir per mažas', async () => {
   await assert.rejects(processPhoto(Buffer.from('<svg></svg> ne nuotrauka')), PhotoError);
   const tiny = await sharp({ create: { width: 100, height: 100, channels: 3, background: '#fff' } }).jpeg().toBuffer();

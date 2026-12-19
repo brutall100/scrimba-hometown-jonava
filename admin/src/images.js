@@ -14,13 +14,14 @@ export class PhotoError extends Error {}
 
 // Nuotraukos apdorojamos po vieną, kad serveris neužimtų daug atminties.
 let queue = Promise.resolve();
-export const processPhoto = (buf) => {
-  const job = queue.then(() => run(buf));
+// blur: false – veidai neieškomi (JKC viešų renginių nuotraukos, rodomos kaip paskelbtos pas juos)
+export const processPhoto = (buf, { blur = true } = {}) => {
+  const job = queue.then(() => run(buf, blur));
   queue = job.catch(() => {});
   return job;
 };
 
-async function run(buf) {
+async function run(buf, blur = true) {
   let meta;
   try {
     meta = await sharp(buf, { limitInputPixels: 60e6 }).metadata();
@@ -34,8 +35,8 @@ async function run(buf) {
   const base = await sharp(buf, { limitInputPixels: 60e6 }).rotate()
     .resize(FULL, FULL, { fit: 'inside', withoutEnlargement: true })
     .flatten({ background: '#ffffff' }).png({ compressionLevel: 0 }).toBuffer();
-  const faces = await detectFaces(base);
-  const blurred = await blurFaces(base, faces);
+  const faces = blur ? await detectFaces(base) : [];
+  const blurred = faces.length ? await blurFaces(base, faces) : base;
   // sharp pagal nutylėjimą neperkelia EXIF (GPS, telefono modelio ir pan.)
   const img = sharp(blurred);
   const { width, height } = await img.metadata();

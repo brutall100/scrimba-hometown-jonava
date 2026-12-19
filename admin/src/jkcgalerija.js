@@ -1,6 +1,7 @@
 // JKC renginių nuotraukos (Jonavos kultūros centras leido 2026-12-18: „nuotraukas imkite iš mūsų“).
 // Kartą per dieną: pirmą kartą – 4 naujausi albumai, vėliau – kiekvienas naujas (jkc.lt/nuotrauku-galerijos) → po 6 nuotraukas tolygiai iš albumo,
-// tas pats kelias kaip įkeliant ranka (veidų liejimas, WebP, saugykla), autorius – „Jonavos kultūros centras“.
+// WebP ir saugykla kaip įkeliant ranka, bet BE veidų suliejimo (vieši renginiai – rodome kaip paskelbta jkc.lt; Aldas ir JKC 2026-12-19),
+// autorius – „Jonavos kultūros centras“.
 
 const BASE = 'https://www.jkc.lt';
 const ALBUM = /^https:\/\/www\.jkc\.lt\/nuotrauku-galerija\/[a-z0-9-]+$/;
@@ -38,7 +39,7 @@ export const pickEven = (list, n) => (list.length <= n ? [...list] : Array.from(
 const ltLong = (iso) => `${iso.slice(0, 4)} m. ${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8, 10)} d.`;
 const vilniusDay = (d) => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' });
 
-export function jkcImporter({ db, get, getBuffer, process, put, newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`, changed, now = () => new Date(), hour = 8, log = console.log }) {
+export function jkcImporter({ db, get, getBuffer, process, put, remove = async () => {}, newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`, changed, now = () => new Date(), hour = 8, log = console.log }) {
   db.exec(`CREATE TABLE IF NOT EXISTS jkc_albumai (
     nuoroda TEXT PRIMARY KEY, pavadinimas TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '', nuotrauku INTEGER NOT NULL DEFAULT 0,
     sukurta TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')))`);
@@ -56,6 +57,16 @@ export function jkcImporter({ db, get, getBuffer, process, put, newKey = () => `
     busy = true;
     let added = 0;
     try {
+      // Vieną kartą: anksčiau paimtos (su sulietais veidais) JKC nuotraukos ištrinamos ir paimamos iš naujo be suliejimo.
+      // Liečiamos tik JKC nuotraukos (saltinis = 'jkc'), kitos – ne.
+      if (db.prepare("SELECT reiksme FROM nustatymai WHERE raktas = 'jkc_be_suliejimo'").get()?.reiksme !== '1') {
+        for (const { id, raktas } of db.prepare("SELECT id, raktas FROM nuotraukos WHERE saltinis = 'jkc'").all()) {
+          await remove(raktas);
+          db.prepare('DELETE FROM nuotraukos WHERE id = ?').run(id);
+        }
+        db.prepare('DELETE FROM jkc_albumai').run();
+        db.prepare("INSERT INTO nustatymai (raktas, reiksme) VALUES ('jkc_be_suliejimo', '1') ON CONFLICT(raktas) DO UPDATE SET reiksme = '1'").run();
+      }
       const year = +today.slice(0, 4);
       const albums = [];
       for (const y of [year, year - 1]) albums.push(...parseAlbums(await get(`${BASE}/nuotrauku-galerijos/${y}`).catch(() => '')));
