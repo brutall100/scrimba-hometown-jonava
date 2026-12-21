@@ -155,3 +155,21 @@ test('nuotraukoms be datos (be EXIF) data atkuriama iš aprašymo: tiksli diena 
   db.close();
   assert.equal(openDb(dir).datesRestored, 0, 'antrą kartą – nieko');
 });
+
+test('vienkartinė pataisa: „su Nemuno upe“ → „su Neries upe“ (Jonava – prie Neries); antrą kartą neliečiama', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'jkc-'));
+  let db = openDb(dir);
+  const t = db.prepare('SELECT id FROM temos LIMIT 1').get().id;
+  db.prepare("INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, saltinis, fotografuota) VALUES (?, 'X', ?, 'rodoma', 'a', 1, 1, 'panele', '2020-04-01')")
+    .run(t, 'Jonavos krantinė su Nemuno upe, žaluma, dviratininkais ir pastatais, 2020 m. balandis');
+  db.prepare("DELETE FROM nustatymai WHERE raktas = 'pataisa_nemunas'").run();
+  db.close();
+  db = openDb(dir);
+  assert.equal(db.prepare("SELECT aprasymas FROM nuotraukos WHERE raktas = 'a'").get().aprasymas, 'Jonavos krantinė su Neries upe, žaluma, dviratininkais ir pastatais, 2020 m. balandis');
+  assert.equal(db.datesRestored, 1, 'galerija išsiunčiama iš naujo');
+  // Vėliau žmogaus parašytas tekstas nebeliečiamas
+  db.prepare("UPDATE nuotraukos SET aprasymas = 'Plaukiame su Nemuno upe' WHERE raktas = 'a'").run();
+  db.close();
+  db = openDb(dir);
+  assert.equal(db.prepare("SELECT aprasymas FROM nuotraukos WHERE raktas = 'a'").get().aprasymas, 'Plaukiame su Nemuno upe');
+});

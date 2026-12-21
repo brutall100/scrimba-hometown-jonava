@@ -78,6 +78,11 @@ export function openDb(dataDir) {
     const d = ltDate(r.aprasymas);
     if (d) { db.prepare('UPDATE nuotraukos SET fotografuota = ? WHERE id = ?').run(d, r.id); db.datesRestored++; }
   }
+  // Vienkartinė pataisa (2026-12-21): DI aprašyme parašė „Nemuno upe“, o Jonava – prie Neries
+  if (!db.prepare("SELECT 1 FROM nustatymai WHERE raktas = 'pataisa_nemunas'").get()) {
+    db.datesRestored += Number(db.prepare("UPDATE nuotraukos SET aprasymas = replace(aprasymas, 'su Nemuno upe', 'su Neries upe') WHERE aprasymas LIKE '%su Nemuno upe%'").run().changes);
+    db.prepare("INSERT INTO nustatymai (raktas, reiksme) VALUES ('pataisa_nemunas', '1')").run();
+  }
   // Renginio organizatorius (atskirai nuo vietos, kur vyks)
   if (!db.prepare('PRAGMA table_info(renginiai)').all().some((c) => c.name === 'organizatorius')) {
     db.exec("ALTER TABLE renginiai ADD COLUMN organizatorius TEXT NOT NULL DEFAULT ''");
