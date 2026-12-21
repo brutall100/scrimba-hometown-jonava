@@ -640,6 +640,11 @@ test('iliustracijų puslapis tvarkingas: įkėlimas – sutraukiamas; kiekviena 
   assert.match(page, new RegExp(`<option value="${empty}" selected>`));
 });
 
+test('pradžios nuotrauka: dabar rodoma – su geltonu (oranžiniu) rėmeliu, kaip „Vietose“', () => {
+  const css = readFileSync(new URL('../public/panele.css', import.meta.url), 'utf8');
+  assert.match(css, /\.hero-now img \{[^}]*border: 4px solid var\(--amber\)/);
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));
