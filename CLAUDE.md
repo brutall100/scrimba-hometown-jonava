@@ -57,6 +57,7 @@ cd admin && npm test     # panelės testai
 - ticketmarket.lt: tik faktai (pavadinimas, data, vieta, kaina) ir nuoroda bilietams; plakatų nerodome (leidimo nėra). Šaltinis – „Kiti renginiai – ticketmarket.lt“.
 - DI rasti renginiai rodomi tik žmogui patvirtinus panelėje (DI gali suklysti dėl datos).
 - Kitų organizatorių plakatai – tik su leidimu: `details.imageCredit` (pvz., „KD Legacy šokių studija“, leido 2026-12-17), failas laikomas pas mus `public/img/renginiai/`, prie plakato – „Plakatas – …“.
+- **El Artography** (fotografas, elartography.lt): leidimas naudoti jo nuotraukas (pvz., tarnybinė technika – greitoji, sniego valytuvai) kaip naujienų iliustracijas – gautas (Aldas, 2026-12-21). Panelėje autorius rašomas „El Artography“; svetainėje – „Iliustracija · El Artography“.
 - OpenStreetMap: užrašas „© OpenStreetMap“ prie žemėlapių. Wikimedia nuotraukoms – autorius ir licencija.
 - 2026-12-14 išsiųsti laiškai JKC, „Jonavos žinioms“ ir „Jonavos naujienoms“ dėl leidimo. Leidus – galima rodyti visą aprašymą ar portalų nuotraukas.
 - **„Jonavos naujienos“ (2026-12-15, red. Evaldas Utyra):** RSS naudoti **leidžia**. Nuotraukų – **ne** (dalis priklauso kitiems autoriams, jų perleisti negali). Jų nuotraukų nerodome ir toliau.
