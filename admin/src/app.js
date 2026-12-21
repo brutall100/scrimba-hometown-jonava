@@ -420,7 +420,11 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     const check = text ? { text, pick: pickIllustration(text, items.map((p) => ({ ...p, keywords: keywordList(p.raktazodziai) })), text) } : null;
     return v.illustrationsView({ user: req.user, items, thumbUrl: (k) => storage.url(`nuotraukos/${k}-maza.webp`), fullUrl: (k) => storage.url(`nuotraukos/${k}.webp`), authors: authors(req.user), lastAuthor: lastAuthor(req.user), check, ok: ok(req), ...extra });
   };
-  app.get('/valdymas/iliustracijos', (req, res) => html(res, illView(req)));
+  app.get('/valdymas/iliustracijos', (req, res) => {
+    // „+ Pridėti“ prie tuščios temos: įkėlimo langelis atidarytas, tema pažymėta
+    const tema = newsTopic(String(req.query.tema ?? ''));
+    html(res, illView(req, tema ? { values: { naujienu_tema: tema }, open: true } : {}));
+  });
   app.post('/valdymas/iliustracijos', (req, res, next) => {
     upload('nuotraukos', 10)(req, res, async (err) => {
       const values = req.body ?? {};

@@ -529,15 +529,17 @@ test('nuotraukos rikiuojamos pagal fotografavimo datą (EXIF): naujausios prieky
 test('vietos: kiekviena vieta su nuotraukomis ir skaičiumi, kas rodoma svetainėje; pridėti – vieta jau pažymėta; nuotrauką galima priskirti ir lankytinai vietai', async () => {
   const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
   let page = await (await get('/valdymas/vietos', cookie)).text();
-  const card = (key) => page.match(new RegExp(`<li class="vt" id="v-${key}">[\\s\\S]*?</li>\\s*(?=<li class="vt"|</ul>)`))?.[0] ?? '';
+  const card = (key) => page.match(new RegExp(`<li class="vt[^"]*" id="v-${key}">[\\s\\S]*?</li>\\s*(?=<li class="vt[ "]|</ul>)`))?.[0] ?? '';
   assert.match(page, /<h2[^>]*>Lankytinos vietos/);
   assert.match(page, /<h2[^>]*>Kavinės ir restoranai/);
   assert.match(page, /Be nuotraukų: \d+ iš \d+/);
   // Be nuotraukos: ženkliukas ir mygtukas su pažymėta vieta
   assert.match(card('ramybes-skveras'), /class="vt__n">0</);
-  assert.match(card('ramybes-skveras'), /Nuotraukos nėra – svetainėje rodomas ženkliukas 📍/);
+  assert.match(card('ramybes-skveras'), /class="vt__ic"[^>]*>📍</); // kaip svetainėje – ženkliukas
+  assert.match(page, /<li class="vt vt--empty" id="v-ramybes-skveras">/);
+  assert.match(page, /Be nuotraukos svetainėje rodomas ženkliukas 📍/); // paaiškinimas – vieną kartą
   assert.match(card('ramybes-skveras'), /href="\/valdymas\/ikelti\?vieta=ramybes-skveras"/);
-  assert.match(card('kavine-upe'), /🍽️/);
+  assert.match(card('kavine-upe'), /class="vt__ic"[^>]*>🍽️</);
   // Sava (svetainės) nuotrauka – rodoma
   assert.match(card('joniniu-slenis'), /src="https:\/\/svetaine\.test\/img\/vietos\/joniniu-slenis\.webp"/);
   assert.match(card('joniniu-slenis'), /class="vt__n">1</);
@@ -616,6 +618,26 @@ test('temos: skaičiuojamos tik galerijos nuotraukos; tvarka – rodyklėmis; pe
   // Su galerijos nuotraukomis – neištrinama
   await post(`/valdymas/temos/${theme('vasara')}/istrinti`, new URLSearchParams({ _csrf: csrf }), cookie);
   assert.ok(theme('vasara'));
+});
+
+test('iliustracijų puslapis tvarkingas: įkėlimas – sutraukiamas; kiekviena tema – kortelė su skaičiumi ir nuotraukų juosta; „Taisyti“ – išskleidžiamas; tuščia tema – „+ Pridėti“', async () => {
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  await post('/valdymas/iliustracijos', photoForm({ _csrf: csrf, autorius: 'Tvarkinga', naujienu_tema: 'sportas', raktazodziai: 'stadionas, varžybos' }), cookie);
+  let page = await (await get('/valdymas/iliustracijos', cookie)).text();
+  assert.match(page, /<details class="card ill__add" id="ikelti">\s*<summary>\+ Įkelti iliustraciją<\/summary>/);
+  const topic = (slug) => page.match(new RegExp(`<li class="th" id="it-${slug}">[\\s\\S]*?(?=<li class="th" id="it-|</ol>)`))?.[0] ?? '';
+  const n = db.prepare("SELECT COUNT(*) n FROM nuotraukos WHERE naujienu_tema = 'sportas' AND tik_naujienoms = 1 AND busena = 'rodoma'").get().n;
+  assert.match(topic('sportas'), new RegExp(`class="th__n">${n} iliustr\\.<`));
+  assert.match(topic('sportas'), /<ul class="vt__ph">/);
+  assert.match(topic('sportas'), /stadionas, varžybos/);
+  assert.match(topic('sportas'), /<details class="ill__edit"><summary>Taisyti<\/summary>/);
+  // Tema be iliustracijų – paaiškinimas ir „+ Pridėti“ su pažymėta tema
+  const empty = ['svietimas', 'kultura', 'pinigai', 'gamta', 'savivalda', 'jonava'].find((s) => !db.prepare("SELECT 1 FROM nuotraukos WHERE naujienu_tema = ? AND tik_naujienoms = 1").get(s));
+  assert.match(topic(empty), /Nėra – prie šios temos naujienų rodoma temos kortelė/);
+  assert.match(topic(empty), new RegExp(`href="/valdymas/iliustracijos\\?tema=${empty}#ikelti"`));
+  page = await (await get(`/valdymas/iliustracijos?tema=${empty}`, cookie)).text();
+  assert.match(page, /<details class="card ill__add" id="ikelti" open>/);
+  assert.match(page, new RegExp(`<option value="${empty}" selected>`));
 });
 
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {

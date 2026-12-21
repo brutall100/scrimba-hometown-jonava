@@ -240,3 +240,27 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 .th__edit { flex: 1 1 16rem; }
 .th__edit summary { cursor: pointer; font-weight: 600; color: var(--river); }
 .th__edit form { margin-top: .6rem; }
+
+/* Vietos be nuotraukų – viena eilutė su ženkliuku (kaip svetainėje) */
+.vt--empty { flex-direction: row; align-items: center; gap: .7rem; padding: .6rem .8rem; }
+.vt--empty .vt__head { flex: 1; min-width: 0; width: auto; }
+.vt--empty .vt__head { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; }
+.vt--empty .vt__type { margin-left: 0; }
+.vt--empty .vt__n { padding: 0; background: none; font-weight: 600; font-size: inherit; color: inherit; }
+.vt__ic { flex: none; width: 2.6rem; height: 2.6rem; display: grid; place-items: center; border-radius: 8px; background: var(--paper-2); font-size: 1.2rem; }
+
+/* Iliustracijos – temų kortelės su nuotraukų juosta */
+.ill__check, .ill__add { max-width: 46rem; margin-bottom: 1rem; }
+.ill__check .notice { margin: .8rem 0 0; }
+.ill__add summary { cursor: pointer; font-weight: 700; color: var(--river); }
+.ill__add[open] summary { margin-bottom: .8rem; }
+.ills .th__plus { margin-left: auto; }
+.ills .th__no { background: none; font-size: 1.2rem; }
+.ills .vt__ph { margin: 0; }
+.ills .vt__ph > li { gap: .25rem; }
+.ill__kw { color: var(--ink) !important; font-weight: 600; }
+.ills .ph__size { margin: 0; color: var(--ink-2); font-size: .8rem; }
+.ill__edit summary { cursor: pointer; font-weight: 600; color: var(--river); font-size: .9rem; }
+.ill__edit .form { margin-top: .5rem; gap: .6rem; }
+
+.ills .vt__ph > li:has(.ill__edit[open]) { flex-basis: min(24rem, 92%); }

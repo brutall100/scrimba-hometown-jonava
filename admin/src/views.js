@@ -382,12 +382,27 @@ export function eventsView({ user, pending, shown, ok, error, values = {} }) {
 // Nuotraukos (automobiliai, pastatai, daiktai), kurias svetainė rodo prie naujienų pagal raktažodžius antraštėje.
 const topicSelect = (selected = '') => html`<select name="naujienu_tema" required><option value="">Pasirinkite temą</option>${ALL_TOPICS.map((t) => html`<option value="${t.slug}"${t.slug === selected ? raw(' selected') : ''}>${t.emoji} ${t.label}</option>`)}</select>`;
 
-export function illustrationsView({ user, items, thumbUrl, fullUrl = thumbUrl, ok, error, values = {}, authors = [], lastAuthor = '', check }) {
-  const byTopic = ALL_TOPICS.map((t) => ({ t, list: items.filter((x) => x.naujienu_tema === t.slug) })).filter((g) => g.list.length);
+export function illustrationsView({ user, items, thumbUrl, fullUrl = thumbUrl, ok, error, values = {}, authors = [], lastAuthor = '', check, open = false }) {
+  const byTopic = ALL_TOPICS.map((t) => ({ t, list: items.filter((x) => x.naujienu_tema === t.slug) }));
+  const photo = (p) => html`<li class="ill" data-id="${p.id}">
+      <img src="${thumbUrl(p.raktas)}" alt="" width="640" height="480" loading="lazy">
+      <small class="ill__kw">${p.raktazodziai || 'be raktažodžių – rodoma kaip temos nuotrauka'}</small>
+      <p class="ph__size">${p.autorius}</p>
+      <details class="ill__edit"><summary>Taisyti</summary>
+        <form method="post" action="/valdymas/iliustracijos/${p.id}" class="form">
+          ${csrfField(user.csrf)}
+          <label><span>Tema</span>${topicSelect(p.naujienu_tema)}</label>
+          <label><span>Raktažodžiai</span><input name="raktazodziai" value="${p.raktazodziai}" maxlength="400"></label>
+          <p class="row"><button class="btn btn--small" type="submit">Išsaugoti</button>
+            <button class="btn btn--ghost btn--small" type="button" data-blur="/valdymas/nuotraukos/${p.id}/sulieti" data-src="${fullUrl(p.raktas)}">Sulieti sritį</button></p>
+        </form>
+      </details>
+    </li>`;
   return panel({
     title: 'Iliustracijos naujienoms', user, path: '/valdymas/iliustracijos', ok, error,
-    body: html`<p class="intro">Nuotraukos, kurias svetainė rodo prie naujienų su užrašu „Iliustracija“: pvz., greitosios automobilis – prie žinių apie medikus, alkotesteris – apie girtus vairuotojus. Svetainė parenka nuotrauką pagal <b>raktažodžius</b> antraštėje (tinka ir kiti linksniai: „girtas“ – „girtą“, „girto“). Galerijoje jos nerodomos. Žmonių veidai suliejami automatiškai.</p>
+    body: html`<p class="intro">Nuotraukos prie naujienų su užrašu „Iliustracija“ (pvz., greitoji – prie žinių apie medikus). Svetainė parenka nuotrauką pagal <b>raktažodžius</b> antraštėje – tinka ir kiti linksniai („girtas“ – „girtą“). Galerijoje jos nerodomos, veidai suliejami automatiškai.</p>
 
+<div class="card ill__check">
 <form method="get" action="/valdymas/iliustracijos" class="form form--row">
   <label><span>Patikrinti antraštę</span><input name="antraste" value="${check?.text ?? ''}" placeholder="pvz., Policija sulaikė girtą vairuotoją" maxlength="200"></label>
   <button class="btn btn--ghost" type="submit">Patikrinti</button>
@@ -395,31 +410,28 @@ export function illustrationsView({ user, items, thumbUrl, fullUrl = thumbUrl, o
 ${check ? (check.pick
     ? html`<div class="notice">Bus rodoma: <span class="ill ill--pick" data-id="${check.pick.id}"><img src="${thumbUrl(check.pick.raktas)}" alt="" width="120"> ${check.pick.raktazodziai}</span></div>`
     : html`<div class="notice">Raktažodžių nėra – bus rodoma temos nuotrauka arba kortelė.</div>`) : ''}
+</div>
 
-<h2>Įkelti iliustraciją</h2>
-<form method="post" action="/valdymas/iliustracijos" enctype="multipart/form-data" class="form">
-  ${csrfField(user.csrf)}
-  <label><span>Nuotraukos (iki 10)</span><input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required></label>
-  <label><span>Naujienų tema</span>${topicSelect(values.naujienu_tema)}</label>
-  <label><span>Raktažodžiai</span><input name="raktazodziai" value="${values.raktazodziai ?? ''}" placeholder="pvz., greitoji, medikai, sužeistas" maxlength="400">
-    <small>Atskirkite kableliais. Frazė iš kelių žodžių („kelių valymas“) tinka, kai antraštėje yra visi jos žodžiai.</small></label>
-  <label><span>Autorius</span><input name="autorius" list="autoriai" value="${values.autorius ?? lastAuthor}" maxlength="60" required><datalist id="autoriai">${authors.map((a) => html`<option value="${a}">`)}</datalist></label>
-  <button class="btn" type="submit">Įkelti</button>
-</form>
-
-<h2>Įkeltos iliustracijos</h2>
-${byTopic.length ? byTopic.map(({ t, list }) => html`<h3>${t.emoji} ${t.label}</h3>
-<ul class="grid grid--small ills">${list.map((p) => html`<li class="ph ill" data-id="${p.id}">
-  <img src="${thumbUrl(p.raktas)}" alt="" loading="lazy">
-  <form method="post" action="/valdymas/iliustracijos/${p.id}" class="form">
+<details class="card ill__add" id="ikelti"${open || error || values._csrf ? raw(' open') : ''}>
+  <summary>+ Įkelti iliustraciją</summary>
+  <form method="post" action="/valdymas/iliustracijos" enctype="multipart/form-data" class="form">
     ${csrfField(user.csrf)}
-    <label><span>Tema</span>${topicSelect(p.naujienu_tema)}</label>
-    <label><span>Raktažodžiai</span><input name="raktazodziai" value="${p.raktazodziai}" maxlength="400"></label>
-    <p class="ph__size">${p.autorius}</p>
-    <p class="row"><button class="btn btn--small" type="submit">Išsaugoti</button>
-      <button class="btn btn--ghost btn--small" type="button" data-blur="/valdymas/nuotraukos/${p.id}/sulieti" data-src="${fullUrl(p.raktas)}">Sulieti sritį</button></p>
+    <label><span>Nuotraukos (iki 10)</span><input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required></label>
+    <label><span>Naujienų tema</span>${topicSelect(values.naujienu_tema)}</label>
+    <label><span>Raktažodžiai</span><input name="raktazodziai" value="${values.raktazodziai ?? ''}" placeholder="pvz., greitoji, medikai, sužeistas" maxlength="400">
+      <small>Atskirkite kableliais. Frazė iš kelių žodžių („kelių valymas“) tinka, kai antraštėje yra visi jos žodžiai.</small></label>
+    <label><span>Autorius</span><input name="autorius" list="autoriai" value="${values.autorius ?? lastAuthor}" maxlength="60" required><datalist id="autoriai">${authors.map((a) => html`<option value="${a}">`)}</datalist></label>
+    <button class="btn" type="submit">Įkelti</button>
   </form>
-</li>`)}</ul>`) : html`<p>Kol kas nėra. Įkelkite pirmąją – pvz., policijos ar greitosios automobilį.</p>`}`,
+</details>
+
+<h2>Pagal naujienų temą <span class="count">${items.length}</span></h2>
+<ol class="ths ills">${byTopic.map(({ t, list }) => html`<li class="th" id="it-${t.slug}">
+  <div class="th__top"><span class="th__no" aria-hidden="true">${t.emoji}</span><b class="th__name">${t.label}</b><span class="th__n">${list.length} iliustr.</span>
+    <a class="btn btn--ghost btn--small th__plus" href="/valdymas/iliustracijos?tema=${t.slug}#ikelti">+ Pridėti</a></div>
+  ${list.length ? html`<ul class="vt__ph">${list.map(photo)}</ul>`
+    : html`<p class="th__empty">Nėra – prie šios temos naujienų rodoma temos kortelė (spalva ir ženkliukas).</p>`}
+</li>`)}</ol>`,
   });
 }
 
@@ -427,24 +439,29 @@ ${byTopic.length ? byTopic.map(({ t, list }) => html`<h3>${t.emoji} ${t.label}</
 export function placesView({ user, sights, foods, ok, error }) {
   const all = [...sights, ...foods];
   const none = all.filter((x) => !x.photos.length).length;
-  const card = (x, emptyNote) => html`<li class="vt" id="v-${x.key}">
+  const card = (x, icon) => (x.photos.length ? html`<li class="vt" id="v-${x.key}">
     <div class="vt__head"><b>${x.name}</b> <span class="vt__n">${x.photos.length}</span><span class="vt__type">${x.type}</span></div>
-    ${x.photos.length ? html`<ul class="vt__ph">${x.photos.map((p, i) => html`<li${i === 0 ? raw(' class="is-shown"') : ''}>
+    <ul class="vt__ph">${x.photos.map((p, i) => html`<li${i === 0 ? raw(' class="is-shown"') : ''}>
       <img src="${p.src}" alt="${x.name}" width="640" height="480" loading="lazy">
       <span class="vt__tags">${i === 0 ? html`<span class="badge">Rodoma prie vietos</span>` : ''}${p.gallery ? html`<span class="vt__tag">Galerijoje</span>` : ''}</span>
-      <small>${p.author}${p.note ? html` · ${p.note}` : ''}</small></li>`)}</ul>`
-      : html`<p class="vt__none">${emptyNote}</p>`}
+      <small>${p.author}${p.note ? html` · ${p.note}` : ''}</small></li>`)}</ul>
     <a class="btn btn--ghost btn--small" href="/valdymas/ikelti?vieta=${x.key}">+ Pridėti nuotrauką</a>
-  </li>`;
+  </li>` : html`<li class="vt vt--empty" id="v-${x.key}">
+    <span class="vt__ic" aria-hidden="true">${icon}</span>
+    <span class="vt__head"><b>${x.name}</b><span class="vt__type">${x.type} · <span class="vt__n">0</span> nuotr.</span></span>
+    <a class="btn btn--ghost btn--small" href="/valdymas/ikelti?vieta=${x.key}" aria-label="Pridėti nuotrauką: ${x.name}">+ Pridėti</a>
+  </li>`);
   const body = html`<p class="intro">Kiekviena vieta ir jos nuotraukos: kiek jų turi ir kuri rodoma prie vietos (pirma, su rėmeliu; kitas – slinkite į šoną). Panelės nuotraukos rodomos ir galerijoje. Nuotrauką vietai galima priskirti įkeliant arba „Nuotraukos“ → „Taisyti“ → „Vieta“.</p>
 <p class="hint"><b>Be nuotraukų: ${none} iš ${all.length}</b> – jos sąraše pirmos.</p>
 <section class="block" aria-labelledby="lv-h">
   <h2 id="lv-h">Lankytinos vietos <span class="count">${sights.length}</span></h2>
-  <ul class="vts">${sights.map((x) => card(x, 'Nuotraukos nėra – svetainėje rodomas ženkliukas 📍'))}</ul>
+  <p class="hint">Be nuotraukos svetainėje rodomas ženkliukas 📍.</p>
+  <ul class="vts">${sights.map((x) => card(x, '📍'))}</ul>
 </section>
 <section class="block" aria-labelledby="kr-h">
   <h2 id="kr-h">Kavinės ir restoranai <span class="count">${foods.length}</span></h2>
-  ${foods.length ? html`<ul class="vts">${foods.map((x) => card(x, 'Nuotraukos nėra – kortelėje rodomas žemėlapio gabalėlis, savaitgalio plane – 🍽️'))}</ul>` : html`<p class="empty">Kavinių sąrašas dar neatsisiųstas.</p>`}
+  <p class="hint">Be nuotraukos kortelėje rodomas žemėlapio gabalėlis, savaitgalio plane – 🍽️.</p>
+  ${foods.length ? html`<ul class="vts">${foods.map((x) => card(x, '🍽️'))}</ul>` : html`<p class="empty">Kavinių sąrašas dar neatsisiųstas.</p>`}
 </section>`;
   return panel({ title: 'Vietos', user, path: '/valdymas/vietos', body, ok, error });
 }
