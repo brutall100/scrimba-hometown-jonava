@@ -1081,3 +1081,27 @@ test('ETag: kalendoriaus failai per tą pačią dieną nesikeičia (DTSTAMP – 
   assert.equal(page(out, 'renginiai/kalendorius.ics'), page(out2, 'renginiai/kalendorius.ics'));
   assert.match(page(out, 'renginiai/kalendorius.ics'), /DTSTAMP:20261210T000000Z/);
 });
+
+test('vietos nuotrauka iš panelės: vieta be savo nuotraukos rodo panelės nuotrauką (puslapis, plytelė, planas); savoji nuotrauka išlieka; plane kavinė – su nuotrauka', async () => {
+  const { data, out } = setup();
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({
+    themes: [{ slug: 'miestas', name: 'Miestas' }],
+    photos: [
+      { id: 1, theme: 'miestas', author: 'Vidmantas', caption: 'Skveras', w: 1600, h: 1067, src: 'https://r2.test/skv.webp', thumb: 'https://r2.test/skv-maza.webp', date: '2026-12-01', place: 'ramybes-skveras' },
+      { id: 2, theme: 'miestas', author: 'Jonas', caption: 'Slėnis', w: 1600, h: 1067, src: 'https://r2.test/sl.webp', thumb: 'https://r2.test/sl-maza.webp', date: '2026-12-01', place: 'joniniu-slenis' },
+      { id: 3, theme: 'miestas', author: 'Jonas', caption: 'Baras', w: 1600, h: 1067, src: 'https://r2.test/bar.webp', thumb: 'https://r2.test/bar-maza.webp', date: '2026-12-01', place: 'testinis-baras' },
+    ],
+  }));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });
+  const sq = page(out, 'lankytinos-vietos/ramybes-skveras/index.html');
+  assert.match(sq, /class="place__hero"[^>]*data-full="https:\/\/r2\.test\/skv\.webp"/);
+  assert.match(sq, /<img src="https:\/\/r2\.test\/skv\.webp"[^>]*width="1600" height="1067"/);
+  assert.match(sq, /Nuotrauka: Vidmantas/);
+  // Vieta su sava (Wikimedia) nuotrauka – ją ir rodo
+  assert.match(page(out, 'lankytinos-vietos/joniniu-slenis/index.html'), /\/img\/vietos\/joniniu-slenis\.webp/);
+  assert.match(page(out, 'lankytinos-vietos/index.html'), /<img src="https:\/\/r2\.test\/skv\.webp"/);
+  const json = JSON.parse(page(out, 'index.html').match(/<script type="application\/json" id="plan-data">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(json.places.find((p) => p.n === 'Ramybės skveras').img, 'https://r2.test/skv-maza.webp');
+  assert.equal(json.food.find((f) => f.n === 'Testinis baras').img, 'https://r2.test/bar-maza.webp');
+  assert.equal(json.food.find((f) => f.n === 'Testinė kavinė').img, undefined);
+});

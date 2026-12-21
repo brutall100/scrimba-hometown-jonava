@@ -467,7 +467,7 @@ test('pradžios ekranas: plytelės (pirma – „Įkelti nuotraukas“), skaiči
   const page = await (await get('/valdymas/', cookie)).text();
   const tiles = page.match(/<ul class="tiles">([\s\S]*?)<\/ul>/)?.[1] ?? '';
   const hrefs = [...tiles.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(hrefs, ['/valdymas/ikelti', '/valdymas/pradzia', '/valdymas/nuotraukos', '/valdymas/iliustracijos', '/valdymas/renginiai']);
+  assert.deepEqual(hrefs, ['/valdymas/ikelti', '/valdymas/pradzia', '/valdymas/nuotraukos', '/valdymas/iliustracijos', '/valdymas/vietos', '/valdymas/renginiai']);
   assert.match(tiles, /Įkelti nuotraukas/);
   assert.match(tiles, /class="tile__n">\d+</, 'rodomas kiekis');
   // Meniu: telefone – mygtukas „Meniu“, kompiuteryje – visas sąrašas
@@ -521,6 +521,48 @@ test('nuotraukos rikiuojamos pagal fotografavimo datą (EXIF): naujausios prieky
   assert.equal(row('Seniausia 2019').fotografuota, '2018-03-02');
   await fix('Seniausia 2019', '');
   assert.equal(row('Seniausia 2019').fotografuota, '');
+});
+
+test('vietos: kiekviena vieta su nuotraukomis ir skaičiumi, kas rodoma svetainėje; pridėti – vieta jau pažymėta; nuotrauką galima priskirti ir lankytinai vietai', async () => {
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  let page = await (await get('/valdymas/vietos', cookie)).text();
+  const card = (key) => page.match(new RegExp(`<li class="vt" id="v-${key}">[\\s\\S]*?</li>\\s*(?=<li class="vt"|</ul>)`))?.[0] ?? '';
+  assert.match(page, /<h2[^>]*>Lankytinos vietos/);
+  assert.match(page, /<h2[^>]*>Kavinės ir restoranai/);
+  assert.match(page, /Be nuotraukų: \d+ iš \d+/);
+  // Be nuotraukos: ženkliukas ir mygtukas su pažymėta vieta
+  assert.match(card('ramybes-skveras'), /class="vt__n">0</);
+  assert.match(card('ramybes-skveras'), /Nuotraukos nėra – svetainėje rodomas ženkliukas 📍/);
+  assert.match(card('ramybes-skveras'), /href="\/valdymas\/ikelti\?vieta=ramybes-skveras"/);
+  assert.match(card('kavine-upe'), /🍽️/);
+  // Sava (svetainės) nuotrauka – rodoma
+  assert.match(card('joniniu-slenis'), /src="https:\/\/svetaine\.test\/img\/vietos\/joniniu-slenis\.webp"/);
+  assert.match(card('joniniu-slenis'), /class="vt__n">1</);
+  assert.match(card('joniniu-slenis'), /Rodoma svetainėje/);
+  // Svetainės nuotraukas panelė gali rodyti (saugumo taisyklė leidžia svetainės adresą)
+  assert.match((await get('/valdymas/vietos', cookie)).headers.get('content-security-policy'), /img-src [^;]*https:\/\/svetaine\.test/);
+  // Be nuotraukų – sąrašo viršuje
+  assert.ok(page.indexOf('id="v-ramybes-skveras"') < page.indexOf('id="v-joniniu-slenis"'));
+
+  // Įkėlimo forma: vieta jau pažymėta
+  const form = await (await get('/valdymas/ikelti?vieta=ramybes-skveras', cookie)).text();
+  assert.match(form, /<option value="ramybes-skveras" selected>Ramybės skveras/);
+  assert.match(form, /<optgroup label="Kavinės ir restoranai">/);
+  const res = await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Vietų Autorius', aprasymas: 'Skveras', vieta: 'ramybes-skveras' }), cookie);
+  assert.equal(res.status, 303);
+  assert.match(res.headers.get('location'), /^\/valdymas\/vietos\?ok=ikelta&n=1&[^#]*#v-ramybes-skveras$/);
+  const row = db.prepare("SELECT * FROM nuotraukos WHERE autorius = 'Vietų Autorius'").get();
+  assert.equal(row.vieta, 'ramybes-skveras');
+  assert.equal(manifest().photos.find((x) => x.id === row.id).place, 'ramybes-skveras');
+  page = await (await get('/valdymas/vietos', cookie)).text();
+  assert.match(card('ramybes-skveras'), /class="vt__n">1</);
+  assert.match(card('ramybes-skveras'), new RegExp(`src="http://panele\\.test/viesa/nuotraukos/${row.raktas}-maza\\.webp"`));
+  assert.match(card('ramybes-skveras'), /Rodoma svetainėje/);
+  // Nežinoma vieta – neišsaugoma
+  await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Blogos Vietos', aprasymas: 'x', vieta: 'nera-tokios' }), cookie);
+  assert.equal(db.prepare("SELECT vieta FROM nuotraukos WHERE autorius = 'Blogos Vietos'").get().vieta, '');
+  // Taisant – lankytina vieta taip pat siūloma
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /<option value="joniniu-slenis">Joninių slėnis/);
 });
 
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {

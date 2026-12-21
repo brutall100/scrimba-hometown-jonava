@@ -38,6 +38,7 @@ const NAV = [
   ['/valdymas/nuotraukos', 'Nuotraukos'],
   ['/valdymas/pradzia', 'Pradžios nuotrauka'],
   ['/valdymas/iliustracijos', 'Iliustracijos'],
+  ['/valdymas/vietos', 'Vietos'],
   ['/valdymas/renginiai', 'Renginiai'],
   ['/valdymas/temos', 'Temos'],
   ['/valdymas/vartotojai', 'Vartotojai', 'savininkas'],
@@ -84,7 +85,14 @@ export function login({ error, production, insecure }) {
 
 const facesNote = (n) => (n ? `Sulieta veidų: ${n}` : 'Veidų nerasta');
 
-const placeOptions = (places, selected) => [html`<option value="">Jokia</option>`, ...places.map((x) => html`<option value="${x.key}"${x.key === selected ? raw(' selected') : ''}>${x.name} (${x.type})</option>`)];
+const placeOption = (x, selected) => html`<option value="${x.key}"${x.key === selected ? raw(' selected') : ''}>${x.name} (${x.type})</option>`;
+const placeOptions = (places, selected) => [html`<option value="">Jokia</option>`,
+  ...[['lankytina', 'Lankytinos vietos'], ['maistas', 'Kavinės ir restoranai']].map(([kind, label]) => {
+    const list = places.filter((x) => (x.kind ?? 'maistas') === kind);
+    return list.length ? html`<optgroup label="${label}">${list.map((x) => placeOption(x, selected))}</optgroup>` : '';
+  })];
+const placeField = (places, selected) => (places.length ? html`<label><span>Vieta <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, selected)}</select>
+  <small>Nuotrauka bus rodoma šios vietos puslapyje ar kortelėje („Ką pamatyti“, „Kur pavalgyti“, savaitgalio planas).</small></label>` : '');
 
 // Dydis lietuviškai: „4,8 MB“, „312 KB“
 export const bytes = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -149,8 +157,7 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
           <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
           <label><span>Kada fotografuota <span class="opt">(pagal ją rikiuojama: naujausios – priekyje)</span></span><input type="date" name="fotografuota" value="${p.fotografuota.slice(0, 10)}" max="${new Date().toISOString().slice(0, 10)}"></label>
           ${newsTopicField(p.naujienu_tema, p.tik_naujienoms === 1)}
-          ${places.length ? html`<label><span>Kavinės kortelė <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, p.vieta)}</select>
-            <small>Nuotrauka bus rodoma šios vietos kortelėje puslapyje „Kur pavalgyti“.</small></label>` : ''}
+          ${placeField(places, p.vieta)}
           <button class="btn btn--small" type="submit">Išsaugoti</button>
         </form>
       </details>
@@ -172,6 +179,7 @@ export function startView({ user, counts, hero, heroThumb, ok, error }) {
   ${tile('/valdymas/pradzia', hero ? html`<img class="tile__img" src="${heroThumb}" alt="" width="${hero.plotis}" height="${hero.aukstis}">` : icon('🏠'), 'Pradžios nuotrauka', hero ? `Didžioji nuotrauka svetainės viršuje. Dabar – ${hero.autorius}.` : 'Didžioji nuotrauka svetainės viršuje. Dabar – numatytoji (tvenkinys).')}
   ${tile('/valdymas/nuotraukos', icon('🖼️'), 'Nuotraukos', counts.pending ? `${counts.pending} laukia patvirtinimo. Galerija: taisyti, ištrinti.` : 'Galerija svetainėje: taisyti, ištrinti.', counts.photos, counts.pending ? ' tile--wait' : '')}
   ${tile('/valdymas/iliustracijos', icon('📰'), 'Iliustracijos', 'Nuotraukos prie naujienų: policija, greitoji, keliai…', counts.illustrations)}
+  ${tile('/valdymas/vietos', icon('📍'), 'Vietos', counts.noPhotos ? `Kiekviena vieta ir jos nuotraukos. Be nuotraukų: ${counts.noPhotos} iš ${counts.places}.` : 'Kiekviena vieta ir jos nuotraukos.')}
   ${tile('/valdymas/renginiai', icon('📅'), 'Renginiai', counts.events ? `${counts.events} laukia patvirtinimo.` : 'Kiti renginiai: patikrinti ir pridėti.', counts.events || undefined, counts.events ? ' tile--wait' : '')}
 </ul>
 <p class="more">Kita: <a href="/valdymas/temos">Galerijos temos</a>${user.role === 'savininkas' ? html` · <a href="/valdymas/vartotojai">Vartotojai</a>` : ''} · <a href="/valdymas/slaptazodis">Slaptažodis</a></p>`;
@@ -204,7 +212,7 @@ export function heroView({ user, hero, candidates, fullUrl, thumbUrl, ok, error 
   return panel({ title: 'Pradžios nuotrauka', user, path: '/valdymas/pradzia', body, ok, error });
 }
 
-export function upload({ user, themes, ok, error, values = {}, authors = [], lastAuthor = '' }) {
+export function upload({ user, themes, places = [], ok, error, values = {}, authors = [], lastAuthor = '' }) {
   const body = html`<form method="post" action="/valdymas/ikelti" enctype="multipart/form-data" class="form card" data-busy="Apdorojama… Veidų liejimas gali užtrukti kelias sekundes kiekvienai nuotraukai.">
   ${csrfField(user.csrf)}
   <label>Nuotraukos<input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required data-preview="#previews">
@@ -212,6 +220,7 @@ export function upload({ user, themes, ok, error, values = {}, authors = [], las
   <ul class="previews" id="previews" aria-label="Pasirinktos nuotraukos" hidden></ul>
   <label><span>Tema <span class="opt">(nebūtina)</span></span><select name="tema_id"><option value="">Parinkti automatiškai</option>${themeOptions(themes, values.tema_id)}</select>
     <small>Nepasirinkus temą parinks DI pagal tai, kas nuotraukoje, arba pagal metų laiką.</small></label>
+  ${placeField(places, values.vieta ?? '')}
   ${newsTopicField(values.naujienu_tema ?? '', values._csrf ? values.tik_naujienoms === '1' : true)}
   <label>Autorius<input name="autorius" maxlength="60" required value="${values.autorius ?? (lastAuthor || user.vardas)}" list="autoriai" autocomplete="off">
     <small>Kas fotografavo. Pradėkite rašyti arba paspauskite – pasiūlysime anksčiau įrašytus autorius. Paskutinį pasirinktą prisiminsime.</small></label>
@@ -401,4 +410,30 @@ ${byTopic.length ? byTopic.map(({ t, list }) => html`<h3>${t.emoji} ${t.label}</
   </form>
 </li>`)}</ul>`) : html`<p>Kol kas nėra. Įkelkite pirmąją – pvz., policijos ar greitosios automobilį.</p>`}`,
   });
+}
+
+// ---------- Vietos: kiekviena vieta, jos nuotraukos, kiek jų ir kas rodoma svetainėje ----------
+export function placesView({ user, sights, foods, ok, error }) {
+  const all = [...sights, ...foods];
+  const none = all.filter((x) => !x.photos.length).length;
+  const card = (x, emptyNote) => html`<li class="vt" id="v-${x.key}">
+    <div class="vt__head"><b>${x.name}</b> <span class="vt__n">${x.photos.length}</span><span class="vt__type">${x.type}</span></div>
+    ${x.photos.length ? html`<ul class="vt__ph">${x.photos.map((p, i) => html`<li${i === 0 ? raw(' class="is-shown"') : ''}>
+      <img src="${p.src}" alt="${x.name}" width="640" height="480" loading="lazy">
+      ${i === 0 ? html`<span class="badge">Rodoma svetainėje</span>` : ''}
+      <small>${p.author}${p.note ? html` · ${p.note}` : ''}</small></li>`)}</ul>`
+      : html`<p class="vt__none">${emptyNote}</p>`}
+    <a class="btn btn--ghost btn--small" href="/valdymas/ikelti?vieta=${x.key}">+ Pridėti nuotrauką</a>
+  </li>`;
+  const body = html`<p class="intro">Kiekviena vieta ir jos nuotraukos: kiek jų turi ir kuri rodoma svetainėje (pirma). Nuotrauką vietai galima priskirti įkeliant arba „Nuotraukos“ → „Taisyti“ → „Vieta“.</p>
+<p class="hint"><b>Be nuotraukų: ${none} iš ${all.length}</b> – jos sąraše pirmos.</p>
+<section class="block" aria-labelledby="lv-h">
+  <h2 id="lv-h">Lankytinos vietos <span class="count">${sights.length}</span></h2>
+  <ul class="vts">${sights.map((x) => card(x, 'Nuotraukos nėra – svetainėje rodomas ženkliukas 📍'))}</ul>
+</section>
+<section class="block" aria-labelledby="kr-h">
+  <h2 id="kr-h">Kavinės ir restoranai <span class="count">${foods.length}</span></h2>
+  ${foods.length ? html`<ul class="vts">${foods.map((x) => card(x, 'Nuotraukos nėra – kortelėje rodomas žemėlapio gabalėlis, savaitgalio plane – 🍽️'))}</ul>` : html`<p class="empty">Kavinių sąrašas dar neatsisiųstas.</p>`}
+</section>`;
+  return panel({ title: 'Vietos', user, path: '/valdymas/vietos', body, ok, error });
 }

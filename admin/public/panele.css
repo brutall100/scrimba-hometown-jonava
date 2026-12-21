@@ -200,3 +200,19 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
   .tiles { grid-template-columns: 1fr; gap: .6rem; }
   .tile a { padding: .85rem 1rem; }
 }
+
+/* Vietos – kortelės su nuotraukomis (tik išdėstymas, spalvos – esamos) */
+.vts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.vt { display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); scroll-margin-top: 1rem; }
+.vt:target { border-color: var(--amber); }
+.vt__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; width: 100%; }
+.vt__head b { font-size: 1.05rem; }
+.vt__n { font-weight: 700; font-size: .85rem; padding: .05rem .5rem; border-radius: 99px; background: var(--paper-2); color: var(--ink-2); }
+.vt__type { margin-left: auto; color: var(--ink-2); font-size: .85rem; }
+.vt__ph { display: flex; gap: .5rem; width: 100%; margin: 0; padding: 0 0 .2rem; list-style: none; overflow-x: auto; }
+.vt__ph li { flex: none; width: 9rem; display: flex; flex-direction: column; gap: .25rem; }
+.vt__ph li.is-shown { width: 11rem; }
+.vt__ph img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.vt__ph .badge { align-self: flex-start; margin: 0; }
+.vt__ph small { color: var(--ink-2); font-size: .8rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vt__none { margin: 0; color: var(--ink-2); }

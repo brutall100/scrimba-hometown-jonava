@@ -143,3 +143,10 @@ test('laikraštis: savaitgalio dienos, kiekviena su planu; tas pats visiems tą 
   const r1 = seeded('x'), r2 = seeded('x');
   assert.equal(r1(), r2());
 });
+
+test('planas: kavinė su nuotrauka (iš panelės) – žingsnis su nuotrauka; be jos – be (rodomas ženkliukas)', () => {
+  const withImg = { ...data, food: data.food.map((f) => (f.n === 'Arti' ? { ...f, img: 'https://r2.test/arti-maza.webp' } : f)) };
+  const p = makePlan(withImg, new Date('2026-12-09T10:00:00Z'), seq(0, 0, 0));
+  assert.equal(p.steps.find((s) => s.kind === 'eat').img, 'https://r2.test/arti-maza.webp');
+  assert.equal(makePlan(data, new Date('2026-12-09T10:00:00Z'), seq(0, 0, 0)).steps.find((s) => s.kind === 'eat').img, undefined);
+});

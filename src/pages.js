@@ -78,7 +78,7 @@ export function layout({ path, title, description, body, ld, image, ctx }) {
 <meta property="og:title" content="${full}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${image ? `${cfg.siteUrl}${image}` : og}">
+<meta property="og:image" content="${image ? (/^https?:/.test(image) ? image : `${cfg.siteUrl}${image}`) : og}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#dde3df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1d20" media="(prefers-color-scheme: dark)">
@@ -149,7 +149,11 @@ ${body}
 }
 
 // ---------- Mažos dalys ----------
-const credit = (img) => (img ? html`<p class="credit">Nuotrauka: <a href="${img.source}"${NEW_TAB}>${img.author}</a>, ${img.license}</p>` : '');
+const credit = (img) => (!img ? '' : img.src ? html`<p class="credit">Nuotrauka: ${img.author}</p>`
+  : html`<p class="credit">Nuotrauka: <a href="${img.source}"${NEW_TAB}>${img.author}</a>, ${img.license}</p>`);
+// Vietos nuotrauka: sava (public/img/vietos) arba iš panelės (src – pilnas adresas, thumb – maža)
+const placeImg = (img, small = false) => (img.src ? (small ? img.thumb || img.src : img.src) : u(`/img/vietos/${img.file}`));
+const placeImgAbs = (img) => img.src ?? `${cfg.siteUrl}/img/vietos/${img.file}`;
 
 const pageHead = (title, lead, extra = '') => html`<header class="phead wrap">
   <h1 class="phead__title" aria-label="${title}">${heartTitle(title)}</h1>
@@ -158,7 +162,7 @@ const pageHead = (title, lead, extra = '') => html`<header class="phead wrap">
 </header>`;
 
 const placeVisual = (p, sizes = '(max-width: 700px) 100vw, 33vw', eager = false) => (p.image
-  ? html`<img src="${u(`/img/vietos/${p.image.file}`)}" alt="${p.name}" width="960" height="720" loading="${eager ? 'eager' : 'lazy'}" decoding="async" sizes="${sizes}">`
+  ? html`<img src="${placeImg(p.image)}" alt="${p.name}" width="${p.image.w ?? 960}" height="${p.image.h ?? 720}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" sizes="${sizes}">`
   : html`<span class="ph" aria-hidden="true">${river('ph__river')}<span class="ph__letter">${p.name.charAt(0)}</span></span>`);
 
 export const tile = (p, { feature = false } = {}) => html`<a class="tile${feature ? ' tile--feature' : ''}${p.image ? '' : ' tile--ph'}" href="${u(`/lankytinos-vietos/${p.slug}/`)}" data-cat="${p.category}">
@@ -452,8 +456,8 @@ function planSection(ctx) {
       // Klubo logotipas – ne plakatas: plane vietoj jo temos ženkliukas (🏀)
       img: isLogo(e) ? '' : posterOf(e), venue: e.venue || eventOrg(e).name || '', k: eventKind(e).label, em: eventKind(e).emoji,
     })),
-    places: ctx.places.map((p) => ({ n: p.name, cat: p.category, lat: p.lat, lon: p.lon, href: u(`/lankytinos-vietos/${p.slug}/`), img: p.image ? u(`/img/vietos/${p.image.file}`) : '' })),
-    food: ctx.food.map((f) => ({ n: f.name, type: f.type, hours: f.hours || '', lat: f.lat, lon: f.lon, map: mapsLink(f.lat, f.lon) })),
+    places: ctx.places.map((p) => ({ n: p.name, cat: p.category, lat: p.lat, lon: p.lon, href: u(`/lankytinos-vietos/${p.slug}/`), img: p.image ? placeImg(p.image, true) : '' })),
+    food: ctx.food.map((f) => ({ n: f.name, type: f.type, hours: f.hours || '', lat: f.lat, lon: f.lon, map: mapsLink(f.lat, f.lon), ...(foodPhotos(ctx).get(foodKey(f.name)) && { img: foodPhotos(ctx).get(foodKey(f.name)).thumb }) })),
     days: (ctx.weather?.days ?? []).map((d) => ({ date: d.date, code: d.code, text: d.text, max: d.max, min: d.min })),
     // Atsakius „Vienas“ – pasiūlymas rasti kompaniją (savininko programėlė)
     buddy: (({ url, jump } = {}) => (url ? { url, jump } : null))(cfg.projects.find((x) => x.id === 'pasitusinam')),
@@ -848,7 +852,7 @@ const walkLink = (r) => {
   return `https://www.google.com/maps/dir/?api=1&origin=${ll(first)}&destination=${ll(last)}&waypoints=${rest.map(ll).join('%7C')}&travelmode=walking`;
 };
 const routeCard = (r) => html`<a class="route" href="${routeHref(r)}">
-  <span class="route__imgs" aria-hidden="true">${r.stops.filter((p) => p.image).slice(0, 3).map((p) => html`<img src="${u(`/img/vietos/${p.image.file}`)}" alt="" width="960" height="720" loading="lazy" decoding="async">`)}</span>
+  <span class="route__imgs" aria-hidden="true">${r.stops.filter((p) => p.image).slice(0, 3).map((p) => html`<img src="${placeImg(p.image, true)}" alt="" width="${p.image.w ?? 960}" height="${p.image.h ?? 720}" loading="lazy" decoding="async">`)}</span>
   <span class="route__text">
     <span class="route__facts">${icon('i-route')}${routeFacts(r)}</span>
     <span class="route__name">${r.name}</span>
@@ -861,7 +865,7 @@ export function quizPage(ctx) {
   const name = new Map(ctx.places.map((p) => [p.slug, p.name]));
   const data = {
     facts: ctx.facts.map((f) => ({ ...f, href: u(`/lankytinos-vietos/${f.place}/`), pn: name.get(f.place) ?? '' })),
-    places: ctx.places.map((p) => ({ n: p.name, img: p.image ? u(`/img/vietos/${p.image.file}`) : '', href: u(`/lankytinos-vietos/${p.slug}/`), lead: p.lead })),
+    places: ctx.places.map((p) => ({ n: p.name, img: p.image ? placeImg(p.image, true) : '', href: u(`/lankytinos-vietos/${p.slug}/`), lead: p.lead })),
     people: ctx.stats?.gyventojaiMieste ? { year: ctx.stats.gyventojaiMieste.year, value: ctx.stats.gyventojaiMieste.value } : null,
   };
   const live = cfg.quizLiveUrl;
@@ -950,7 +954,7 @@ export function placePage(p, ctx) {
   const fromCenter = distanceKm(center, [p.lat, p.lon]);
   const body = html`
 <article class="place">
-  <div class="place__hero${p.image ? '' : ' place__hero--ph'}"${p.image ? html` data-zoom data-full="${u(`/img/vietos/${p.image.file}`)}" data-w="960" data-h="720" data-cap="${p.name} · Nuotr. ${p.image.author}" role="button" tabindex="0" aria-label="Didinti nuotrauką: ${p.name}"` : ''}>
+  <div class="place__hero${p.image ? '' : ' place__hero--ph'}"${p.image ? html` data-zoom data-full="${placeImg(p.image)}" data-w="${p.image.w ?? 960}" data-h="${p.image.h ?? 720}" data-cap="${p.name} · Nuotr. ${p.image.author}" role="button" tabindex="0" aria-label="Didinti nuotrauką: ${p.name}"` : ''}>
     ${placeVisual(p, '100vw', true)}
   </div>
   ${p.image ? lightbox : ''}
@@ -990,7 +994,7 @@ export function placePage(p, ctx) {
     description: p.lead,
     body,
     ctx,
-    image: p.image ? `/img/vietos/${p.image.file}` : null,
+    image: p.image ? placeImgAbs(p.image) : null,
     ld: {
       '@context': 'https://schema.org',
       '@type': 'TouristAttraction',
@@ -998,7 +1002,7 @@ export function placePage(p, ctx) {
       description: p.lead,
       geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon },
       address: { '@type': 'PostalAddress', streetAddress: p.address, addressCountry: 'LT' },
-      ...(p.image ? { image: `${cfg.siteUrl}/img/vietos/${p.image.file}` } : {}),
+      ...(p.image ? { image: placeImgAbs(p.image) } : {}),
     },
   });
 }
@@ -1054,11 +1058,18 @@ const foodCard = (f, photo) => {
 </article>`;
 };
 
+// Naujausia panelėje vietai priskirta nuotrauka (vietos raktas → nuotrauka)
+const foodPhotos = (ctx) => {
+  if (!ctx._placePhotos) {
+    ctx._placePhotos = new Map();
+    for (const p of ctx.gallery?.photos ?? []) if (p.place && !ctx._placePhotos.has(p.place)) ctx._placePhotos.set(p.place, p);
+  }
+  return ctx._placePhotos;
+};
+
 export function foodPage(ctx) {
   const types = Object.keys(FOOD_TYPES).filter((t) => ctx.food.some((f) => f.type === t));
-  // Naujausia panelėje vietai priskirta nuotrauka
-  const photos = new Map();
-  for (const p of ctx.gallery?.photos ?? []) if (p.place && !photos.has(p.place)) photos.set(p.place, p);
+  const photos = foodPhotos(ctx);
   const photoOf = (f) => photos.get(foodKey(f.name));
   const body = html`
 ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas maistas. Ženkliukas rodo, ar vieta dabar atidaryta.')}
@@ -1094,7 +1105,7 @@ ${pageHead('Kur pavalgyti Jonavoje', 'Kavinės, restoranai, barai ir greitas mai
 const stems = (name) => name.toLowerCase().split(/[^a-ząčęėįšųūž]+/).filter((w) => w.length >= 4 && !w.startsWith('jonav')).map((w) => w.slice(0, Math.max(4, w.length - 2)));
 const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 function newsPictures(ctx) {
-  const places = ctx.places.filter((p) => p.image).map((p) => ({ src: u(`/img/vietos/${p.image.file}`), credit: `${p.image.author}, ${p.image.license}`, stems: stems(p.name) }));
+  const places = ctx.places.filter((p) => p.image).map((p) => ({ src: placeImg(p.image), credit: p.image.license ? `${p.image.author}, ${p.image.license}` : p.image.author, stems: stems(p.name) }));
   // Panelėje pažymėtos „Naujienų tema“ nuotraukos (pvz., ligoninė – „Sveikata“)
   const byTopic = new Map();
   const withKeywords = [];

@@ -108,6 +108,13 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     const shown = ctx.gallery.photos.filter((p) => !p.newsOnly);
     ctx.gallery = shown.length ? { ...ctx.gallery, photos: shown, themes: ctx.gallery.themes.filter((t) => shown.some((p) => p.theme === t.slug)) } : null;
   }
+  // Lankytinai vietai be savos nuotraukos – naujausia panelėje jai priskirta (vietos slug)
+  const placePhoto = new Map();
+  for (const p of ctx.gallery?.photos ?? []) if (p.place && !placePhoto.has(p.place)) placePhoto.set(p.place, p);
+  ctx.places = ctx.places.map((pl) => {
+    const ph = !pl.image && placePhoto.get(pl.slug);
+    return ph ? { ...pl, image: { src: ph.src, thumb: ph.thumb, w: ph.w, h: ph.h, author: ph.author } } : pl;
+  });
   ctx.facts = readJson(join(ROOT, 'content/viktorina.json'), []);
   ctx.routes = routes(readJson(join(ROOT, 'content/marsrutai.json'), []), ctx.places);
   // Orų prognozė be praėjusių dienų

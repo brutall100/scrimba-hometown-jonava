@@ -119,7 +119,7 @@ export function makePlan(data, now = new Date(), rnd = Math.random, opts = {}) {
 
   const steps = [
     place && { at: walk, kind: 'walk', title: place.n, href: place.href, img: place.img, sub: wet ? `${place.cat} · po stogu, kai lyja` : place.cat },
-    food && { at: eat, kind: 'eat', title: food.f.n, href: food.f.map, sub: `${food.f.type} · ${food.d < 1 ? `${Math.round(food.d * 100) * 10} m` : `${food.d.toFixed(1).replace('.', ',')} km`} ${near ? 'nuo vietos' : 'nuo centro'}${open.length ? ' · tuo metu atidaryta' : ''}` },
+    food && { at: eat, kind: 'eat', title: food.f.n, href: food.f.map, ...(food.f.img && { img: food.f.img }), sub: `${food.f.type} · ${food.d < 1 ? `${Math.round(food.d * 100) * 10} m` : `${food.d.toFixed(1).replace('.', ',')} km`} ${near ? 'nuo vietos' : 'nuo centro'}${open.length ? ' · tuo metu atidaryta' : ''}` },
     event && { at: start ?? 18 * 60, kind: 'event', title: event.t, href: event.href, img: event.img, em: event.em, sub: event.venue || 'Jonavos kultūros centras', time: event.time },
   ].filter(Boolean).sort((a, b) => a.at - b.at).map((s) => ({ ...s, time: s.time ?? hm(s.at) }));
 

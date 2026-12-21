@@ -31,8 +31,14 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   const rebuild = rebuilder(cfg.rebuildCmd, cfg.rebuildCwd);
   const changed = async () => { await publish(db, storage); rebuild(); };
   // Svetainės lankytinos vietos (pavadinimas + koordinatės) – aprašymui pagal nuotraukos vietą
-  let sights = [];
-  try { sights = JSON.parse(readFileSync(cfg.placesFile ?? '', 'utf8')).filter((x) => Number.isFinite(x?.lat)).map(({ name, lat, lon }) => ({ name, lat, lon })); } catch { /* be vietų */ }
+  let sights = [], sightList = [];
+  try {
+    const all = JSON.parse(readFileSync(cfg.placesFile ?? join(HERE, '../../content/vietos.json'), 'utf8'));
+    sights = all.filter((x) => Number.isFinite(x?.lat)).map(({ name, lat, lon }) => ({ name, lat, lon }));
+    // Lankytinos vietos panelėje: nuotrauką galima priskirti (raktas – vietos slug)
+    sightList = all.filter((x) => /^[a-z0-9-]{1,80}$/.test(x?.slug ?? '') && x.name)
+      .map((x) => ({ key: x.slug, name: String(x.name), type: String(x.category ?? ''), kind: 'lankytina', image: x.image?.file ? { file: x.image.file, author: String(x.image.author ?? ''), license: String(x.image.license ?? '') } : null }));
+  } catch { /* be vietų */ }
   const describe = captioner({ ...(cfg.gemini ?? {}), places: sights, fetch: fetchAi });
   // Ko autorius nenurodė (aprašymo ar temos), parenka DI arba nuotraukos duomenys. Jei viskas nurodyta – DI nekviečiamas.
   const fill = async (text, theme, p) => {
@@ -47,7 +53,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   app.set('trust proxy', 'loopback'); // Caddy tame pačiame serveryje
 
   // ---------- Saugumo antraštės ----------
-  const imgSrc = ["'self'", 'data:', 'blob:', cfg.r2?.publicUrl ? new URL(cfg.r2.publicUrl).origin : ''].filter(Boolean).join(' ');
+  // Paveikslėliai: panelė, saugykla (R2) ir svetainė (lankytinų vietų nuotraukos skyriuje „Vietos“)
+  const origin = (url) => { try { return new URL(url).origin; } catch { return ''; } };
+  const imgSrc = ["'self'", 'data:', 'blob:', origin(cfg.r2?.publicUrl), origin(cfg.siteUrl)].filter(Boolean).join(' ');
   const csp = [
     "default-src 'self'", `img-src ${imgSrc}`, "style-src 'self'",
     "script-src 'self' https://challenges.cloudflare.com", 'frame-src https://challenges.cloudflare.com',
@@ -91,13 +99,15 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   const themes = () => db.prepare('SELECT * FROM temos ORDER BY eile, pavadinimas').all();
   const themeById = (id) => db.prepare('SELECT * FROM temos WHERE id = ?').get(Number(id));
   // Kavinės iš svetainės duomenų (skaitoma kaskart, nes svetainė jas atnaujina pati). Nėra failo – sąrašas tuščias.
-  const places = () => {
+  // Visos vietos, kurioms galima priskirti nuotrauką: lankytinos + kavinės ir restoranai
+  const places = () => [...sightList, ...foods().filter((f) => !sightList.some((s) => s.key === f.key))];
+  const foods = () => {
     let list = [];
     try { list = JSON.parse(readFileSync(cfg.foodFile, 'utf8')); } catch { /* dar neatsisiųsta */ }
     const seen = new Map();
     for (const f of Array.isArray(list) ? list : []) {
       const key = foodKey(f?.name);
-      if (key && !seen.has(key)) seen.set(key, { key, name: String(f.name), type: String(f.type ?? '') });
+      if (key && !seen.has(key)) seen.set(key, { key, name: String(f.name), type: String(f.type ?? ''), kind: 'maistas' });
     }
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'lt'));
   };
@@ -232,9 +242,24 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         pending: n("SELECT COUNT(*) n FROM nuotraukos WHERE busena = 'laukia'"),
         illustrations: n(`SELECT COUNT(*) n FROM nuotraukos n WHERE busena = 'rodoma' AND NOT ${NOT_ILL}`),
         events: n("SELECT COUNT(*) n FROM renginiai WHERE busena = 'laukia' AND data >= ?", new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' })),
+        ...(({ sights, foods: f }) => ({ places: sights.length + f.length, noPhotos: [...sights, ...f].filter((x) => !x.photos.length).length }))(placeCards()),
       },
     }));
   });
+
+  // Vietos: kiekviena su savo nuotraukomis (pirma – ta, kurią rodo svetainė), be nuotraukų – viršuje
+  const placeCards = () => {
+    const photos = db.prepare(`SELECT n.* FROM nuotraukos n WHERE n.busena = 'rodoma' AND n.vieta != '' AND ${NOT_ILL} ORDER BY ${BY_TAKEN}`).all();
+    const site = String(cfg.siteUrl ?? '').replace(/\/$/, '');
+    const card = (pl) => {
+      const own = pl.image ? [{ src: `${site}/img/vietos/${pl.image.file}`, author: pl.image.author, note: pl.image.license ? `sava nuotrauka · ${pl.image.license}` : 'sava nuotrauka' }] : [];
+      const list = [...own, ...photos.filter((p) => p.vieta === pl.key).map((p) => ({ src: thumb(p.raktas), author: p.autorius, note: p.aprasymas, id: p.id }))];
+      return { ...pl, photos: list };
+    };
+    const sort = (a, b) => (a.photos.length > 0) - (b.photos.length > 0) || a.name.localeCompare(b.name, 'lt');
+    return { sights: sightList.map(card).sort(sort), foods: foods().filter((f) => !sightList.some((s) => s.key === f.key)).map(card).sort(sort) };
+  };
+  app.get('/valdymas/vietos', (req, res) => html(res, v.placesView({ user: req.user, ...placeCards(), ok: ok(req) })));
 
   app.get('/valdymas/pradzia', (req, res) => {
     const id = heroId();
@@ -342,11 +367,12 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     } catch (e) { next(e); }
   });
 
-  app.get('/valdymas/ikelti', (req, res) => html(res, v.upload({ user: req.user, themes: themes(), ok: ok(req), authors: authors(req.user), lastAuthor: lastAuthor(req.user) })));
+  const placeKey = (k) => places().find((x) => x.key === k)?.key ?? '';
+  app.get('/valdymas/ikelti', (req, res) => html(res, v.upload({ user: req.user, themes: themes(), places: places(), ok: ok(req), authors: authors(req.user), lastAuthor: lastAuthor(req.user), values: { vieta: placeKey(String(req.query.vieta ?? '')) } })));
   app.post('/valdymas/ikelti', (req, res, next) => {
     upload('nuotraukos', 10)(req, res, async (err) => {
       const values = req.body ?? {};
-      const fail = (msg, status = 400) => html(res, v.upload({ user: req.user, themes: themes(), error: msg, values, authors: authors(req.user) }), status);
+      const fail = (msg, status = 400) => html(res, v.upload({ user: req.user, themes: themes(), places: places(), error: msg, values, authors: authors(req.user) }), status);
       try {
         if (!csrfOk(req)) return fail('Puslapis paseno. Atnaujinkite jį ir bandykite dar kartą.', 403);
         if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failų. Bandykite dar kartą.');
@@ -364,8 +390,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
             const f = await fill(values.aprasymas, theme, p);
-            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms, fotografuota)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0, readExif(p.exif).taken ?? '');
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms, fotografuota, vieta)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0, readExif(p.exif).taken ?? '', placeKey(values.vieta));
             done++;
             before += file.buffer.length;
             after += p.full.length;
@@ -376,7 +402,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         }
         if (done) await changed();
         if (errors.length) return fail(`${done ? `Įkelta: ${done}. ` : ''}Neįkelta: ${errors.join(' ')}`);
-        res.redirect(303, `/valdymas/nuotraukos?ok=ikelta&n=${done}&pries=${before}&po=${after}`);
+        const place = placeKey(values.vieta);
+        res.redirect(303, `/valdymas/${place ? 'vietos' : 'nuotraukos'}?ok=ikelta&n=${done}&pries=${before}&po=${after}${place ? `#v-${place}` : ''}`);
       } catch (e) { next(e); }
     });
   });
