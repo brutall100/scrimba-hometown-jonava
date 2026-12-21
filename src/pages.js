@@ -4,7 +4,7 @@ import { parseHours, formatHours } from './hours.js';
 import { clip, foodKey } from './util.js';
 import { effect, FROST } from './fetch/orai.js';
 import { vilnius, pulse, phase, agoText } from './gyvai.js';
-import { newsTopic } from './temos.js';
+import { newsTopic, pickIllustration } from './temos.js';
 
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
@@ -1097,23 +1097,32 @@ function newsPictures(ctx) {
   const places = ctx.places.filter((p) => p.image).map((p) => ({ src: u(`/img/vietos/${p.image.file}`), credit: `${p.image.author}, ${p.image.license}`, stems: stems(p.name) }));
   // Panelėje pažymėtos „Naujienų tema“ nuotraukos (pvz., ligoninė – „Sveikata“)
   const byTopic = new Map();
+  const withKeywords = [];
   for (const ph of ctx.newsPhotos ?? (ctx.gallery?.photos ?? []).filter((x) => x.news)) {
+    const pic = { src: photoUrl(ph.thumb), credit: ph.author };
+    // Su raktažodžiais – tik kai jie sutampa (alkotesteris tinka girtumui, ne vagystei); be jų – bendra temos nuotrauka
+    if (ph.keywords?.length) { withKeywords.push({ ...pic, keywords: ph.keywords }); continue; }
     if (!byTopic.has(ph.news)) byTopic.set(ph.news, []);
-    byTopic.get(ph.news).push({ src: photoUrl(ph.thumb), credit: ph.author });
+    byTopic.get(ph.news).push(pic);
   }
   let prev = null;
   return (n) => {
     const text = `${n.title} ${n.summary ?? ''}`.toLowerCase();
     // 1. Minima vieta – tos vietos nuotrauka
     let pic = places.find((p) => p.stems.length && p.stems.every((st) => text.includes(st))) ?? null;
-    // 2. Kitaip – tos temos nuotrauka (pastovi pagal naujienos adresą, gretimos nesikartoja)
+    // 2. Antraštėje ar ištraukoje – iliustracijos raktažodis (pvz., „girtas“ → alkotesteris, „greitoji“ → greitosios automobilis)
+    if (!pic) {
+      const k = pickIllustration(text, withKeywords, n.url ?? n.title);
+      if (k) pic = { src: k.src, credit: k.credit };
+    }
+    // 3. Kitaip – tos temos nuotrauka (pastovi pagal naujienos adresą, gretimos nesikartoja)
     const pool = pic ? null : byTopic.get(newsTopic(n).slug);
     if (pool?.length) {
       let i = hash(n.url ?? n.title) % pool.length;
       if (pool[i] === prev && pool.length > 1) i = (i + 1) % pool.length;
       pic = pool[i];
     }
-    // 3. Nieko – temos kortelė
+    // 4. Nieko – temos kortelė
     prev = pic;
     return pic;
   };

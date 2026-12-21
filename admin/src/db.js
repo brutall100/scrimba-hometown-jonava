@@ -54,6 +54,8 @@ export function openDb(dataDir) {
   if (!cols.includes('naujienu_tema')) db.exec("ALTER TABLE nuotraukos ADD COLUMN naujienu_tema TEXT NOT NULL DEFAULT ''");
   // 1 – rodoma tik prie naujienų, ne galerijoje (pvz., eurai iš arti)
   if (!cols.includes('tik_naujienoms')) db.exec('ALTER TABLE nuotraukos ADD COLUMN tik_naujienoms INTEGER NOT NULL DEFAULT 0');
+  // Raktažodžiai iliustracijai prie naujienų („girtas, promilės“) – svetainė parenka nuotrauką pagal antraštę
+  if (!cols.includes('raktazodziai')) db.exec("ALTER TABLE nuotraukos ADD COLUMN raktazodziai TEXT NOT NULL DEFAULT ''");
   // Renginio organizatorius (atskirai nuo vietos, kur vyks)
   if (!db.prepare('PRAGMA table_info(renginiai)').all().some((c) => c.name === 'organizatorius')) {
     db.exec("ALTER TABLE renginiai ADD COLUMN organizatorius TEXT NOT NULL DEFAULT ''");

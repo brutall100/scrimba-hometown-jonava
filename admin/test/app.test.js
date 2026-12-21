@@ -396,6 +396,38 @@ test('redaktorius pataiso rodomos nuotraukos autorių, aprašymą ir temą; tuš
   assert.equal(manifest().photos.find((x) => x.id === p.id).author, 'Naujas Autorius');
 });
 
+test('Iliustracijos naujienoms: įkeliamos su tema ir raktažodžiais (tik prie naujienų), taisomos, patikra pagal antraštę', async () => {
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  const page = await (await get('/valdymas/iliustracijos', cookie)).text();
+  assert.match(page, /<h1>Iliustracijos naujienoms<\/h1>/);
+  assert.match(page, /<a href="\/valdymas\/iliustracijos" aria-current="page">Iliustracijos<\/a>/);
+  assert.match(page, /name="raktazodziai"/);
+  // Be naujienų temos – neleidžiama
+  const noTopic = await post('/valdymas/iliustracijos', photoForm({ _csrf: csrf, autorius: 'EMotography', raktazodziai: 'girtas' }), cookie);
+  assert.equal(noTopic.status, 400);
+  assert.match(await noTopic.text(), /Pasirinkite naujienų temą/);
+  // Įkeliama: tema, raktažodžiai, autorius; visada „tik prie naujienų“, veidai sulieti
+  assert.equal((await post('/valdymas/iliustracijos', photoForm({ _csrf: csrf, autorius: 'EMotography', naujienu_tema: 'ivykiai', raktazodziai: 'Girtas, promilės' }), cookie)).status, 303);
+  const row = db.prepare("SELECT * FROM nuotraukos WHERE autorius = 'EMotography'").get();
+  assert.equal(row.naujienu_tema, 'ivykiai');
+  assert.equal(row.tik_naujienoms, 1);
+  assert.equal(row.raktazodziai, 'girtas, promilės');
+  assert.ok(row.veidai > 0);
+  const m = () => manifest().photos.find((x) => x.id === row.id);
+  assert.deepEqual(m().keywords, ['girtas', 'promilės']);
+  assert.equal(m().newsOnly, true);
+  // Sąraše – su raktažodžiais
+  assert.match(await (await get('/valdymas/iliustracijos', cookie)).text(), /value="girtas, promilės"/);
+  // Taisoma
+  assert.equal((await post(`/valdymas/iliustracijos/${row.id}`, new URLSearchParams({ _csrf: csrf, naujienu_tema: 'ivykiai', raktazodziai: 'alkotesteris; neblaivus' }), cookie)).status, 303);
+  assert.deepEqual(m().keywords, ['alkotesteris', 'neblaivus']);
+  // Patikra: antraštė → kuri nuotrauka bus parinkta
+  const check = await (await get(`/valdymas/iliustracijos?antraste=${encodeURIComponent('Sulaikytas neblaivus vairuotojas')}`, cookie)).text();
+  assert.match(check, new RegExp(`Bus rodoma:[\\s\\S]*?data-id="${row.id}"`));
+  const none = await (await get(`/valdymas/iliustracijos?antraste=${encodeURIComponent('Mokykloje nauji suolai')}`, cookie)).text();
+  assert.match(none, /Raktažodžių nėra – bus rodoma temos nuotrauka arba kortelė/);
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));
@@ -421,4 +453,5 @@ test('vieša forma numatytai išjungta: /siusti/ nerandama, panelėje nėra lauk
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
 

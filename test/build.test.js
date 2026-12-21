@@ -707,6 +707,26 @@ test('naujienos: be vietos – temos nuotrauka iš panelės (gretimos skirtingos
   assert.match(page(out, 'index.html'), /<span class="news__img"><img src="https:\/\/r2\.test\/3-m\.webp"/);
 });
 
+test('naujienos: iliustracija pagal raktažodžius pirmesnė už temos nuotrauką (bet ne už minimą vietą)', async () => {
+  const { data, out } = setup();
+  const ph = (id, news, keywords) => ({ id, theme: 'ziema', author: 'EMotography', caption: '', w: 1600, h: 1000, src: `https://r2.test/${id}.webp`, thumb: `https://r2.test/${id}-m.webp`, date: '2026-12-01', news, ...(keywords && { keywords }) });
+  writeFileSync(join(data, 'galerija.json'), JSON.stringify({ themes: [{ slug: 'ziema', name: 'Žiema' }], photos: [
+    ph(1, 'ivykiai'), ph(2, 'ivykiai', ['girtas', 'promilės']), ph(3, 'keliai', ['sniegas', 'kelių valymas']), ph(4, 'sveikata', ['greitoji', 'medikai'])] }));
+  const n = (title, h) => ({ title, url: `https://x.lt/${h}`, date: `2026-12-10T1${h}:00:00Z`, summary: '', source: 'Jonavos žinios' });
+  writeFileSync(join(data, 'naujienos.json'), JSON.stringify([n('Policija sulaikė girtą vairuotoją', 5), n('Naktį pasnigo – vyksta kelių valymas', 4), n('Greitosios medikai skubėjo į pagalbą', 3), n('Pavogtas dviratis', 2), n('Joninių slėnyje – girtas jaunuolis', 1)]));
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const cards = page(out, 'naujienos/index.html').match(/<a class="nw(?:lead|c)"[\s\S]*?<\/a>/g);
+  const src = (t) => cards.find((c) => c.includes(t)).match(/<img[^>]+src="([^"]+)"/)?.[1];
+  assert.equal(src('girtą vairuotoją'), 'https://r2.test/2-m.webp');
+  assert.equal(src('kelių valymas'), 'https://r2.test/3-m.webp');
+  assert.equal(src('Greitosios medikai'), 'https://r2.test/4-m.webp');
+  // Be raktažodžio – temos („Įvykiai“) nuotrauka
+  assert.equal(src('Pavogtas dviratis'), 'https://r2.test/1-m.webp');
+  // Minima vieta – vietos nuotrauka
+  assert.equal(src('Joninių slėnyje'), '/img/vietos/joniniu-slenis.webp');
+  assert.match(cards.find((c) => c.includes('girtą vairuotoją')), /class="nwill">Iliustracija · EMotography</);
+});
+
 test('„Tik prie naujienų“ nuotraukos – prie naujienų, bet ne galerijoje; jei tik tokių – galerijos puslapio nėra', async () => {
   const { data, out } = setup();
   const ph = (id, extra) => ({ id, theme: 'ziema', author: `Autorius ${id}`, caption: `Nuotrauka ${id}`, w: 1600, h: 1000, src: `https://r2.test/${id}.webp`, thumb: `https://r2.test/${id}-m.webp`, date: '2026-12-01', ...extra });

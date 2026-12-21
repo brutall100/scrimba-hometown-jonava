@@ -146,3 +146,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 .evf__wide { grid-column: 1 / -1; }
 .evshown { padding: 0; list-style: none; }
 .evshown li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+
+/* Iliustracijos naujienoms (tik išdėstymas – spalvos panelės) */
+.intro { max-width: 60rem; }
+.form--row { grid-template-columns: 1fr auto; align-items: end; max-width: 48rem; }
+.ill form { padding: .8rem 1rem 1rem; gap: .7rem; }
+.ill--pick { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; }
+.ill--pick img { border-radius: 8px; }
+.form + h2, .form + .notice + h2 { margin-top: 2.2rem; }

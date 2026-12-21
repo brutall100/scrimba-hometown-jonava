@@ -97,6 +97,7 @@ Sąrašas – `src/site.config.js` (`projects`). Logotipai laikomi `public/img/p
 | Panelė: maršrutai, puslapiai | `admin/src/app.js`, `admin/src/views.js` |
 | Panelė: EXIF (tiksli data) + Gemini su Google paieška – aprašymas (iki 200 ženklų) ir tema | `admin/src/aprasymas.js` |
 | Panelė: veidai, WebP | `admin/src/images.js`, `admin/src/faces.js` |
+| Panelė: „Iliustracijos naujienoms“ – nuotraukos su naujienų tema ir raktažodžiais (tik prie naujienų); svetainė prie naujienos: minima vieta → raktažodis antraštėje (`pickIllustration`, tinka ir kiti linksniai) → temos nuotrauka (be raktažodžių) → temos kortelė; puslapyje – antraštės patikra | `admin/src/app.js`, `admin/src/views.js` (`illustrationsView`), `src/temos.js` (`keywordList`, `pickIllustration`), `src/pages.js` (`newsPictures`) |
 | Panelė: JKC renginių nuotraukos – kasdien automatiškai iš jkc.lt galerijų, be veidų suliejimo (`processPhoto(buf, { blur: false })`) | `admin/src/jkcgalerija.js`, paleidžia `admin/server.js` |
 | Savaitgalio planas: laikrodis iki savaitgalio; laikraštis „Šį savaitgalį J♥navoje“ (kiekvienai dienai vieta, pietūs, renginys – tą dieną visiems vienodas); „Pritaikyti man“ – 3 klausimai (diena, su kuo, nuotaika); rezultatas – dienos juosta (kompiuteryje gulsčia, telefone stati); vienam – Pasitūsinam | `src/planas.js` (`makePlan`, `prefs`, `weekendPaper`, `untilWeekend`), `public/js/savaitgalis.js` |
 | Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |

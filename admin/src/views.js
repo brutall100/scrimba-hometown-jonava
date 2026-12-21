@@ -31,6 +31,7 @@ const themeOptions = (themes, selected) => themes.map((t) => html`<option value=
 const NAV = [
   ['/valdymas/', 'Nuotraukos'],
   ['/valdymas/ikelti', 'Įkelti'],
+  ['/valdymas/iliustracijos', 'Iliustracijos'],
   ['/valdymas/renginiai', 'Renginiai'],
   ['/valdymas/temos', 'Temos'],
   ['/valdymas/vartotojai', 'Vartotojai', 'savininkas'],
@@ -307,4 +308,48 @@ export function eventsView({ user, pending, shown, ok, error, values = {} }) {
   </form>
 </section>`;
   return panel({ title: 'Renginiai', user, path: '/valdymas/renginiai', body, ok, error });
+}
+
+// ---------- Iliustracijos naujienoms ----------
+// Nuotraukos (automobiliai, pastatai, daiktai), kurias svetainė rodo prie naujienų pagal raktažodžius antraštėje.
+const topicSelect = (selected = '') => html`<select name="naujienu_tema" required><option value="">Pasirinkite temą</option>${ALL_TOPICS.map((t) => html`<option value="${t.slug}"${t.slug === selected ? raw(' selected') : ''}>${t.emoji} ${t.label}</option>`)}</select>`;
+
+export function illustrationsView({ user, items, thumbUrl, ok, error, values = {}, authors = [], lastAuthor = '', check }) {
+  const byTopic = ALL_TOPICS.map((t) => ({ t, list: items.filter((x) => x.naujienu_tema === t.slug) })).filter((g) => g.list.length);
+  return panel({
+    title: 'Iliustracijos naujienoms', user, path: '/valdymas/iliustracijos', ok, error,
+    body: html`<p class="intro">Nuotraukos, kurias svetainė rodo prie naujienų su užrašu „Iliustracija“: pvz., greitosios automobilis – prie žinių apie medikus, alkotesteris – apie girtus vairuotojus. Svetainė parenka nuotrauką pagal <b>raktažodžius</b> antraštėje (tinka ir kiti linksniai: „girtas“ – „girtą“, „girto“). Galerijoje jos nerodomos. Žmonių veidai suliejami automatiškai.</p>
+
+<form method="get" action="/valdymas/iliustracijos" class="form form--row">
+  <label><span>Patikrinti antraštę</span><input name="antraste" value="${check?.text ?? ''}" placeholder="pvz., Policija sulaikė girtą vairuotoją" maxlength="200"></label>
+  <button class="btn btn--ghost" type="submit">Patikrinti</button>
+</form>
+${check ? (check.pick
+    ? html`<div class="notice">Bus rodoma: <span class="ill ill--pick" data-id="${check.pick.id}"><img src="${thumbUrl(check.pick.raktas)}" alt="" width="120"> ${check.pick.raktazodziai}</span></div>`
+    : html`<div class="notice">Raktažodžių nėra – bus rodoma temos nuotrauka arba kortelė.</div>`) : ''}
+
+<h2>Įkelti iliustraciją</h2>
+<form method="post" action="/valdymas/iliustracijos" enctype="multipart/form-data" class="form">
+  ${csrfField(user.csrf)}
+  <label><span>Nuotraukos (iki 10)</span><input type="file" name="nuotraukos" accept="image/jpeg,image/png,image/webp" multiple required></label>
+  <label><span>Naujienų tema</span>${topicSelect(values.naujienu_tema)}</label>
+  <label><span>Raktažodžiai</span><input name="raktazodziai" value="${values.raktazodziai ?? ''}" placeholder="pvz., greitoji, medikai, sužeistas" maxlength="400">
+    <small>Atskirkite kableliais. Frazė iš kelių žodžių („kelių valymas“) tinka, kai antraštėje yra visi jos žodžiai.</small></label>
+  <label><span>Autorius</span><input name="autorius" list="autoriai" value="${values.autorius ?? lastAuthor}" maxlength="60" required><datalist id="autoriai">${authors.map((a) => html`<option value="${a}">`)}</datalist></label>
+  <button class="btn" type="submit">Įkelti</button>
+</form>
+
+<h2>Įkeltos iliustracijos</h2>
+${byTopic.length ? byTopic.map(({ t, list }) => html`<h3>${t.emoji} ${t.label}</h3>
+<ul class="grid grid--small ills">${list.map((p) => html`<li class="ph ill" data-id="${p.id}">
+  <img src="${thumbUrl(p.raktas)}" alt="" loading="lazy">
+  <form method="post" action="/valdymas/iliustracijos/${p.id}" class="form">
+    ${csrfField(user.csrf)}
+    <label><span>Tema</span>${topicSelect(p.naujienu_tema)}</label>
+    <label><span>Raktažodžiai</span><input name="raktazodziai" value="${p.raktazodziai}" maxlength="400"></label>
+    <p class="ph__size">${p.autorius}</p>
+    <button class="btn btn--small" type="submit">Išsaugoti</button>
+  </form>
+</li>`)}</ul>`) : html`<p>Kol kas nėra. Įkelkite pirmąją – pvz., policijos ar greitosios automobilį.</p>`}`,
+  });
 }

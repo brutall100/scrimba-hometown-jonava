@@ -23,3 +23,27 @@ export function newsTopic(n) {
   return pick(NEWS_TOPICS.find((t) => t.re.test(low)) ?? OTHER_TOPIC);
 }
 const pick = ({ slug, label, emoji, color }) => ({ slug, label, emoji, color });
+
+// ---------- Iliustracijos pagal raktažodžius (panelė: „Iliustracijos naujienoms“) ----------
+// „Girtas, promilės; alkotesteris“ → ['girtas', 'promilės', 'alkotesteris'] (mažosiomis, ne trumpesni nei 3 ženklai, iki 20)
+export const keywordList = (s) => (Array.isArray(s) ? s : String(s ?? '').split(/[,;\n]+/))
+  .filter((x) => typeof x === 'string').map((x) => x.trim().toLowerCase().replace(/\s+/g, ' ')).filter((x) => x.length >= 3 && x.length <= 40).slice(0, 20);
+// Šaknis, kad tiktų ir kiti linksniai: „girtas“ → „girt“ (girtą, girto), „policija“ → „polici“ (policijos)
+const kwStem = (w) => w.slice(0, Math.max(4, w.length - 2));
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const wordStart = (text, stem) => new RegExp(`(^|[^\\p{L}])${escRe(stem)}`, 'u').test(text);
+// Kiek raktažodžių yra tekste (frazėje – visi jos žodžiai, žodžio pradžioje)
+export const keywordScore = (text, keywords) => {
+  const low = String(text).toLowerCase();
+  return keywords.filter((k) => k.split(' ').every((w) => wordStart(low, kwStem(w)))).length;
+};
+const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+// Iliustracija su daugiausia atitinkančių raktažodžių; lygiosios – pastovi pagal naujieną (salt); nėra – null
+export function pickIllustration(text, photos, salt = '') {
+  let best = 0, top = [];
+  for (const ph of photos) {
+    const sc = ph.keywords?.length ? keywordScore(text, ph.keywords) : 0;
+    if (sc > best) { best = sc; top = [ph]; } else if (sc && sc === best) top.push(ph);
+  }
+  return top.length ? top[hashOf(salt) % top.length] : null;
+}

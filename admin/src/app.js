@@ -15,7 +15,7 @@ import { foodKey } from '../../src/util.js';
 import { captioner, MAX } from './aprasymas.js';
 import { pushRoutes } from './pranesimai.js';
 import { eventRoutes, eventFinder } from './renginiai.js';
-import { TOPIC_SLUGS } from '../../src/temos.js';
+import { TOPIC_SLUGS, keywordList, pickIllustration } from '../../src/temos.js';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 
@@ -345,6 +345,63 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         res.redirect(303, `/valdymas/?ok=ikelta&n=${done}&pries=${before}&po=${after}`);
       } catch (e) { next(e); }
     });
+  });
+
+  // ---------- Iliustracijos naujienoms ----------
+  const illustrations = () => db.prepare("SELECT * FROM nuotraukos WHERE busena = 'rodoma' AND naujienu_tema != '' AND tik_naujienoms = 1 ORDER BY id DESC").all();
+  const keywordsText = (s) => keywordList(s).join(', ');
+  const illView = (req, extra = {}) => {
+    const items = illustrations();
+    const text = clean(req.query?.antraste, 200);
+    const check = text ? { text, pick: pickIllustration(text, items.map((p) => ({ ...p, keywords: keywordList(p.raktazodziai) })), text) } : null;
+    return v.illustrationsView({ user: req.user, items, thumbUrl: (k) => storage.url(`nuotraukos/${k}-maza.webp`), authors: authors(req.user), lastAuthor: lastAuthor(req.user), check, ok: ok(req), ...extra });
+  };
+  app.get('/valdymas/iliustracijos', (req, res) => html(res, illView(req)));
+  app.post('/valdymas/iliustracijos', (req, res, next) => {
+    upload('nuotraukos', 10)(req, res, async (err) => {
+      const values = req.body ?? {};
+      const fail = (msg, status = 400) => html(res, illView(req, { error: msg, values }), status);
+      try {
+        if (!csrfOk(req)) return fail('Puslapis paseno. Atnaujinkite jį ir bandykite dar kartą.', 403);
+        if (err) return fail(tooBig(err) ?? 'Nepavyko gauti failų. Bandykite dar kartą.');
+        const topic = newsTopic(values.naujienu_tema);
+        if (!topic) return fail('Pasirinkite naujienų temą.');
+        if (!req.files?.length) return fail('Pasirinkite bent vieną nuotrauką.');
+        const author = clean(values.autorius, 60) || req.user.vardas;
+        rememberAuthor(req.user, author);
+        // Galerijos tema privaloma duomenų bazėje, bet iliustracijos galerijoje nerodomos – imame pirmąją
+        const themeId = themes()[0].id;
+        const errors = [];
+        let done = 0;
+        for (const file of req.files) {
+          try {
+            const p = await processPhoto(file.buffer);
+            const key = newKey();
+            await putPhoto(key, p.full, p.thumb);
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms, raktazodziai)
+              VALUES (?, ?, '', 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, 1, ?)`).run(themeId, author, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, topic, keywordsText(values.raktazodziai));
+            done++;
+          } catch (e) {
+            if (!(e instanceof PhotoError)) console.error(e);
+            errors.push(`${file.originalname}: ${e instanceof PhotoError ? e.message : 'nepavyko įkelti, bandykite dar kartą.'}`);
+          }
+        }
+        if (done) await changed();
+        if (errors.length) return fail(`${done ? `Įkelta: ${done}. ` : ''}Neįkelta: ${errors.join(' ')}`);
+        res.redirect(303, '/valdymas/iliustracijos?ok=issaugota');
+      } catch (e) { next(e); }
+    });
+  });
+  app.post('/valdymas/iliustracijos/:id', async (req, res, next) => {
+    try {
+      const p = photo(req.params.id);
+      const topic = newsTopic(req.body.naujienu_tema);
+      if (p?.busena === 'rodoma' && topic) {
+        db.prepare('UPDATE nuotraukos SET naujienu_tema = ?, raktazodziai = ? WHERE id = ?').run(topic, keywordsText(req.body.raktazodziai), p.id);
+        await changed();
+      }
+      res.redirect(303, '/valdymas/iliustracijos?ok=issaugota');
+    } catch (e) { next(e); }
   });
 
   // ---------- Temos ----------
