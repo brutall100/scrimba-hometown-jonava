@@ -1,0 +1,115 @@
+[
+ {
+  "file": "policija-naktis.jpg",
+  "tema": "ivykiai",
+  "raktazodziai": "policija, pareigūnai, patrulis, sulaikytas, reidas, suvestinė",
+  "autorius": "El Artography",
+  "aprasymas": "Policijos automobilis naktį"
+ },
+ {
+  "file": "greitoji-atviros-durys.jpg",
+  "tema": "sveikata",
+  "raktazodziai": "greitoji, medikai, sužeistas, ligoninė",
+  "autorius": "El Artography",
+  "aprasymas": "Greitosios pagalbos automobilis atvertomis durimis"
+ },
+ {
+  "file": "greitoji-sniegas.jpg",
+  "tema": "sveikata",
+  "raktazodziai": "greitoji, medikai, sužeistas, ligoninė",
+  "autorius": "El Artography",
+  "aprasymas": "Greitoji pagalba žiemą"
+ },
+ {
+  "file": "sniego-valytuvas.jpg",
+  "tema": "keliai",
+  "raktazodziai": "sniegas, pūga, pūgos, kelių valymas, plūgas, plikledis, slidūs keliai",
+  "autorius": "El Artography",
+  "aprasymas": "Sniego valytuvas"
+ },
+ {
+  "file": "krovininis-traukinys.jpg",
+  "tema": "keliai",
+  "raktazodziai": "traukinys, geležinkelis, krovininis, kroviniai, LTG Cargo, pervaža",
+  "autorius": "El Artography",
+  "aprasymas": "Krovininis traukinys žiemą"
+ },
+ {
+  "file": "keleivinis-traukinys.jpg",
+  "tema": "keliai",
+  "raktazodziai": "traukinys, geležinkelis, keleivinis, LTG Link, stotis",
+  "autorius": "El Artography",
+  "aprasymas": "Keleivinis traukinys žiemą"
+ },
+ {
+  "file": "ekskavatorius.jpg",
+  "tema": "keliai",
+  "raktazodziai": "statybos, rekonstrukcija, remontas, ekskavatorius, kasimo darbai, vamzdynai",
+  "autorius": "El Artography",
+  "aprasymas": "Ekskavatorius statybvietėje"
+ },
+ {
+  "file": "gatviu-tvarkymas.jpg",
+  "tema": "savivalda",
+  "raktazodziai": "gatvių tvarkymas, gatvių valymas, šiukšlės, komunalininkai, valymo darbai",
+  "autorius": "El Artography",
+  "aprasymas": "Gatvių tvarkymo transporto priemonė",
+  "sulieti": [
+   {
+    "x": 0.678,
+    "y": 0.482,
+    "w": 0.055,
+    "h": 0.06
+   }
+  ]
+ },
+ {
+  "file": "egle-fejerverkai.jpg",
+  "tema": "kultura",
+  "raktazodziai": "eglė, eglės, kalėdos, fejerverkai, įžiebimas, naujieji metai",
+  "autorius": "El Artography",
+  "aprasymas": "Kalėdų eglė ir fejerverkai"
+ },
+ {
+  "file": "kapines-naktis.jpg",
+  "tema": "jonava",
+  "raktazodziai": "vėlinės, kapinės, kapų, žvakės, atminimo",
+  "autorius": "El Artography",
+  "aprasymas": "Kapinės Vėlinių vakarą"
+ },
+ {
+  "file": "kapas-zvakes.jpg",
+  "tema": "jonava",
+  "raktazodziai": "kapavietė, kapavietės, antkapis, žvakutės, laidojimo",
+  "autorius": "El Artography",
+  "aprasymas": "Kapavietė su žvakutėmis"
+ },
+ {
+  "file": "pastomatas.jpg",
+  "tema": "pinigai",
+  "raktazodziai": "paštomatas, paštas, siuntinys, siuntiniai, kurjeris, e. prekyba",
+  "autorius": "El Artography",
+  "aprasymas": "Paštomatas"
+ },
+ {
+  "file": "rukas-tvenkinys.jpg",
+  "tema": "gamta",
+  "raktazodziai": "tirštas rūkas, rūko, užšalęs, užšalo, tvenkinys, ledo, šalna",
+  "autorius": "El Artography",
+  "aprasymas": "Rūkas virš užšalusio tvenkinio"
+ },
+ {
+  "file": "sniego-patranka.jpg",
+  "tema": "jonava",
+  "raktazodziai": "slidinėjimas, slidinėti, sniego patranka, žiemos pramogos, sniego senis",
+  "autorius": "El Artography",
+  "aprasymas": "Sniego patranka ir sniego senis"
+ },
+ {
+  "file": "lektuvas.jpg",
+  "tema": "jonava",
+  "raktazodziai": "lėktuvas, lėktuvai, aviacija, skrydis, skrydžiai, aerodromas, oro uostas",
+  "autorius": "El Artography",
+  "aprasymas": "Lėktuvas danguje"
+ }
+]

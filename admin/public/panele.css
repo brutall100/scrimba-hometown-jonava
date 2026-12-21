@@ -154,3 +154,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 .ill--pick { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; }
 .ill--pick img { border-radius: 8px; }
 .form + h2, .form + .notice + h2 { margin-top: 2.2rem; }
+
+/* Sulieti sritį – piešimo langas (tik išdėstymas, spalvos – esamos) */
+.blur { max-width: min(96vw, 1200px); width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); padding: 1rem; }
+.blur::backdrop { background: rgb(0 0 0 / .6); }
+.blur__help { margin: 0 0 .7rem; }
+.blur__stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; touch-action: none; cursor: crosshair; user-select: none; }
+.blur__stage img { display: block; max-width: 100%; max-height: 72vh; width: auto; height: auto; pointer-events: none; }
+.blur__box { position: absolute; border: 2px solid var(--amber); background: rgb(255 255 255 / .25); box-shadow: 0 0 0 1px rgb(0 0 0 / .5); }
+.blur__bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.ill .row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }

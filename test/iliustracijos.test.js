@@ -12,7 +12,7 @@ test('raktažodžiai: atskiriami kableliais, kabliataškiais ar eilutėmis; maž
 test('raktažodis atpažįstamas ir kitu linksniu, tik žodžio pradžioje; frazė – visi žodžiai', () => {
   assert.equal(keywordScore('policija sulaikė girtą vairuotoją', ['girtas']), 1);
   assert.equal(keywordScore('greitosios medikai skubėjo', ['greitoji', 'medikai']), 2);
-  assert.equal(keywordScore('prasidėjo kelių valymas mieste', ['kelių valymas']), 1);
+  assert.equal(keywordScore('prasidėjo kelių valymas mieste', ['kelių valymas']), 2); // frazė – po tašką už žodį
   assert.equal(keywordScore('kelių remontas', ['kelių valymas']), 0);
   assert.equal(keywordScore('pakelės medžiai', ['kelias']), 0); // ne žodžio pradžioje
 });
@@ -34,4 +34,9 @@ test('galerija.json: raktažodžiai priimami tik su naujienų tema, išvalomi', 
   ] });
   assert.deepEqual(g.photos[0].keywords, ['policija', 'girtas']);
   assert.equal(g.photos[1].keywords, undefined);
+});
+
+test('frazė (keli žodžiai) svarbesnė už vieną žodį: „sniego senis“ – ne valytuvas', () => {
+  const photos = [{ src: 'valytuvas', keywords: ['sniegas', 'pūga'] }, { src: 'patranka', keywords: ['sniego senis'] }];
+  for (const salt of ['a', 'b', 'c', 'd']) assert.equal(pickIllustration('Sniego senis aikštėje', photos, salt).src, 'patranka');
 });

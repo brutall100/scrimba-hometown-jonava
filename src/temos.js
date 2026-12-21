@@ -35,7 +35,11 @@ const wordStart = (text, stem) => new RegExp(`(^|[^\\p{L}])${escRe(stem)}`, 'u')
 // Kiek raktažodžių yra tekste (frazėje – visi jos žodžiai, žodžio pradžioje)
 export const keywordScore = (text, keywords) => {
   const low = String(text).toLowerCase();
-  return keywords.filter((k) => k.split(' ').every((w) => wordStart(low, kwStem(w)))).length;
+  // Frazė iš kelių žodžių – tikslesnė, todėl verta tiek, kiek joje žodžių
+  return keywords.reduce((s, k) => {
+    const ws = k.split(' ');
+    return ws.every((w) => wordStart(low, kwStem(w))) ? s + ws.length : s;
+  }, 0);
 };
 const hashOf = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 // Iliustracija su daugiausia atitinkančių raktažodžių; lygiosios – pastovi pagal naujieną (salt); nėra – null

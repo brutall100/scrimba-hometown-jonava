@@ -428,6 +428,27 @@ test('Iliustracijos naujienoms: įkeliamos su tema ir raktažodžiais (tik prie 
   assert.match(none, /Raktažodžių nėra – bus rodoma temos nuotrauka arba kortelė/);
 });
 
+test('sulieti sritį: nauja nuotrauka (naujas raktas), sena ištrinama, galerija.json atnaujinama; blogi duomenys – klaida', async () => {
+  const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
+  await post('/valdymas/iliustracijos', photoForm({ _csrf: csrf, autorius: 'Numeriai', naujienu_tema: 'keliai', raktazodziai: 'eismas' }), cookie);
+  const row = db.prepare("SELECT * FROM nuotraukos WHERE autorius = 'Numeriai'").get();
+  const old = join(dataDir, 'viesa/nuotraukos', `${row.raktas}.webp`);
+  assert.ok(existsSync(old));
+  // Iliustracijų puslapyje – mygtukas su nuotraukos adresu
+  assert.match(await (await get('/valdymas/iliustracijos', cookie)).text(), new RegExp(`data-blur="/valdymas/nuotraukos/${row.id}/sulieti" data-src="[^"]*${row.raktas}\\.webp"`));
+  const blur = (areas, c = csrf) => post(`/valdymas/nuotraukos/${row.id}/sulieti`, new URLSearchParams({ _csrf: c, sritys: JSON.stringify(areas) }), cookie);
+  assert.equal((await blur([])).status, 400);
+  assert.equal((await blur([{ x: 0.1, y: 0.1, w: 0.2, h: 0.2 }], 'blogas')).status, 403);
+  const res = await blur([{ x: 0.1, y: 0.1, w: 0.2, h: 0.2 }]);
+  assert.equal(res.status, 303);
+  const after = db.prepare('SELECT raktas FROM nuotraukos WHERE id = ?').get(row.id).raktas;
+  assert.notEqual(after, row.raktas);
+  assert.ok(!existsSync(old));
+  assert.ok(existsSync(join(dataDir, 'viesa/nuotraukos', `${after}.webp`)));
+  assert.ok(existsSync(join(dataDir, 'viesa/nuotraukos', `${after}-maza.webp`)));
+  assert.ok(manifest().photos.find((x) => x.id === row.id).src.includes(after));
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));

@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, slugify } from './db.js';
 import { hashPassword, checkPassword, randomPassword, createSession, readSession, endSession, sameToken, limiter, COOKIE } from './auth.js';
-import { processPhoto, PhotoError, MAX_BYTES } from './images.js';
+import { processPhoto, PhotoError, MAX_BYTES, blurAreas, cleanAreas, encodePhoto } from './images.js';
+import { seedIllustrations } from './seed.js';
 import { jkcImporter, fetchText, fetchBuffer } from './jkcgalerija.js';
 import { r2Storage, localStorage } from './storage.js';
 import { publish, rebuilder } from './gallery.js';
@@ -196,6 +197,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     atmesta: 'Nuotrauka atmesta ir ištrinta.',
     istrinta: 'Nuotrauka ištrinta.',
     issaugota: 'Išsaugota.',
+    sulieta: 'Sritis sulieta. Svetainėje pasikeis per kelias minutes.',
     pradzia: 'Pradžios nuotrauka pakeista. Svetainėje ji atsiras per kelias minutes.',
     numatyta: 'Pradžioje vėl rodoma numatytoji nuotrauka.',
     slaptazodis: 'Slaptažodis pakeistas.',
@@ -354,7 +356,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     const items = illustrations();
     const text = clean(req.query?.antraste, 200);
     const check = text ? { text, pick: pickIllustration(text, items.map((p) => ({ ...p, keywords: keywordList(p.raktazodziai) })), text) } : null;
-    return v.illustrationsView({ user: req.user, items, thumbUrl: (k) => storage.url(`nuotraukos/${k}-maza.webp`), authors: authors(req.user), lastAuthor: lastAuthor(req.user), check, ok: ok(req), ...extra });
+    return v.illustrationsView({ user: req.user, items, thumbUrl: (k) => storage.url(`nuotraukos/${k}-maza.webp`), fullUrl: (k) => storage.url(`nuotraukos/${k}.webp`), authors: authors(req.user), lastAuthor: lastAuthor(req.user), check, ok: ok(req), ...extra });
   };
   app.get('/valdymas/iliustracijos', (req, res) => html(res, illView(req)));
   app.post('/valdymas/iliustracijos', (req, res, next) => {
@@ -391,6 +393,24 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         res.redirect(303, '/valdymas/iliustracijos?ok=issaugota');
       } catch (e) { next(e); }
     });
+  });
+  // Rankinis suliejimas: sritys (dalimis 0–1) → nauja nuotrauka nauju raktu (sena – ištrinama; naujas adresas apeina podėlius)
+  app.post('/valdymas/nuotraukos/:id/sulieti', async (req, res, next) => {
+    try {
+      const p = photo(req.params.id);
+      if (p?.busena !== 'rodoma') return res.redirect(303, '/valdymas/');
+      let areas = [];
+      try { areas = cleanAreas(JSON.parse(String(req.body.sritys ?? ''))); } catch { /* blogi duomenys */ }
+      if (!areas.length) return res.status(400).type('text').send('Pažymėkite bent vieną sritį.');
+      const e = await encodePhoto(await blurAreas(await storage.read(`nuotraukos/${p.raktas}.webp`), areas));
+      const key = newKey();
+      await putPhoto(key, e.full, e.thumb);
+      db.prepare('UPDATE nuotraukos SET raktas = ?, plotis = ?, aukstis = ?, dydis_po = ? WHERE id = ?').run(key, e.width, e.height, e.full.length, p.id);
+      await changed();
+      await storage.remove(`nuotraukos/${p.raktas}.webp`);
+      await storage.remove(`nuotraukos/${p.raktas}-maza.webp`);
+      res.redirect(303, p.tik_naujienoms && p.naujienu_tema ? '/valdymas/iliustracijos?ok=sulieta' : '/valdymas/?ok=sulieta');
+    } catch (e) { next(e); }
   });
   app.post('/valdymas/iliustracijos/:id', async (req, res, next) => {
     try {
@@ -507,7 +527,11 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     process: (buf) => processPhoto(buf, { blur: false }), // vieši renginiai – be suliejimo
     remove: async (key) => { await storage.remove(`nuotraukos/${key}.webp`); await storage.remove(`nuotraukos/${key}-maza.webp`); },
   });
-  return { app, db, storage, events, findEvents: find, jkcPhotos };
+  // Iliustracijos, atkeliavusios su projektu (admin/seed/) – įkeliamos vieną kartą
+  const seedDir = join(HERE, '../seed');
+  const seedPhotos = () => seedIllustrations({ db, dir: join(seedDir, 'iliustracijos'), list: (() => { try { return JSON.parse(readFileSync(join(seedDir, 'iliustracijos.json'), 'utf8')); } catch { return []; } })(), process: processPhoto, put: putPhoto, newKey, changed })
+    .catch((e) => console.error('Iliustracijos:', e.message));
+  return { app, db, storage, events, findEvents: find, jkcPhotos, seedPhotos };
 }
 
 async function turnstileCheck(secret, response, remoteip) {

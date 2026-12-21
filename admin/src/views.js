@@ -314,7 +314,7 @@ export function eventsView({ user, pending, shown, ok, error, values = {} }) {
 // Nuotraukos (automobiliai, pastatai, daiktai), kurias svetainė rodo prie naujienų pagal raktažodžius antraštėje.
 const topicSelect = (selected = '') => html`<select name="naujienu_tema" required><option value="">Pasirinkite temą</option>${ALL_TOPICS.map((t) => html`<option value="${t.slug}"${t.slug === selected ? raw(' selected') : ''}>${t.emoji} ${t.label}</option>`)}</select>`;
 
-export function illustrationsView({ user, items, thumbUrl, ok, error, values = {}, authors = [], lastAuthor = '', check }) {
+export function illustrationsView({ user, items, thumbUrl, fullUrl = thumbUrl, ok, error, values = {}, authors = [], lastAuthor = '', check }) {
   const byTopic = ALL_TOPICS.map((t) => ({ t, list: items.filter((x) => x.naujienu_tema === t.slug) })).filter((g) => g.list.length);
   return panel({
     title: 'Iliustracijos naujienoms', user, path: '/valdymas/iliustracijos', ok, error,
@@ -348,7 +348,8 @@ ${byTopic.length ? byTopic.map(({ t, list }) => html`<h3>${t.emoji} ${t.label}</
     <label><span>Tema</span>${topicSelect(p.naujienu_tema)}</label>
     <label><span>Raktažodžiai</span><input name="raktazodziai" value="${p.raktazodziai}" maxlength="400"></label>
     <p class="ph__size">${p.autorius}</p>
-    <button class="btn btn--small" type="submit">Išsaugoti</button>
+    <p class="row"><button class="btn btn--small" type="submit">Išsaugoti</button>
+      <button class="btn btn--ghost btn--small" type="button" data-blur="/valdymas/nuotraukos/${p.id}/sulieti" data-src="${fullUrl(p.raktas)}">Sulieti sritį</button></p>
   </form>
 </li>`)}</ul>`) : html`<p>Kol kas nėra. Įkelkite pirmąją – pvz., policijos ar greitosios automobilį.</p>`}`,
   });
