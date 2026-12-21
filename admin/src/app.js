@@ -253,7 +253,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
     const site = String(cfg.siteUrl ?? '').replace(/\/$/, '');
     const card = (pl) => {
       const own = pl.image ? [{ src: `${site}/img/vietos/${pl.image.file}`, author: pl.image.author, note: pl.image.license ? `sava nuotrauka · ${pl.image.license}` : 'sava nuotrauka' }] : [];
-      const list = [...own, ...photos.filter((p) => p.vieta === pl.key).map((p) => ({ src: thumb(p.raktas), author: p.autorius, note: p.aprasymas, id: p.id }))];
+      const list = [...own, ...photos.filter((p) => p.vieta === pl.key).map((p) => ({ src: thumb(p.raktas), author: p.autorius, note: p.aprasymas, id: p.id, gallery: true }))];
       return { ...pl, photos: list };
     };
     const sort = (a, b) => (a.photos.length > 0) - (b.photos.length > 0) || a.name.localeCompare(b.name, 'lt');

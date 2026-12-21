@@ -538,7 +538,8 @@ test('vietos: kiekviena vieta su nuotraukomis ir skaičiumi, kas rodoma svetain�
   // Sava (svetainės) nuotrauka – rodoma
   assert.match(card('joniniu-slenis'), /src="https:\/\/svetaine\.test\/img\/vietos\/joniniu-slenis\.webp"/);
   assert.match(card('joniniu-slenis'), /class="vt__n">1</);
-  assert.match(card('joniniu-slenis'), /Rodoma svetainėje/);
+  assert.match(card('joniniu-slenis'), /<li class="is-shown">[\s\S]*?Rodoma prie vietos/);
+  assert.doesNotMatch(card('joniniu-slenis'), /Galerijoje/); // sava (Wikimedia) nuotrauka galerijoje nerodoma
   // Svetainės nuotraukas panelė gali rodyti (saugumo taisyklė leidžia svetainės adresą)
   assert.match((await get('/valdymas/vietos', cookie)).headers.get('content-security-policy'), /img-src [^;]*https:\/\/svetaine\.test/);
   // Be nuotraukų – sąrašo viršuje
@@ -557,7 +558,14 @@ test('vietos: kiekviena vieta su nuotraukomis ir skaičiumi, kas rodoma svetain�
   page = await (await get('/valdymas/vietos', cookie)).text();
   assert.match(card('ramybes-skveras'), /class="vt__n">1</);
   assert.match(card('ramybes-skveras'), new RegExp(`src="http://panele\\.test/viesa/nuotraukos/${row.raktas}-maza\\.webp"`));
-  assert.match(card('ramybes-skveras'), /Rodoma svetainėje/);
+  assert.match(card('ramybes-skveras'), /<li class="is-shown">[\s\S]*?Rodoma prie vietos/);
+  assert.match(card('ramybes-skveras'), /Galerijoje/); // panelės nuotrauka – ir galerijoje
+  // Antra nuotrauka: pirmoji lieka pažymėta, antroji – tik galerijoje
+  await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Antra Vieta', aprasymas: 'Skveras 2', vieta: 'joniniu-slenis' }), cookie);
+  page = await (await get('/valdymas/vietos', cookie)).text();
+  assert.match(card('joniniu-slenis'), /class="vt__n">2</);
+  assert.equal((card('joniniu-slenis').match(/Rodoma prie vietos/g) ?? []).length, 1);
+  assert.match(card('joniniu-slenis'), /<li>[\s\S]*?Galerijoje[\s\S]*?Antra Vieta/);
   // Nežinoma vieta – neišsaugoma
   await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Blogos Vietos', aprasymas: 'x', vieta: 'nera-tokios' }), cookie);
   assert.equal(db.prepare("SELECT vieta FROM nuotraukos WHERE autorius = 'Blogos Vietos'").get().vieta, '');

@@ -420,12 +420,12 @@ export function placesView({ user, sights, foods, ok, error }) {
     <div class="vt__head"><b>${x.name}</b> <span class="vt__n">${x.photos.length}</span><span class="vt__type">${x.type}</span></div>
     ${x.photos.length ? html`<ul class="vt__ph">${x.photos.map((p, i) => html`<li${i === 0 ? raw(' class="is-shown"') : ''}>
       <img src="${p.src}" alt="${x.name}" width="640" height="480" loading="lazy">
-      ${i === 0 ? html`<span class="badge">Rodoma svetainėje</span>` : ''}
+      <span class="vt__tags">${i === 0 ? html`<span class="badge">Rodoma prie vietos</span>` : ''}${p.gallery ? html`<span class="vt__tag">Galerijoje</span>` : ''}</span>
       <small>${p.author}${p.note ? html` · ${p.note}` : ''}</small></li>`)}</ul>`
       : html`<p class="vt__none">${emptyNote}</p>`}
     <a class="btn btn--ghost btn--small" href="/valdymas/ikelti?vieta=${x.key}">+ Pridėti nuotrauką</a>
   </li>`;
-  const body = html`<p class="intro">Kiekviena vieta ir jos nuotraukos: kiek jų turi ir kuri rodoma svetainėje (pirma). Nuotrauką vietai galima priskirti įkeliant arba „Nuotraukos“ → „Taisyti“ → „Vieta“.</p>
+  const body = html`<p class="intro">Kiekviena vieta ir jos nuotraukos: kiek jų turi ir kuri rodoma prie vietos (pirma, su rėmeliu; kitas – slinkite į šoną). Panelės nuotraukos rodomos ir galerijoje. Nuotrauką vietai galima priskirti įkeliant arba „Nuotraukos“ → „Taisyti“ → „Vieta“.</p>
 <p class="hint"><b>Be nuotraukų: ${none} iš ${all.length}</b> – jos sąraše pirmos.</p>
 <section class="block" aria-labelledby="lv-h">
   <h2 id="lv-h">Lankytinos vietos <span class="count">${sights.length}</span></h2>
