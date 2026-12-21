@@ -7,6 +7,14 @@ export const DEFAULT_THEMES = ['Žiema', 'Pavasaris', 'Vasara', 'Ruduo', 'Gamta 
 const LT = { ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 'u', ž: 'z' };
 export const slugify = (s) => s.toLowerCase().replace(/[ąčęėįšųūž]/g, (c) => LT[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tema';
 
+const LT_MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
+// „2026 m. gruodžio 5 d.“ → „2026-12-05“ (nėra – '')
+export function ltDate(text) {
+  const m = /(\d{4}) m\. (\p{L}+) (\d{1,2}) d\./u.exec(String(text ?? ''));
+  const month = m ? LT_MONTHS.indexOf(m[2]) + 1 : 0;
+  return month ? `${m[1]}-${String(month).padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
+}
+
 export function openDb(dataDir) {
   mkdirSync(dataDir, { recursive: true });
   const db = new DatabaseSync(dataDir === ':memory:' ? ':memory:' : join(dataDir, 'panele.sqlite'));
@@ -56,6 +64,13 @@ export function openDb(dataDir) {
   if (!cols.includes('tik_naujienoms')) db.exec('ALTER TABLE nuotraukos ADD COLUMN tik_naujienoms INTEGER NOT NULL DEFAULT 0');
   // Raktažodžiai iliustracijai prie naujienų („girtas, promilės“) – svetainė parenka nuotrauką pagal antraštę
   if (!cols.includes('raktazodziai')) db.exec("ALTER TABLE nuotraukos ADD COLUMN raktazodziai TEXT NOT NULL DEFAULT ''");
+  // Kada fotografuota (iš EXIF, JKC – albumo data; tuščia – nežinoma, rikiuojama pagal įkėlimą)
+  if (!cols.includes('fotografuota')) db.exec("ALTER TABLE nuotraukos ADD COLUMN fotografuota TEXT NOT NULL DEFAULT ''");
+  // Senoms JKC nuotraukoms – data iš aprašymo („…, 2026 m. gruodžio 5 d.“)
+  for (const r of db.prepare("SELECT id, aprasymas FROM nuotraukos WHERE saltinis = 'jkc' AND fotografuota = ''").all()) {
+    const d = ltDate(r.aprasymas);
+    if (d) db.prepare('UPDATE nuotraukos SET fotografuota = ? WHERE id = ?').run(d, r.id);
+  }
   // Renginio organizatorius (atskirai nuo vietos, kur vyks)
   if (!db.prepare('PRAGMA table_info(renginiai)').all().some((c) => c.name === 'organizatorius')) {
     db.exec("ALTER TABLE renginiai ADD COLUMN organizatorius TEXT NOT NULL DEFAULT ''");

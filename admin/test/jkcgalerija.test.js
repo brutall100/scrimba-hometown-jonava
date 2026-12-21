@@ -73,6 +73,7 @@ test('JKC importas: pirmą kartą – 4 naujausi albumai po 6 nuotraukas į „�
   assert.ok(rows.every((r) => r.autorius === 'Jonavos kultūros centras' && r.saltinis === 'jkc' && r.busena === 'rodoma' && r.slug === 'sventes-ir-renginiai'));
   assert.equal(rows[0].aprasymas, 'Kalėdų eglės įžiebimas, 2026 m. gruodžio 5 d.');
   assert.equal(rows[0].veidai, 2);
+  assert.equal(rows[0].fotografuota, '2026-12-05'); // albumo data – rikiuoti pagal ją
   assert.equal(stored.length, 21);
   assert.equal(rebuilt(), 1);
   // Penktojo (seno) albumo puslapio nesiunčiame – tik pažymime
@@ -131,4 +132,18 @@ test('JKC importas: panelėje ištrintos nuotraukos negrįžta (net jei ištrint
   nextDay('2026-12-23');
   await run();
   assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 6);
+});
+
+test('senoms JKC nuotraukoms data atkuriama iš aprašymo („…, 2026 m. gruodžio 5 d.“)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'jkc-'));
+  let db = openDb(dir);
+  const t = db.prepare('SELECT id FROM temos LIMIT 1').get().id;
+  const add = db.prepare("INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, saltinis) VALUES (?, 'X', ?, 'rodoma', ?, 1, 1, ?)");
+  add.run(t, 'Kalėdų eglės įžiebimas, 2026 m. gruodžio 5 d.', 'a', 'jkc');
+  add.run(t, 'Joninės, 2025 m. birželio 24 d.', 'b', 'jkc');
+  add.run(t, 'Neris, 2021 m. liepos 17 d.', 'c', 'panele'); // tik JKC
+  db.prepare("UPDATE nuotraukos SET fotografuota = ''").run();
+  db.close();
+  db = openDb(dir);
+  assert.deepEqual(db.prepare('SELECT fotografuota f FROM nuotraukos ORDER BY raktas').all().map((r) => r.f), ['2026-12-05', '2025-06-24', '']);
 });

@@ -8,12 +8,13 @@ import { openDb, slugify } from './db.js';
 import { hashPassword, checkPassword, randomPassword, createSession, readSession, endSession, sameToken, limiter, COOKIE } from './auth.js';
 import { processPhoto, PhotoError, MAX_BYTES, blurAreas, cleanAreas, encodePhoto } from './images.js';
 import { seedIllustrations } from './seed.js';
+import { BY_TAKEN } from './gallery.js';
 import { jkcImporter, fetchText, fetchBuffer } from './jkcgalerija.js';
 import { r2Storage, localStorage } from './storage.js';
 import { publish, rebuilder } from './gallery.js';
 import * as v from './views.js';
 import { foodKey } from '../../src/util.js';
-import { captioner, MAX } from './aprasymas.js';
+import { captioner, MAX, readExif } from './aprasymas.js';
 import { pushRoutes } from './pranesimai.js';
 import { eventRoutes, eventFinder } from './renginiai.js';
 import { TOPIC_SLUGS, keywordList, pickIllustration } from '../../src/temos.js';
@@ -137,8 +138,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
           const key = newKey();
           writeFileSync(join(pendingDir, `${key}.webp`), p.full);
           writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
-          db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po)
-            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas', ?, ?)`).run(theme.id, author, (await fill(values.aprasymas, theme, p)).caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length);
+          db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, fotografuota)
+            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas', ?, ?, ?)`).run(theme.id, author, (await fill(values.aprasymas, theme, p)).caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, readExif(p.exif).taken ?? '');
           res.redirect(303, '/siusti/aciu');
         } catch (e) {
           if (e instanceof PhotoError) return fail(e.message);
@@ -218,7 +219,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   // Iliustracija – nuotrauka tik prie naujienų (su naujienų tema): ji ne galerijoje ir ne pradžioje
   const NOT_ILL = "NOT (n.tik_naujienoms = 1 AND n.naujienu_tema != '')";
   const isIllustration = (p) => p.tik_naujienoms === 1 && p.naujienu_tema !== '';
-  const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? AND ${NOT_ILL} ORDER BY n.sukurta DESC, n.id DESC`).all(status);
+  const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? AND ${NOT_ILL} ORDER BY ${BY_TAKEN}`).all(status);
   const thumb = (k) => storage.url(`nuotraukos/${k}-maza.webp`);
 
   app.get('/valdymas/', (req, res) => {
@@ -259,6 +260,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   });
 
   const photo = (id) => db.prepare('SELECT * FROM nuotraukos WHERE id = ?').get(Number(id));
+  const validDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d) && d >= '1850' && d <= new Date().toISOString().slice(0, 10);
   const putPhoto = async (key, full, thumb) => {
     await storage.put(`nuotraukos/${key}.webp`, full, 'image/webp');
     await storage.put(`nuotraukos/${key}-maza.webp`, thumb, 'image/webp');
@@ -313,7 +315,10 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       if (!author) return res.redirect(303, '/valdymas/nuotraukos?klaida=autorius');
       const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
       const place = places().find((x) => x.key === req.body.vieta)?.key ?? '';
-      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ?, naujienu_tema = ?, tik_naujienoms = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, newsTopic(req.body.naujienu_tema), req.body.tik_naujienoms === '1' ? 1 : 0, p.id);
+      // Kada fotografuota: ta pati diena – paliekamas ir laikas; tuščia – nežinoma; netinkama – nekeičiama
+      const day = String(req.body.fotografuota ?? p.fotografuota.slice(0, 10));
+      const taken = day === p.fotografuota.slice(0, 10) ? p.fotografuota : day === '' ? '' : validDay(day) ? day : p.fotografuota;
+      db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ?, naujienu_tema = ?, tik_naujienoms = ?, fotografuota = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, newsTopic(req.body.naujienu_tema), req.body.tik_naujienoms === '1' ? 1 : 0, taken, p.id);
       await changed();
       res.redirect(303, '/valdymas/nuotraukos?ok=issaugota');
     } catch (e) { next(e); }
@@ -359,8 +364,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
             const key = newKey();
             await putPhoto(key, p.full, p.thumb);
             const f = await fill(values.aprasymas, theme, p);
-            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0);
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms, fotografuota)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0, readExif(p.exif).taken ?? '');
             done++;
             before += file.buffer.length;
             after += p.full.length;

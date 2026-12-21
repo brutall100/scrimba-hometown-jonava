@@ -15,6 +15,7 @@ test('iš EXIF perskaitoma vieta ir data', async () => {
   assert.ok(Math.abs(e.lat - 55.0773) < 1e-4 && Math.abs(e.lon - 24.2688) < 1e-4, JSON.stringify(e));
   assert.equal(e.month, '2026-01');
   assert.equal(e.date, '2026-01-15'); // tiksli diena – kad DI rastų, kas tą dieną vyko
+  assert.equal(e.taken, '2026-01-15T14:00:00'); // kada fotografuota – nuotraukoms rikiuoti
   assert.deepEqual(readExif(undefined), {});
   assert.deepEqual(readExif(Buffer.from('šlamštas')), {});
 });

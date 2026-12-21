@@ -147,6 +147,7 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
           <label>Autorius<input name="autorius" maxlength="60" required value="${p.autorius}" list="autoriai" autocomplete="off"></label>
           <label><span>Aprašymas <span class="opt">(nebūtina, iki 200 ženklų)</span></span><textarea name="aprasymas" maxlength="200" rows="4">${p.aprasymas}</textarea></label>
           <label>Tema<select name="tema_id">${themeOptions(themes, p.tema_id)}</select></label>
+          <label><span>Kada fotografuota <span class="opt">(pagal ją rikiuojama: naujausios – priekyje)</span></span><input type="date" name="fotografuota" value="${p.fotografuota.slice(0, 10)}" max="${new Date().toISOString().slice(0, 10)}"></label>
           ${newsTopicField(p.naujienu_tema, p.tik_naujienoms === 1)}
           ${places.length ? html`<label><span>Kavinės kortelė <span class="opt">(nebūtina)</span></span><select name="vieta">${placeOptions(places, p.vieta)}</select>
             <small>Nuotrauka bus rodoma šios vietos kortelėje puslapyje „Kur pavalgyti“.</small></label>` : ''}

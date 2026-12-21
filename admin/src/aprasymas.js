@@ -38,6 +38,9 @@ export function readExif(buf) {
       res.month = `${date[1]}-${date[2]}`;
       if (date[3] && +date[3] >= 1 && +date[3] <= 31) res.date = `${date[1]}-${date[2]}-${date[3]}`;
     }
+    // Kada fotografuota (nuotraukoms rikiuoti): „2026:01:15 14:00:00“ → „2026-01-15T14:00:00“
+    const time = /^\d{4}:\d{2}:\d{2}[ T](\d{2}):(\d{2}):(\d{2})/.exec(exif[0x9003] ?? ifd0[0x0132] ?? '');
+    if (res.date) res.taken = time && +time[1] < 24 && +time[2] < 60 && +time[3] < 60 ? `${res.date}T${time[1]}:${time[2]}:${time[3]}` : res.date;
     const deg = (v, ref, neg) => (Array.isArray(v) && v.length === 3 ? (v[0] + v[1] / 60 + v[2] / 3600) * (ref === neg ? -1 : 1) : NaN);
     const lat = deg(gps[2], gps[1], 'S');
     const lon = deg(gps[4], gps[3], 'W');

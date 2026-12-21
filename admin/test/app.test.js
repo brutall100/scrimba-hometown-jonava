@@ -494,6 +494,35 @@ test('panelės CSS ir JS – su turinio atspaudu (?v=), kad po atnaujinimo nebū
   assert.match(page, /src="\/valdymas\/static\/panele\.js\?v=[0-9a-f]{10}"/);
 });
 
+test('nuotraukos rikiuojamos pagal fotografavimo datą (EXIF): naujausios priekyje, seniausios gale; be datos – pagal įkėlimą; datą galima pataisyti', async () => {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  const shot = (date) => sharp(CREW).withExif({ IFD2: { DateTimeOriginal: date } }).jpeg().toBuffer();
+  const up = async (author, file) => assert.equal((await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: author, aprasymas: author }, file), cookie)).status, 303);
+  await up('Seniausia 2019', await shot('2019:05:01 12:00:00'));
+  await up('Naujausia 2026', await shot('2026:11:30 18:30:00'));
+  await up('Be datos', CREW);
+  const row = (a) => db.prepare('SELECT * FROM nuotraukos WHERE autorius = ?').get(a);
+  assert.equal(row('Seniausia 2019').fotografuota, '2019-05-01T12:00:00');
+  assert.equal(row('Be datos').fotografuota, '');
+  // Svetainė (galerija.json) ir panelė – ta pati tvarka
+  const order = manifest().photos.map((p) => p.author);
+  assert.ok(order.indexOf('Be datos') < order.indexOf('Naujausia 2026') && order.indexOf('Naujausia 2026') < order.indexOf('Seniausia 2019'), order.join(' | '));
+  assert.equal(manifest().photos.find((p) => p.author === 'Seniausia 2019').date, '2019-05-01');
+  const page = await (await get('/valdymas/nuotraukos', cookie)).text();
+  assert.ok(page.indexOf('Naujausia 2026') < page.indexOf('Seniausia 2019'));
+  assert.match(page, /<input type="date" name="fotografuota" value="2019-05-01"/);
+  // Taisant: ta pati diena – laikas išlieka; kita diena – pakeičiama; netinkama – nekeičiama; tuščia – išvaloma
+  const fix = (a, f) => post(`/valdymas/nuotraukos/${row(a).id}/taisyti`, new URLSearchParams({ _csrf: csrf, autorius: a, tema_id: theme('vasara'), fotografuota: f }), cookie);
+  await fix('Seniausia 2019', '2019-05-01');
+  assert.equal(row('Seniausia 2019').fotografuota, '2019-05-01T12:00:00');
+  await fix('Seniausia 2019', '2018-03-02');
+  assert.equal(row('Seniausia 2019').fotografuota, '2018-03-02');
+  await fix('Seniausia 2019', 'vakar');
+  assert.equal(row('Seniausia 2019').fotografuota, '2018-03-02');
+  await fix('Seniausia 2019', '');
+  assert.equal(row('Seniausia 2019').fotografuota, '');
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));

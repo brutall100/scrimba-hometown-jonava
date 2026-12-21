@@ -87,8 +87,8 @@ export function jkcImporter({ db, get, getBuffer, process, put, remove = async (
             const p = await process(await getBuffer(url));
             const key = newKey();
             await put(key, p.full, p.thumb);
-            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'jkc', ?, ?)`).run(theme(), AUTHOR, `${title}, ${ltLong(album.date)}`.slice(0, 200), key, p.width, p.height, p.faces ?? 0, 0, p.full.length);
+            db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, fotografuota)
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'jkc', ?, ?, ?)`).run(theme(), AUTHOR, `${title}, ${ltLong(album.date)}`.slice(0, 200), key, p.width, p.height, p.faces ?? 0, 0, p.full.length, album.date);
             n++;
           } catch (e) {
             log(`JKC nuotrauka ${url}: ${e.message}`);
