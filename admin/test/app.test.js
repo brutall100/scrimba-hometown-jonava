@@ -576,6 +576,48 @@ test('vietos: kiekviena vieta su nuotraukomis ir skaičiumi, kas rodoma svetain�
   assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /<option value="joniniu-slenis">Joninių slėnis/);
 });
 
+test('temos: skaičiuojamos tik galerijos nuotraukos; tvarka – rodyklėmis; pervadinti; ištrinti – kai galerijos nuotraukų nėra (iliustracijos perkeliamos)', async () => {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  // Iliustracija patenka į pirmą temą, bet jos skaičiuje neturi būti
+  assert.equal((await post('/valdymas/iliustracijos', photoForm({ _csrf: csrf, naujienu_tema: 'keliai', autorius: 'Temų Iliustracija' }), cookie)).status, 303);
+  const ill = db.prepare("SELECT * FROM nuotraukos WHERE autorius = 'Temų Iliustracija'").get();
+  const first = db.prepare('SELECT * FROM temos ORDER BY eile, pavadinimas LIMIT 1').get();
+  assert.equal(ill.tema_id, first.id);
+  const gallery = db.prepare("SELECT COUNT(*) n FROM nuotraukos n WHERE tema_id = ? AND busena = 'rodoma' AND NOT (n.tik_naujienoms = 1 AND n.naujienu_tema != '')").get(first.id).n;
+  let page = await (await get('/valdymas/temos', cookie)).text();
+  const row = (slug) => page.match(new RegExp(`<li class="th" id="t-${slug}">[\\s\\S]*?</li>\\s*(?=<li class="th"|</ol>)`))?.[0] ?? '';
+  assert.match(row(first.slug), new RegExp(`class="th__n">${gallery} nuotr\\.<`));
+  assert.doesNotMatch(page, /name="eile"/, 'skaičių „Eilė“ nebėra');
+  assert.match(page, /<form method="post" action="\/valdymas\/temos" class="[^"]*"[\s\S]*?Pridėti temą/);
+  // Pirma tema – be „▲“, paskutinė – be „▼“
+  assert.doesNotMatch(row(first.slug), /value="aukstyn"/);
+  assert.match(row(first.slug), /value="zemyn"/);
+  // Nauja tema – pabaigoje; pakeliama aukštyn
+  await post('/valdymas/temos', new URLSearchParams({ pavadinimas: 'Bandomoji', _csrf: csrf }), cookie);
+  const id = theme('bandomoji');
+  const order = () => db.prepare('SELECT slug FROM temos ORDER BY eile, pavadinimas').all().map((t) => t.slug);
+  assert.equal(order().at(-1), 'bandomoji');
+  const before = order().at(-2);
+  assert.equal((await post(`/valdymas/temos/${id}/perkelti`, new URLSearchParams({ _csrf: csrf, kryptis: 'aukstyn' }), cookie)).status, 303);
+  assert.deepEqual(order().slice(-2), ['bandomoji', before]);
+  await post(`/valdymas/temos/${id}/perkelti`, new URLSearchParams({ _csrf: csrf, kryptis: 'zemyn' }), cookie);
+  assert.equal(order().at(-1), 'bandomoji');
+  // Tuščia tema – „Ištrinti“ yra ir svetainėje nerodoma; tema su galerijos nuotraukomis – „Ištrinti“ nėra
+  page = await (await get('/valdymas/temos', cookie)).text();
+  assert.match(row('bandomoji'), /Ištrinti/);
+  assert.match(row('bandomoji'), /Svetainėje nerodoma – tuščia/);
+  assert.doesNotMatch(row('vasara'), />Ištrinti</);
+  // Tema, kurioje tik iliustracija: ištrinama, iliustracija perkeliama į kitą temą
+  db.prepare('UPDATE nuotraukos SET tema_id = ? WHERE id = ?').run(id, ill.id);
+  await post(`/valdymas/temos/${id}/istrinti`, new URLSearchParams({ _csrf: csrf }), cookie);
+  assert.equal(db.prepare('SELECT 1 FROM temos WHERE id = ?').get(id), undefined);
+  const moved = db.prepare('SELECT tema_id FROM nuotraukos WHERE id = ?').get(ill.id);
+  assert.ok(moved && moved.tema_id !== id, 'iliustracija liko, tik kitoje temoje');
+  // Su galerijos nuotraukomis – neištrinama
+  await post(`/valdymas/temos/${theme('vasara')}/istrinti`, new URLSearchParams({ _csrf: csrf }), cookie);
+  assert.ok(theme('vasara'));
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));

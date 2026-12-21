@@ -487,7 +487,11 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   });
 
   // ---------- Temos ----------
-  const themesWithCount = () => db.prepare('SELECT t.*, (SELECT COUNT(*) FROM nuotraukos n WHERE n.tema_id = t.id) AS kiek FROM temos t ORDER BY eile, pavadinimas').all();
+  // Temos su galerijos nuotraukų skaičiumi (iliustracijos naujienoms – neskaičiuojamos) ir keliomis miniatiūromis
+  const themesWithCount = () => db.prepare('SELECT * FROM temos ORDER BY eile, pavadinimas').all().map((t) => {
+    const photos = db.prepare(`SELECT n.raktas FROM nuotraukos n WHERE n.tema_id = ? AND n.busena = 'rodoma' AND ${NOT_ILL} ORDER BY ${BY_TAKEN}`).all(t.id);
+    return { ...t, kiek: photos.length, thumbs: photos.slice(0, 4).map((p) => thumb(p.raktas)) };
+  });
   const uniqueSlug = (name, id = 0) => {
     const base = slugify(name);
     let s = base;
@@ -510,17 +514,35 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       const t = themeById(req.params.id);
       const name = clean(req.body.pavadinimas, 40);
       if (!t || !name) return res.redirect(303, '/valdymas/temos');
-      const order = Number.parseInt(req.body.eile, 10);
+      const order = Number.parseInt(req.body.eile ?? '', 10);
       // Adresas (slug) keičiamas kartu su pavadinimu, kad atitiktų naują pavadinimą
       db.prepare('UPDATE temos SET pavadinimas = ?, slug = ?, eile = ? WHERE id = ?').run(name, uniqueSlug(name, t.id), Number.isFinite(order) ? order : t.eile, t.id);
       await changed();
-      res.redirect(303, '/valdymas/temos?ok=issaugota');
+      res.redirect(303, `/valdymas/temos?ok=issaugota#t-${themeById(t.id).slug}`);
+    } catch (e) { next(e); }
+  });
+  // Tvarka: rodyklės ▲ ▼ – tema sukeičiama su kaimyne
+  app.post('/valdymas/temos/:id/perkelti', async (req, res, next) => {
+    try {
+      const list = themes();
+      const i = list.findIndex((t) => t.id === Number(req.params.id));
+      const j = i + (req.body.kryptis === 'aukstyn' ? -1 : req.body.kryptis === 'zemyn' ? 1 : 0);
+      if (i >= 0 && j !== i && list[j]) {
+        [list[i], list[j]] = [list[j], list[i]];
+        const set = db.prepare('UPDATE temos SET eile = ? WHERE id = ?');
+        list.forEach((t, k) => set.run((k + 1) * 10, t.id));
+        await changed();
+      }
+      res.redirect(303, `/valdymas/temos#t-${list[j]?.slug ?? ''}`);
     } catch (e) { next(e); }
   });
   app.post('/valdymas/temos/:id/istrinti', async (req, res, next) => {
     try {
       const t = themeById(req.params.id);
-      if (t && !db.prepare('SELECT 1 FROM nuotraukos WHERE tema_id = ?').get(t.id)) {
+      const other = themes().find((x) => x.id !== t?.id);
+      // Ištrinti galima, kai galerijos nuotraukų nėra; laukiančios ir iliustracijos perkeliamos į kitą temą
+      if (t && other && !db.prepare(`SELECT 1 FROM nuotraukos n WHERE n.tema_id = ? AND n.busena = 'rodoma' AND ${NOT_ILL}`).get(t.id)) {
+        db.prepare('UPDATE nuotraukos SET tema_id = ? WHERE tema_id = ?').run(other.id, t.id);
         db.prepare('DELETE FROM temos WHERE id = ?').run(t.id);
         await changed();
       }

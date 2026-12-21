@@ -232,20 +232,31 @@ export function upload({ user, themes, places = [], ok, error, values = {}, auth
 }
 
 export function themesView({ user, themes, ok, error }) {
-  const body = html`<p class="hint">Eilė nurodo, kokia tvarka temos rodomos svetainėje: mažesnis skaičius – pirmiau. Ištrinti galima tik temą be nuotraukų.</p>
-<ul class="rows">${themes.map((t) => html`<li class="rows__item">
-  <form method="post" action="/valdymas/temos/${t.id}" class="inline">${csrfField(user.csrf)}
-    <label class="grow">Pavadinimas<input name="pavadinimas" value="${t.pavadinimas}" maxlength="40" required></label>
-    <label class="narrow">Eilė<input name="eile" type="number" value="${t.eile}" step="1"></label>
-    <button class="btn btn--ghost" type="submit">Išsaugoti</button>
-  </form>
-  <span class="rows__count">${t.kiek} nuotr.</span>
-  ${t.kiek ? html`<span class="rows__del"></span>` : html`<form class="rows__del" method="post" action="/valdymas/temos/${t.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti temą „${t.pavadinimas}“?">Ištrinti</button></form>`}
-</li>`)}</ul>
-<form method="post" action="/valdymas/temos" class="inline card">${csrfField(user.csrf)}
+  const move = (t, dir, label, sign) => html`<form method="post" action="/valdymas/temos/${t.id}/perkelti">${csrfField(user.csrf)}<input type="hidden" name="kryptis" value="${dir}"><button class="th__mv" type="submit" aria-label="${label}: ${t.pavadinimas}" title="${label}">${sign}</button></form>`;
+  const body = html`<p class="intro">Temos – tai galerijos skyriai: mygtukai „Žiema“, „Pavasaris“… svetainės galerijoje. Rodyklėmis ▲ ▼ keiskite jų tvarką. Skaičius – kiek nuotraukų temoje rodoma galerijoje.</p>
+<form method="post" action="/valdymas/temos" class="inline card th__add">${csrfField(user.csrf)}
   <label class="grow">Nauja tema<input name="pavadinimas" maxlength="40" required placeholder="Pvz. Sportas"></label>
-  <button class="btn" type="submit">Pridėti</button>
-</form>`;
+  <button class="btn" type="submit">Pridėti temą</button>
+</form>
+<ol class="ths">${themes.map((t, i) => html`<li class="th" id="t-${t.slug}">
+  <div class="th__top">
+    <span class="th__no">${i + 1}</span>
+    <b class="th__name">${t.pavadinimas}</b>
+    <span class="th__n">${t.kiek} nuotr.</span>
+    <span class="th__mvs">${i > 0 ? move(t, 'aukstyn', 'Aukštyn', '▲') : html`<span class="th__mv th__mv--off" aria-hidden="true">▲</span>`}${i < themes.length - 1 ? move(t, 'zemyn', 'Žemyn', '▼') : html`<span class="th__mv th__mv--off" aria-hidden="true">▼</span>`}</span>
+  </div>
+  ${t.thumbs.length ? html`<span class="th__ph">${t.thumbs.map((src) => html`<img src="${src}" alt="" width="96" height="72" loading="lazy">`)}</span>` : html`<p class="th__empty">Svetainėje nerodoma – tuščia.</p>`}
+  <div class="th__acts">
+    <details class="th__edit"><summary>Pervadinti</summary>
+      <form method="post" action="/valdymas/temos/${t.id}" class="inline">${csrfField(user.csrf)}
+        <label class="grow">Pavadinimas<input name="pavadinimas" value="${t.pavadinimas}" maxlength="40" required></label>
+        <button class="btn btn--ghost btn--small" type="submit">Išsaugoti</button>
+      </form>
+    </details>
+    ${t.kiek ? '' : html`<form method="post" action="/valdymas/temos/${t.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti temą „${t.pavadinimas}“?">Ištrinti</button></form>`}
+  </div>
+</li>`)}</ol>
+<p class="hint">Ištrinti galima tik temą, kurioje galerijos nuotraukų nėra.</p>`;
   return panel({ title: 'Temos', user, path: '/valdymas/temos', body, ok, error });
 }
 
