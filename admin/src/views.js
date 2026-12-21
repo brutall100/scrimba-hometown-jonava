@@ -1,8 +1,13 @@
 // Panelės ir viešos formos puslapiai. Viskas, kas įterpiama per ${}, užkoduojama.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { ALL_TOPICS } from '../../src/temos.js';
 import { html, raw } from '../../src/html.js';
 
 const S = '/valdymas/static';
+// Turinio atspaudas: pasikeitus failui keičiasi adresas, todėl naršyklės podėlis netrukdo
+const V = (f) => createHash('sha256').update(readFileSync(new URL(`../public/${f}`, import.meta.url))).digest('hex').slice(0, 10);
+const ASSET = { css: V('panele.css'), js: V('panele.js') };
 
 function shell({ title, body, bodyClass = '', turnstile = false }) {
   return String(html`<!DOCTYPE html>
@@ -13,9 +18,9 @@ function shell({ title, body, bodyClass = '', turnstile = false }) {
 <meta name="robots" content="noindex">
 <title>${title} · Jonavos gidas</title>
 <link rel="icon" href="${S}/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="${S}/panele.css">
+<link rel="stylesheet" href="${S}/panele.css?v=${ASSET.css}">
 ${turnstile ? raw('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>') : ''}
-<script src="${S}/panele.js" defer></script>
+<script src="${S}/panele.js?v=${ASSET.js}" defer></script>
 </head>
 <body class="${bodyClass}">
 ${body}
@@ -29,8 +34,9 @@ const themeOptions = (themes, selected) => themes.map((t) => html`<option value=
 
 // ---------- Panelė ----------
 const NAV = [
-  ['/valdymas/', 'Nuotraukos'],
   ['/valdymas/ikelti', 'Įkelti'],
+  ['/valdymas/nuotraukos', 'Nuotraukos'],
+  ['/valdymas/pradzia', 'Pradžios nuotrauka'],
   ['/valdymas/iliustracijos', 'Iliustracijos'],
   ['/valdymas/renginiai', 'Renginiai'],
   ['/valdymas/temos', 'Temos'],
@@ -48,7 +54,8 @@ export function panel({ title, user, path, body, ok, error }) {
     bodyClass: 'panel',
     body: html`<header class="bar">
   <a class="bar__brand" href="/valdymas/">Jonavos gidas <span>valdymas</span></a>
-  <nav aria-label="Valdymo meniu"><ul>${NAV.filter(([, , role]) => !role || user.role === role).map(([href, label]) => html`<li><a href="${href}"${path === href ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
+  <button class="bar__menu" type="button" aria-expanded="false" aria-controls="meniu">Meniu</button>
+  <nav id="meniu" aria-label="Valdymo meniu"><ul><li><a href="/valdymas/"${path === '/valdymas/' ? raw(' aria-current="page"') : ''}>Pradžia</a></li>${NAV.filter(([, , role]) => !role || user.role === role).map(([href, label]) => html`<li><a href="${href}"${path === href ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul></nav>
   <form method="post" action="/valdymas/atsijungti" class="bar__out">${csrfField(user.csrf)}<a class="bar__site" href="${SITE}">← Į svetainę</a><span>${user.vardas}</span><button class="link" type="submit">Atsijungti</button></form>
 </header>
 <main class="main">
@@ -105,7 +112,8 @@ const authorList = (authors = []) => html`<datalist id="autoriai">${authors.map(
 export function photos({ publicForm, user, pending, shown, themes, places = [], pendingUrl, shownUrl, heroId, ok, error, authors = [] }) {
   const placeName = (key) => places.find((x) => x.key === key)?.name ?? key;
   // Be viešos formos laukiančių nebūna, todėl skiltis rodoma tik kai forma įjungta (arba dar liko laukiančių)
-  const body = html`
+  const body = html`<p class="intro">Galerijos nuotraukos svetainėje. Čia jas galima pataisyti ar ištrinti. Pradžios nuotrauka keičiama skyriuje <a href="/valdymas/pradzia">„Pradžios nuotrauka“</a>, nuotraukos prie naujienų – <a href="/valdymas/iliustracijos">„Iliustracijos“</a>.</p>
+<p><a class="btn" href="/valdymas/ikelti">📷 Įkelti nuotraukas</a></p>
 ${publicForm || pending.length ? html`<section class="block" aria-labelledby="laukia-h">
   <h2 id="laukia-h">Laukia patvirtinimo <span class="count">${pending.length}</span></h2>
   ${pending.length ? html`<ul class="grid">${pending.map((p) => html`<li class="ph">
@@ -125,16 +133,13 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
 </section>` : ''}
 <section class="block" aria-labelledby="rodoma-h">
   <h2 id="rodoma-h">Rodomos svetainėje <span class="count">${shown.length}</span></h2>
-  <div class="hero-note muted">Pradžios puslapio didžiąją nuotrauką galite pasirinkti iš šių. Geriausiai tinka gulsčia nuotrauka.
-    ${shown.some((p) => p.id === heroId) ? html`<form method="post" action="/valdymas/pradzia/numatyta" >${csrfField(user.csrf)}<button class="link" type="submit">Grąžinti numatytąją</button></form>` : 'Dabar rodoma numatytoji (tvenkinys).'}</div>
   ${shown.length ? html`<ul class="grid grid--small">${shown.map((p) => html`<li class="ph">
     <a href="${shownUrl(p.raktas)}" target="_blank" rel="noopener"><img src="${shownUrl(`${p.raktas}-maza`)}" alt="${p.aprasymas || `Nuotrauka, autorius ${p.autorius}`}" width="${p.plotis}" height="${p.aukstis}" loading="lazy"></a>
     <div class="ph__body">
       <p class="ph__who">${p.autorius} <span>${p.tema}</span></p>
       ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
       ${sizeLine(p)}
-      ${p.id === heroId ? html`<p class="badge">Rodoma pradžioje</p>`
-        : html`<form method="post" action="/valdymas/nuotraukos/${p.id}/pradzioje">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit">Rodyti pradžioje</button></form>`}
+      ${p.id === heroId ? html`<p class="badge">Rodoma pradžioje</p>` : ''}
       ${p.vieta ? html`<p class="badge">Rodoma kortelėje: ${placeName(p.vieta)}</p>` : ''}
       ${newsTopicNote(p.naujienu_tema, p.tik_naujienoms)}
       <details class="ph__edit"><summary>Taisyti</summary>
@@ -148,12 +153,54 @@ ${publicForm || pending.length ? html`<section class="block" aria-labelledby="la
           <button class="btn btn--small" type="submit">Išsaugoti</button>
         </form>
       </details>
-      <form method="post" action="/valdymas/nuotraukos/${p.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="Ištrinti nuotrauką iš svetainės?">Ištrinti</button></form>
+      <form method="post" action="/valdymas/nuotraukos/${p.id}/istrinti">${csrfField(user.csrf)}<button class="link link--danger" type="submit" data-confirm="${p.id === heroId ? 'Ši nuotrauka rodoma svetainės pradžioje. Ištrinti? Vietoj jos bus rodoma numatytoji.' : 'Ištrinti nuotrauką iš svetainės?'}">Ištrinti</button></form>
     </div>
   </li>`)}</ul>` : html`<p class="empty">Kol kas nėra. <a href="/valdymas/ikelti">Įkelkite pirmą nuotrauką</a>.</p>`}
 </section>
 ${authorList(authors)}`;
-  return panel({ title: 'Nuotraukos', user, path: '/valdymas/', body, ok, error });
+  return panel({ title: 'Nuotraukos', user, path: '/valdymas/nuotraukos', body, ok, error });
+}
+
+// ---------- Pradžios ekranas: ką galima daryti ----------
+export function startView({ user, counts, hero, heroThumb, ok, error }) {
+  const tile = (href, ico, title, text, n, cls = '') => html`<li class="tile${cls}"><a href="${href}">
+    ${ico}<span class="tile__txt"><b>${title}</b>${n === undefined ? '' : html` <span class="tile__n">${n}</span>`}<small>${text}</small></span></a></li>`;
+  const icon = (e) => html`<span class="tile__ico" aria-hidden="true">${e}</span>`;
+  const body = html`<ul class="tiles">
+  ${tile('/valdymas/ikelti', icon('📷'), 'Įkelti nuotraukas', 'Iš telefono ar kompiuterio. Žmonių veidai suliejami patys.', undefined, ' tile--main')}
+  ${tile('/valdymas/pradzia', hero ? html`<img class="tile__img" src="${heroThumb}" alt="" width="${hero.plotis}" height="${hero.aukstis}">` : icon('🏠'), 'Pradžios nuotrauka', hero ? `Didžioji nuotrauka svetainės viršuje. Dabar – ${hero.autorius}.` : 'Didžioji nuotrauka svetainės viršuje. Dabar – numatytoji (tvenkinys).')}
+  ${tile('/valdymas/nuotraukos', icon('🖼️'), 'Nuotraukos', counts.pending ? `${counts.pending} laukia patvirtinimo. Galerija: taisyti, ištrinti.` : 'Galerija svetainėje: taisyti, ištrinti.', counts.photos, counts.pending ? ' tile--wait' : '')}
+  ${tile('/valdymas/iliustracijos', icon('📰'), 'Iliustracijos', 'Nuotraukos prie naujienų: policija, greitoji, keliai…', counts.illustrations)}
+  ${tile('/valdymas/renginiai', icon('📅'), 'Renginiai', counts.events ? `${counts.events} laukia patvirtinimo.` : 'Kiti renginiai: patikrinti ir pridėti.', counts.events || undefined, counts.events ? ' tile--wait' : '')}
+</ul>
+<p class="more">Kita: <a href="/valdymas/temos">Galerijos temos</a>${user.role === 'savininkas' ? html` · <a href="/valdymas/vartotojai">Vartotojai</a>` : ''} · <a href="/valdymas/slaptazodis">Slaptažodis</a></p>`;
+  return panel({ title: `Labas, ${user.vardas}!`, user, path: '/valdymas/', body, ok, error });
+}
+
+// ---------- Pradžios nuotrauka: dabartinė – didelė; keisti – tik su patvirtinimu ----------
+export function heroView({ user, hero, candidates, fullUrl, thumbUrl, ok, error }) {
+  const body = html`<p class="intro">Didžioji nuotrauka svetainės pradžioje, pačiame viršuje. Geriausiai tinka gulsčia nuotrauka be atpažįstamų žmonių.</p>
+<section class="block" aria-labelledby="dabar-h">
+  <h2 id="dabar-h">Dabar rodoma</h2>
+  ${hero ? html`<figure class="hero-now"><img src="${fullUrl(hero.raktas)}" alt="${hero.aprasymas || `Nuotrauka, autorius ${hero.autorius}`}" width="${hero.plotis}" height="${hero.aukstis}">
+    <figcaption><b>${hero.autorius}</b>${hero.aprasymas ? html` – ${hero.aprasymas}` : ''}</figcaption></figure>
+  <form method="post" action="/valdymas/pradzia/numatyta">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit" data-confirm="Grąžinti numatytąją pradžios nuotrauką (tvenkinys)?">Grąžinti numatytąją</button></form>`
+    : html`<p class="empty">Dabar rodoma numatytoji nuotrauka (tvenkinys).</p>`}
+</section>
+<section class="block" aria-labelledby="kita-h">
+  <h2 id="kita-h">Pasirinkti kitą <span class="count">${candidates.length}</span></h2>
+  ${candidates.length ? html`<p class="hint">Gulsčios – pirmos. Paspaudus „Rodyti pradžioje“ dar bus paklausta, ar tikrai.</p>
+  <ul class="grid grid--small">${candidates.map((p) => html`<li class="ph">
+    <img src="${thumbUrl(p.raktas)}" alt="${p.aprasymas || `Nuotrauka, autorius ${p.autorius}`}" width="${p.plotis}" height="${p.aukstis}" loading="lazy">
+    <div class="ph__body">
+      <p class="ph__who">${p.autorius} <span>${p.tema}</span></p>
+      ${p.aprasymas ? html`<p class="ph__cap">${p.aprasymas}</p>` : ''}
+      ${p.aukstis > p.plotis ? html`<p class="ph__meta">Stati – svetainėje bus apkirpta.</p>` : ''}
+      <form method="post" action="/valdymas/nuotraukos/${p.id}/pradzioje">${csrfField(user.csrf)}<button class="btn btn--ghost btn--small" type="submit" data-confirm="Rodyti šią nuotrauką svetainės pradžioje? Dabartinė bus pakeista.">Rodyti pradžioje</button></form>
+    </div>
+  </li>`)}</ul>` : html`<p class="empty">Galerijoje dar nėra nuotraukų. <a href="/valdymas/ikelti">Įkelkite</a>.</p>`}
+</section>`;
+  return panel({ title: 'Pradžios nuotrauka', user, path: '/valdymas/pradzia', body, ok, error });
 }
 
 export function upload({ user, themes, ok, error, values = {}, authors = [], lastAuthor = '' }) {

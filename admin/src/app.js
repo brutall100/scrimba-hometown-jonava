@@ -215,8 +215,35 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   const ERR = { saugykla: 'Nepavyko išsiųsti nuotraukos į saugyklą (Cloudflare). Bandykite dar kartą po minutės.', autorius: 'Įrašykite autoriaus vardą.' };
   const heroId = () => Number(db.prepare("SELECT reiksme FROM nustatymai WHERE raktas = 'pradzios_nuotrauka'").get()?.reiksme);
 
+  // Iliustracija – nuotrauka tik prie naujienų (su naujienų tema): ji ne galerijoje ir ne pradžioje
+  const NOT_ILL = "NOT (n.tik_naujienoms = 1 AND n.naujienu_tema != '')";
+  const isIllustration = (p) => p.tik_naujienoms === 1 && p.naujienu_tema !== '';
+  const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? AND ${NOT_ILL} ORDER BY n.sukurta DESC, n.id DESC`).all(status);
+  const thumb = (k) => storage.url(`nuotraukos/${k}-maza.webp`);
+
   app.get('/valdymas/', (req, res) => {
-    const list = (status) => db.prepare(`SELECT n.*, t.pavadinimas AS tema FROM nuotraukos n JOIN temos t ON t.id = n.tema_id WHERE busena = ? ORDER BY n.sukurta DESC, n.id DESC`).all(status);
+    const n = (sql, ...a) => db.prepare(sql).get(...a).n;
+    const hero = db.prepare(`SELECT n.* FROM nuotraukos n WHERE n.id = ? AND n.busena = 'rodoma'`).get(heroId() || 0);
+    html(res, v.startView({
+      user: req.user, hero, heroThumb: hero && thumb(hero.raktas), ok: ok(req),
+      counts: {
+        photos: n(`SELECT COUNT(*) n FROM nuotraukos n WHERE busena = 'rodoma' AND ${NOT_ILL}`),
+        pending: n("SELECT COUNT(*) n FROM nuotraukos WHERE busena = 'laukia'"),
+        illustrations: n(`SELECT COUNT(*) n FROM nuotraukos n WHERE busena = 'rodoma' AND NOT ${NOT_ILL}`),
+        events: n("SELECT COUNT(*) n FROM renginiai WHERE busena = 'laukia' AND data >= ?", new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vilnius' })),
+      },
+    }));
+  });
+
+  app.get('/valdymas/pradzia', (req, res) => {
+    const id = heroId();
+    const shown = list('rodoma');
+    const hero = shown.find((p) => p.id === id);
+    const candidates = shown.filter((p) => p.id !== id).sort((a, b) => (b.plotis > b.aukstis) - (a.plotis > a.aukstis));
+    html(res, v.heroView({ user: req.user, hero, candidates, fullUrl: (k) => storage.url(`nuotraukos/${k}.webp`), thumbUrl: thumb, ok: ok(req) }));
+  });
+
+  app.get('/valdymas/nuotraukos', (req, res) => {
     html(res, v.photos({
       publicForm: cfg.publicForm,
       user: req.user, pending: list('laukia'), shown: list('rodoma'), heroId: heroId(), themes: themes(), places: places(), ok: ok(req), error: ERR[req.query.klaida], authors: authors(req.user),
@@ -247,12 +274,12 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         await putPhoto(p.raktas, readFileSync(files[0]), readFileSync(files[1]));
       } catch (e) {
         console.error(e);
-        return res.redirect(303, '/valdymas/?klaida=saugykla');
+        return res.redirect(303, '/valdymas/nuotraukos?klaida=saugykla');
       }
       db.prepare("UPDATE nuotraukos SET busena = 'rodoma', tema_id = ? WHERE id = ?").run(theme.id, p.id);
       files.forEach((f) => rmSync(f, { force: true }));
       await changed();
-      res.redirect(303, '/valdymas/?ok=rodoma');
+      res.redirect(303, '/valdymas/nuotraukos?ok=rodoma');
     } catch (e) { next(e); }
   });
 
@@ -262,7 +289,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       for (const f of [`${p.raktas}.webp`, `${p.raktas}-maza.webp`]) rmSync(join(pendingDir, f), { force: true });
       db.prepare('DELETE FROM nuotraukos WHERE id = ?').run(p.id);
     }
-    res.redirect(303, '/valdymas/?ok=atmesta');
+    res.redirect(303, '/valdymas/nuotraukos?ok=atmesta');
   });
 
   app.post('/valdymas/nuotraukos/:id/istrinti', async (req, res, next) => {
@@ -274,7 +301,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         await storage.remove(`nuotraukos/${p.raktas}.webp`);
         await storage.remove(`nuotraukos/${p.raktas}-maza.webp`);
       }
-      res.redirect(303, '/valdymas/?ok=istrinta');
+      res.redirect(303, '/valdymas/nuotraukos?ok=istrinta');
     } catch (e) { next(e); }
   });
 
@@ -283,12 +310,12 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       const p = photo(req.params.id);
       if (p?.busena !== 'rodoma') return res.redirect(303, '/valdymas/');
       const author = clean(req.body.autorius, 60);
-      if (!author) return res.redirect(303, '/valdymas/?klaida=autorius');
+      if (!author) return res.redirect(303, '/valdymas/nuotraukos?klaida=autorius');
       const theme = themeById(req.body.tema_id) ?? themeById(p.tema_id);
       const place = places().find((x) => x.key === req.body.vieta)?.key ?? '';
       db.prepare('UPDATE nuotraukos SET autorius = ?, aprasymas = ?, tema_id = ?, vieta = ?, naujienu_tema = ?, tik_naujienoms = ? WHERE id = ?').run(author, clean(req.body.aprasymas, MAX), theme.id, place, newsTopic(req.body.naujienu_tema), req.body.tik_naujienoms === '1' ? 1 : 0, p.id);
       await changed();
-      res.redirect(303, '/valdymas/?ok=issaugota');
+      res.redirect(303, '/valdymas/nuotraukos?ok=issaugota');
     } catch (e) { next(e); }
   });
 
@@ -296,17 +323,17 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   app.post('/valdymas/nuotraukos/:id/pradzioje', async (req, res, next) => {
     try {
       const p = photo(req.params.id);
-      if (p?.busena !== 'rodoma') return res.redirect(303, '/valdymas/');
+      if (p?.busena !== 'rodoma' || isIllustration(p)) return res.redirect(303, '/valdymas/pradzia');
       db.prepare("INSERT INTO nustatymai (raktas, reiksme) VALUES ('pradzios_nuotrauka', ?) ON CONFLICT(raktas) DO UPDATE SET reiksme = excluded.reiksme").run(String(p.id));
       await changed();
-      res.redirect(303, '/valdymas/?ok=pradzia');
+      res.redirect(303, '/valdymas/pradzia?ok=pradzia');
     } catch (e) { next(e); }
   });
   app.post('/valdymas/pradzia/numatyta', async (req, res, next) => {
     try {
       db.prepare("DELETE FROM nustatymai WHERE raktas = 'pradzios_nuotrauka'").run();
       await changed();
-      res.redirect(303, '/valdymas/?ok=numatyta');
+      res.redirect(303, '/valdymas/pradzia?ok=numatyta');
     } catch (e) { next(e); }
   });
 
@@ -344,7 +371,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
         }
         if (done) await changed();
         if (errors.length) return fail(`${done ? `Įkelta: ${done}. ` : ''}Neįkelta: ${errors.join(' ')}`);
-        res.redirect(303, `/valdymas/?ok=ikelta&n=${done}&pries=${before}&po=${after}`);
+        res.redirect(303, `/valdymas/nuotraukos?ok=ikelta&n=${done}&pries=${before}&po=${after}`);
       } catch (e) { next(e); }
     });
   });
@@ -409,7 +436,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
       await changed();
       await storage.remove(`nuotraukos/${p.raktas}.webp`);
       await storage.remove(`nuotraukos/${p.raktas}-maza.webp`);
-      res.redirect(303, p.tik_naujienoms && p.naujienu_tema ? '/valdymas/iliustracijos?ok=sulieta' : '/valdymas/?ok=sulieta');
+      res.redirect(303, p.tik_naujienoms && p.naujienu_tema ? '/valdymas/iliustracijos?ok=sulieta' : '/valdymas/nuotraukos?ok=sulieta');
     } catch (e) { next(e); }
   });
   app.post('/valdymas/iliustracijos/:id', async (req, res, next) => {

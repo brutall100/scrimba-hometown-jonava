@@ -172,7 +172,7 @@ test('lankytojo nuotrauka: laukia → patvirtinama → galerijoje, veidai suliet
   // Laukiančios nuotraukos be prisijungimo nepasiekiamos
   assert.equal((await get(`/valdymas/laukia/${p.raktas}.webp`)).status, 302);
   const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
-  const list = await (await get('/valdymas/', cookie)).text();
+  const list = await (await get('/valdymas/nuotraukos', cookie)).text();
   assert.match(list, /Jonas &lt;b&gt;/, 'vardas užkoduotas');
   assert.equal((await get(`/valdymas/laukia/${p.raktas}-maza.webp`, cookie)).headers.get('content-type'), 'image/webp');
 
@@ -186,7 +186,7 @@ test('lankytojo nuotrauka: laukia → patvirtinama → galerijoje, veidai suliet
   // Abu adresai tikrai veikia (programa juos rodo, kai R2 nenustatytas)
   for (const url of [shown.src, shown.thumb]) assert.equal((await get(new URL(url).pathname)).status, 200, url);
   // Panelės sąraše – tie patys veikiantys adresai
-  assert.match(await (await get('/valdymas/', cookie)).text(), new RegExp(`src="http://panele\\.test/viesa/nuotraukos/${p.raktas}-maza\\.webp"`));
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), new RegExp(`src="http://panele\\.test/viesa/nuotraukos/${p.raktas}-maza\\.webp"`));
   assert.equal(readdirSync(join(dataDir, 'laukia')).length, 0, 'laukiančių aplankas išvalytas');
   const file = readFileSync(join(dataDir, 'viesa/nuotraukos', `${p.raktas}.webp`));
   assert.equal((await sharp(file).metadata()).format, 'webp');
@@ -262,7 +262,7 @@ test('autorius: siūlomi anksčiau naudoti autoriai, prisimenamas paskutinis pas
   const own = await login('savininkas', 'labai-slaptas-1');
   assert.doesNotMatch(await (await get('/valdymas/ikelti', own.cookie)).text(), /required value="Aidas U\."/);
   // Taisant rodomą nuotrauką – irgi siūlomi autoriai
-  assert.match(await (await get('/valdymas/', cookie)).text(), /<datalist id="autoriai">[\s\S]*?<option value="Aidas U\.">/);
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /<datalist id="autoriai">[\s\S]*?<option value="Aidas U\.">/);
 });
 
 test('suspaudimas: po įkėlimo matyti, kiek sumažėjo (bendrai ir prie kiekvienos nuotraukos)', async () => {
@@ -273,12 +273,12 @@ test('suspaudimas: po įkėlimo matyti, kiek sumažėjo (bendrai ir prie kiekvie
   assert.equal(row.dydis_pries, CREW.length);
   assert.ok(row.dydis_po > 0);
   const loc = res.headers.get('location');
-  assert.match(loc, new RegExp(`^/valdymas/\\?ok=ikelta&n=1&pries=${CREW.length}&po=${row.dydis_po}$`));
+  assert.match(loc, new RegExp(`^/valdymas/nuotraukos\\?ok=ikelta&n=1&pries=${CREW.length}&po=${row.dydis_po}$`));
   const page = await (await get(loc, cookie)).text();
   assert.match(page, /Įkelta 1 nuotrauka: [\d,]+ (KB|MB) → [\d,]+ (KB|MB)( \(sutaupyta \d+ %\)| \(dydis nepakito\))\. Nuotraukos jau rodomos svetainėje/);
   assert.match(page, new RegExp(`<p class="ph__size" title="Originalas → svetainėje \\(WebP\\)">[\\d,]+ (KB|MB) → [\\d,]+ (KB|MB)`));
   // Netinkami skaičiai adrese – tik įprastas pranešimas
-  assert.match(await (await get('/valdymas/?ok=ikelta&n=x&pries=-5&po=1', cookie)).text(), /Nuotraukos įkeltos ir jau rodomos svetainėje/);
+  assert.match(await (await get('/valdymas/nuotraukos?ok=ikelta&n=x&pries=-5&po=1', cookie)).text(), /Nuotraukos įkeltos ir jau rodomos svetainėje/);
 });
 
 test('naujienų tema: pasirenkama įkeliant ir taisant, patenka į galerija.json; netinkama – ignoruojama', async () => {
@@ -290,7 +290,7 @@ test('naujienų tema: pasirenkama įkeliant ir taisant, patenka į galerija.json
   assert.equal(row.naujienu_tema, 'sveikata');
   assert.equal(manifest().photos.find((x) => x.id === row.id).news, 'sveikata');
   // Kortelėje matyti, prie kokių naujienų rodoma
-  assert.match(await (await get('/valdymas/', cookie)).text(), /Prie naujienų: 🩺 Sveikata/);
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /Prie naujienų: 🩺 Sveikata/);
   // Taisant – pakeičiama; netinkama reikšmė – tuščia
   const fix = (v) => post(`/valdymas/nuotraukos/${row.id}/taisyti`, new URLSearchParams({ _csrf: csrf, autorius: 'Temų testas', aprasymas: 'Ligoninė', tema_id: theme('vasara'), naujienu_tema: v }), cookie);
   assert.equal((await fix('pinigai')).status, 303);
@@ -311,7 +311,9 @@ test('„Tik prie naujienų“: pažymėta iš karto, galerija.json gauna newsOn
   assert.equal(m('Eurai').newsOnly, true);
   assert.equal(m('Neris').newsOnly, undefined); // varnelė nuimta – rodoma ir galerijoje
   assert.equal(m('Be temos').newsOnly, undefined); // be naujienų temos varnelė nieko nereiškia
-  assert.match(await (await get('/valdymas/', cookie)).text(), /Prie naujienų: 💶 Pinigai · tik prie naujienų/);
+  // „Tik prie naujienų“ – tai iliustracija: rodoma skyriuje „Iliustracijos“, ne tarp galerijos nuotraukų
+  assert.doesNotMatch(await (await get('/valdymas/nuotraukos', cookie)).text(), />Eurai</);
+  assert.match(await (await get('/valdymas/iliustracijos', cookie)).text(), /<p class="ph__size">Eurai<\/p>/);
   // Taisant – varnelę galima nuimti
   const id = db.prepare("SELECT id FROM nuotraukos WHERE autorius = 'Eurai'").get().id;
   await post(`/valdymas/nuotraukos/${id}/taisyti`, new URLSearchParams({ _csrf: csrf, autorius: 'Eurai', aprasymas: 'Eurai', tema_id: theme('vasara'), naujienu_tema: 'pinigai' }), cookie);
@@ -344,15 +346,26 @@ async function shownPhoto(author) {
 test('pradžios nuotrauką keičia ir redaktorius; galima grąžinti numatytąją; ištrynus nuotrauką grįžta numatytoji', async () => {
   const p = await shownPhoto('Pradžios Autorius');
   const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
-  assert.match(await (await get('/valdymas/', cookie)).text(), /Rodyti pradžioje/);
+  // Galerijos sąraše mygtuko nebėra – keičiama tik puslapyje „Pradžios nuotrauka“, su patvirtinimu
+  assert.doesNotMatch(await (await get('/valdymas/nuotraukos', cookie)).text(), /Rodyti pradžioje/);
+  let hero = await (await get('/valdymas/pradzia', cookie)).text();
+  assert.match(hero, /Dabar rodoma numatytoji/);
+  assert.match(hero, new RegExp(`action="/valdymas/nuotraukos/${p.id}/pradzioje"[\\s\\S]*?data-confirm="Rodyti šią nuotrauką svetainės pradžioje\\?`));
   assert.equal((await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({}), cookie)).status, 403); // be CSRF
-  assert.equal((await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({ _csrf: csrf }), cookie)).status, 303);
+  const set = await post(`/valdymas/nuotraukos/${p.id}/pradzioje`, new URLSearchParams({ _csrf: csrf }), cookie);
+  assert.equal(set.status, 303);
+  assert.equal(set.headers.get('location'), '/valdymas/pradzia?ok=pradzia');
   const h = manifest().hero;
   assert.equal(h.id, p.id);
   assert.equal(h.author, 'Pradžios Autorius');
   assert.match(h.src, new RegExp(`nuotraukos/${p.raktas}\\.webp$`));
   assert.equal(h.w, p.plotis);
-  assert.match(await (await get('/valdymas/', cookie)).text(), /Rodoma pradžioje/);
+  hero = await (await get('/valdymas/pradzia', cookie)).text();
+  assert.match(hero, new RegExp(`<figure class="hero-now">[\\s\\S]*?${p.raktas}\\.webp`), 'dabartinė – didelė, viršuje');
+  assert.match(hero, /data-confirm="Grąžinti numatytąją pradžios nuotrauką \(tvenkinys\)\?"/);
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /Rodoma pradžioje/);
+  // Trinant pradžios nuotrauką – perspėjama
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /data-confirm="Ši nuotrauka rodoma svetainės pradžioje\. Ištrinti\?/);
 
   assert.equal((await post('/valdymas/pradzia/numatyta', new URLSearchParams({ _csrf: csrf }), cookie)).status, 303);
   assert.equal(manifest().hero, undefined);
@@ -365,14 +378,14 @@ test('pradžios nuotrauką keičia ir redaktorius; galima grąžinti numatytąj�
 test('redaktorius priskiria nuotrauką kavinei ar barui; nežinoma vieta neišsaugoma; galima nuimti', async () => {
   const p = await shownPhoto('Kavinės Autorius');
   const { cookie, csrf } = await login('ruta', 'labai-slaptas-2');
-  const page = await (await get('/valdymas/', cookie)).text();
+  const page = await (await get('/valdymas/nuotraukos', cookie)).text();
   assert.match(page, /<select name="vieta"/);
   assert.match(page, /<option value="kavine-upe">Kavinė „Upė“ \(Kavinė\)<\/option>/);
   const fix = (vieta) => post(`/valdymas/nuotraukos/${p.id}/taisyti`, new URLSearchParams({ _csrf: csrf, autorius: 'Kavinės Autorius', tema_id: theme('vasara'), vieta }), cookie);
   const placeOf = () => manifest().photos.find((x) => x.id === p.id).place;
   assert.equal((await fix('alaus-savanoriai')).status, 303);
   assert.equal(placeOf(), 'alaus-savanoriai');
-  assert.match(await (await get('/valdymas/', cookie)).text(), /Rodoma kortelėje: Alaus savanoriai/);
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /Rodoma kortelėje: Alaus savanoriai/);
   await fix('nera-tokios');
   assert.equal(placeOf(), undefined);
   await fix('alaus-savanoriai');
@@ -388,7 +401,7 @@ test('redaktorius pataiso rodomos nuotraukos autorių, aprašymą ir temą; tuš
   const m = manifest().photos.find((x) => x.id === p.id);
   assert.deepEqual([m.author, m.caption, m.theme], ['Naujas Autorius', 'Neris rudenį', 'ruduo']);
   // Aprašymas taisomas keliose eilutėse
-  assert.match(await (await get('/valdymas/', cookie)).text(), /<textarea name="aprasymas" maxlength="200" rows="4">Neris rudenį<\/textarea>/);
+  assert.match(await (await get('/valdymas/nuotraukos', cookie)).text(), /<textarea name="aprasymas" maxlength="200" rows="4">Neris rudenį<\/textarea>/);
 
   const bad = await fix({ autorius: '  ', aprasymas: 'x', tema_id: theme('ruduo') });
   assert.equal(bad.status, 303);
@@ -449,6 +462,38 @@ test('sulieti sritį: nauja nuotrauka (naujas raktas), sena ištrinama, galerija
   assert.ok(manifest().photos.find((x) => x.id === row.id).src.includes(after));
 });
 
+test('pradžios ekranas: plytelės (pirma – „Įkelti nuotraukas“), skaičiai; meniu telpa telefone', async () => {
+  const { cookie } = await login('ruta', 'labai-slaptas-2');
+  const page = await (await get('/valdymas/', cookie)).text();
+  const tiles = page.match(/<ul class="tiles">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+  const hrefs = [...tiles.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, ['/valdymas/ikelti', '/valdymas/pradzia', '/valdymas/nuotraukos', '/valdymas/iliustracijos', '/valdymas/renginiai']);
+  assert.match(tiles, /Įkelti nuotraukas/);
+  assert.match(tiles, /class="tile__n">\d+</, 'rodomas kiekis');
+  // Meniu: telefone – mygtukas „Meniu“, kompiuteryje – visas sąrašas
+  assert.match(page, /<button class="bar__menu" type="button" aria-expanded="false" aria-controls="meniu">Meniu<\/button>/);
+  assert.match(page, /<nav id="meniu"/);
+  // Retesni puslapiai – po plytelėmis
+  assert.match(page, /href="\/valdymas\/temos"[\s\S]*href="\/valdymas\/slaptazodis"/);
+});
+
+test('iliustracijos ir galerija atskirai: įkelta per „Iliustracijos“ nerodoma „Nuotraukose“ ir negali būti pradžioje', async () => {
+  const { cookie, csrf } = await login('savininkas', 'labai-slaptas-1');
+  const fd = photoForm({ _csrf: csrf, naujienu_tema: 'ivykiai', autorius: 'Atskiras Autorius' });
+  assert.equal((await post('/valdymas/iliustracijos', fd, cookie)).status, 303);
+  const il = db.prepare("SELECT * FROM nuotraukos WHERE autorius = 'Atskiras Autorius'").get();
+  assert.doesNotMatch(await (await get('/valdymas/nuotraukos', cookie)).text(), new RegExp(il.raktas));
+  assert.doesNotMatch(await (await get('/valdymas/pradzia', cookie)).text(), new RegExp(il.raktas));
+  assert.equal((await post(`/valdymas/nuotraukos/${il.id}/pradzioje`, new URLSearchParams({ _csrf: csrf }), cookie)).headers.get('location'), '/valdymas/pradzia');
+  assert.notEqual(manifest().hero?.id, il.id);
+});
+
+test('panelės CSS ir JS – su turinio atspaudu (?v=), kad po atnaujinimo nebūtų rodomas senas dizainas', async () => {
+  const page = await (await get('/valdymas/prisijungti')).text();
+  assert.match(page, /href="\/valdymas\/static\/panele\.css\?v=[0-9a-f]{10}"/);
+  assert.match(page, /src="\/valdymas\/static\/panele\.js\?v=[0-9a-f]{10}"/);
+});
+
 test('po 10 nesėkmingų bandymų prisijungti blokuojama', async () => {
   for (let i = 0; i < 10; i++) await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: `blogas${i}` }));
   const res = await post('/valdymas/prisijungti', new URLSearchParams({ prisijungimas: 'savininkas', slaptazodis: 'labai-slaptas-1' }));
@@ -466,7 +511,7 @@ test('vieša forma numatytai išjungta: /siusti/ nerandama, panelėje nėra lauk
     assert.equal((await fetch(`${b}/siusti/`, { method: 'POST', body: new FormData() })).status, 404);
     assert.equal((await fetch(`${b}/`, { redirect: 'manual' })).headers.get('location'), '/valdymas/');
     const login = await fetch(`${b}/valdymas/prisijungti`, { method: 'POST', body: new URLSearchParams({ prisijungimas: 'a', slaptazodis: 'slaptazodis-1' }), redirect: 'manual' });
-    const page = await (await fetch(`${b}/valdymas/`, { headers: { cookie: login.headers.get('set-cookie').split(';')[0] } })).text();
+    const page = await (await fetch(`${b}/valdymas/nuotraukos`, { headers: { cookie: login.headers.get('set-cookie').split(';')[0] } })).text();
     assert.doesNotMatch(page, /Laukia patvirtinimo/);
     assert.match(page, /Rodomos svetainėje/);
   } finally {

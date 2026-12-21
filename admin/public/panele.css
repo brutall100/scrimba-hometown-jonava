@@ -126,9 +126,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 
 @media (max-width: 640px) {
   .bar { justify-content: space-between; }
-  .bar nav { order: 3; flex-basis: 100%; overflow-x: auto; margin: 0 -.5rem; }
-  .bar ul { flex-wrap: nowrap; }
-  .bar nav a { white-space: nowrap; }
+  .bar nav { order: 3; flex-basis: 100%; display: none; }
+  .bar--open nav { display: block; }
+  .bar ul { flex-direction: column; }
+  .bar nav a { padding: .7rem .75rem; font-size: 1.05rem; }
   .bar__out span { display: none; }
   .narrow { flex-basis: 5rem; }
 }
@@ -164,3 +165,38 @@ input:focus, select:focus, textarea:focus { border-color: var(--river); outline:
 .blur__box { position: absolute; border: 2px solid var(--amber); background: rgb(255 255 255 / .25); box-shadow: 0 0 0 1px rgb(0 0 0 / .5); }
 .blur__bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
 .ill .row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+
+/* Meniu mygtukas (rodomas tik telefone) */
+.bar__menu { display: none; align-items: center; gap: .45rem; margin-left: auto; padding: .45rem .8rem; border: 1px solid rgb(255 255 255 / .25); border-radius: 8px; background: none; color: var(--band-ink); font: 600 .95rem var(--sans); cursor: pointer; }
+.bar__menu::before { content: '☰'; font-size: 1.1rem; line-height: 1; }
+.bar--open .bar__menu::before { content: '✕'; }
+
+/* Pradžios ekranas – plytelės */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
+.tile a { display: flex; align-items: flex-start; gap: .8rem; height: 100%; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); text-decoration: none; }
+.tile a:hover { border-color: var(--river); }
+.tile--main { grid-column: 1 / -1; }
+.tile--main a { align-items: center; padding: 1.3rem 1.2rem; background: var(--river); border-color: var(--river); color: var(--paper); }
+.tile--main a:hover { filter: brightness(1.08); }
+.tile--main b { font-size: 1.25rem; }
+.tile--main .tile__txt small { color: inherit; opacity: .9; }
+.tile--wait a { border-color: var(--amber); }
+.tile__ico { font-size: 1.8rem; line-height: 1; }
+.tile__img { width: 4.2rem; height: 3rem; object-fit: cover; border-radius: 6px; flex: none; }
+.tile__txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .45rem; min-width: 0; }
+.tile__txt b { font-size: 1.08rem; }
+.tile__txt small { flex-basis: 100%; color: var(--ink-2); font-size: .9rem; line-height: 1.35; }
+.tile__n { font-weight: 700; font-size: .85rem; padding: .05rem .5rem; border-radius: 99px; background: var(--paper-2); color: var(--ink-2); }
+.tile--wait .tile__n { background: var(--amber); color: var(--band); }
+.more { color: var(--ink-2); }
+
+/* Pradžios nuotrauka – dabartinė didelė */
+.hero-now { margin: 0 0 1rem; max-width: 52rem; }
+.hero-now img { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: cover; border-radius: var(--radius); }
+.hero-now figcaption { margin-top: .5rem; color: var(--ink-2); }
+
+@media (max-width: 640px) {
+  .bar__menu { display: inline-flex; }
+  .tiles { grid-template-columns: 1fr; gap: .6rem; }
+  .tile a { padding: .85rem 1rem; }
+}

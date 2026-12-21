@@ -99,3 +99,11 @@ document.addEventListener('click', (e) => {
   document.body.append(dlg);
   dlg.showModal();
 });
+
+// Meniu telefone: „Meniu“ atveria ir uždaro sąrašą
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.bar__menu');
+  if (!b) return;
+  const open = b.closest('.bar').classList.toggle('bar--open');
+  b.setAttribute('aria-expanded', String(open));
+});
