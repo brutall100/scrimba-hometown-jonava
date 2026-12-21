@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openDb, slugify } from './db.js';
+import { openDb, slugify, ltDate } from './db.js';
 import { hashPassword, checkPassword, randomPassword, createSession, readSession, endSession, sameToken, limiter, COOKIE } from './auth.js';
 import { processPhoto, PhotoError, MAX_BYTES, blurAreas, cleanAreas, encodePhoto } from './images.js';
 import { seedIllustrations } from './seed.js';
@@ -30,6 +30,8 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
   const storage = cfg.storage ?? (cfg.r2 ? r2Storage(cfg.r2) : localStorage(localDir, `${cfg.publicUrl}/viesa`));
   const rebuild = rebuilder(cfg.rebuildCmd, cfg.rebuildCwd);
   const changed = async () => { await publish(db, storage); rebuild(); };
+  // Atkūrus nuotraukų datas iš aprašymų – galerija išsiunčiama iš naujo (nauja tvarka svetainėje)
+  if (db.datesRestored) setTimeout(() => changed().catch((e) => console.error('Galerija:', e.message)), 5e3).unref?.();
   // Svetainės lankytinos vietos (pavadinimas + koordinatės) – aprašymui pagal nuotraukos vietą
   let sights = [], sightList = [];
   try {
@@ -148,8 +150,9 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
           const key = newKey();
           writeFileSync(join(pendingDir, `${key}.webp`), p.full);
           writeFileSync(join(pendingDir, `${key}-maza.webp`), p.thumb);
+          const caption = (await fill(values.aprasymas, theme, p)).caption;
           db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, fotografuota)
-            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas', ?, ?, ?)`).run(theme.id, author, (await fill(values.aprasymas, theme, p)).caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, readExif(p.exif).taken ?? '');
+            VALUES (?, ?, ?, 'laukia', ?, ?, ?, ?, 'lankytojas', ?, ?, ?)`).run(theme.id, author, caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, readExif(p.exif).taken ?? ltDate(caption));
           res.redirect(303, '/siusti/aciu');
         } catch (e) {
           if (e instanceof PhotoError) return fail(e.message);
@@ -391,7 +394,7 @@ export function createApp(cfg, { verifyTurnstile = turnstileCheck, fetchAi = fet
             await putPhoto(key, p.full, p.thumb);
             const f = await fill(values.aprasymas, theme, p);
             db.prepare(`INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, veidai, saltinis, dydis_pries, dydis_po, naujienu_tema, tik_naujienoms, fotografuota, vieta)
-              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0, readExif(p.exif).taken ?? '', placeKey(values.vieta));
+              VALUES (?, ?, ?, 'rodoma', ?, ?, ?, ?, 'panele', ?, ?, ?, ?, ?, ?)`).run(f.themeId, author, f.caption, key, p.width, p.height, p.faces, file.buffer.length, p.full.length, newsTopic(values.naujienu_tema), values.tik_naujienoms === '1' ? 1 : 0, readExif(p.exif).taken ?? ltDate(f.caption), placeKey(values.vieta));
             done++;
             before += file.buffer.length;
             after += p.full.length;

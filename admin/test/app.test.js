@@ -504,6 +504,9 @@ test('nuotraukos rikiuojamos pagal fotografavimo datą (EXIF): naujausios prieky
   const row = (a) => db.prepare('SELECT * FROM nuotraukos WHERE autorius = ?').get(a);
   assert.equal(row('Seniausia 2019').fotografuota, '2019-05-01T12:00:00');
   assert.equal(row('Be datos').fotografuota, '');
+  // Be EXIF, bet aprašyme yra data – imama iš aprašymo
+  await post('/valdymas/ikelti', photoForm({ _csrf: csrf, tema_id: theme('vasara'), autorius: 'Iš aprašymo', aprasymas: 'Neris, 2020 m. gegužė' }), cookie);
+  assert.equal(row('Iš aprašymo').fotografuota, '2020-05-01');
   // Svetainė (galerija.json) ir panelė – ta pati tvarka
   const order = manifest().photos.map((p) => p.author);
   assert.ok(order.indexOf('Be datos') < order.indexOf('Naujausia 2026') && order.indexOf('Naujausia 2026') < order.indexOf('Seniausia 2019'), order.join(' | '));

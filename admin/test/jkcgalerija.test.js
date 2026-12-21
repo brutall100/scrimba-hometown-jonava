@@ -134,16 +134,24 @@ test('JKC importas: panelėje ištrintos nuotraukos negrįžta (net jei ištrint
   assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 6);
 });
 
-test('senoms JKC nuotraukoms data atkuriama iš aprašymo („…, 2026 m. gruodžio 5 d.“)', () => {
+test('nuotraukoms be datos (be EXIF) data atkuriama iš aprašymo: tiksli diena arba mėnuo (1 d.); be datos aprašyme – lieka tuščia', () => {
   const dir = mkdtempSync(join(tmpdir(), 'jkc-'));
   let db = openDb(dir);
   const t = db.prepare('SELECT id FROM temos LIMIT 1').get().id;
   const add = db.prepare("INSERT INTO nuotraukos (tema_id, autorius, aprasymas, busena, raktas, plotis, aukstis, saltinis) VALUES (?, 'X', ?, 'rodoma', ?, 1, 1, ?)");
   add.run(t, 'Kalėdų eglės įžiebimas, 2026 m. gruodžio 5 d.', 'a', 'jkc');
-  add.run(t, 'Joninės, 2025 m. birželio 24 d.', 'b', 'jkc');
-  add.run(t, 'Neris, 2021 m. liepos 17 d.', 'c', 'panele'); // tik JKC
+  add.run(t, 'Lietuvos triatlono taurės III etapo varžybos, vykusios 2021 m. liepos 17 d. prie Joninių tvenkinio.', 'b', 'panele');
+  add.run(t, 'Gulbė su jaunikliais plaukioja Jonavos tvenkinyje, 2020 m. gegužė', 'c', 'panele');
+  add.run(t, 'Jonavos miesto panorama iš viršaus 2020 m. gegužė', 'd', 'lankytojas');
+  add.run(t, 'Naktinė Jonavos gatvė, 2019 m. gruodis', 'e', 'panele');
+  add.run(t, 'Policijos automobilis naktį', 'f', 'panele');
   db.prepare("UPDATE nuotraukos SET fotografuota = ''").run();
+  db.prepare("UPDATE nuotraukos SET fotografuota = '2018-03-02T10:00:00' WHERE raktas = 'e'").run(); // jau žinoma – nekeičiama
   db.close();
   db = openDb(dir);
-  assert.deepEqual(db.prepare('SELECT fotografuota f FROM nuotraukos ORDER BY raktas').all().map((r) => r.f), ['2026-12-05', '2025-06-24', '']);
+  assert.deepEqual(db.prepare('SELECT fotografuota f FROM nuotraukos ORDER BY raktas').all().map((r) => r.f),
+    ['2026-12-05', '2021-07-17', '2020-05-01', '2020-05-01', '2018-03-02T10:00:00', '']);
+  assert.equal(db.datesRestored, 4, 'kiek atkurta – kad panelė iš naujo išsiųstų galeriją');
+  db.close();
+  assert.equal(openDb(dir).datesRestored, 0, 'antrą kartą – nieko');
 });

@@ -8,11 +8,17 @@ const LT = { ą: 'a', č: 'c', ę: 'e', ė: 'e', į: 'i', š: 's', ų: 'u', ū: 
 export const slugify = (s) => s.toLowerCase().replace(/[ąčęėįšųūž]/g, (c) => LT[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tema';
 
 const LT_MONTHS = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
-// „2026 m. gruodžio 5 d.“ → „2026-12-05“ (nėra – '')
+const LT_MONTHS_NOM = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
+const pad = (n) => String(n).padStart(2, '0');
+// Data iš aprašymo: „2026 m. gruodžio 5 d.“ → „2026-12-05“; „2020 m. gegužė“ → „2020-05-01“ (tik mėnuo); nėra – ''
 export function ltDate(text) {
-  const m = /(\d{4}) m\. (\p{L}+) (\d{1,2}) d\./u.exec(String(text ?? ''));
-  const month = m ? LT_MONTHS.indexOf(m[2]) + 1 : 0;
-  return month ? `${m[1]}-${String(month).padStart(2, '0')}-${m[3].padStart(2, '0')}` : '';
+  const s = String(text ?? '');
+  const day = /(\d{4}) m\. (\p{L}+) (\d{1,2}) d\./u.exec(s);
+  const m = day ? LT_MONTHS.indexOf(day[2]) + 1 : 0;
+  if (m && +day[3] >= 1 && +day[3] <= 31) return `${day[1]}-${pad(m)}-${pad(day[3])}`;
+  const month = /(\d{4}) m\. (\p{L}+)/u.exec(s);
+  const n = month ? LT_MONTHS_NOM.indexOf(month[2]) + 1 : 0;
+  return n ? `${month[1]}-${pad(n)}-01` : '';
 }
 
 export function openDb(dataDir) {
@@ -66,10 +72,11 @@ export function openDb(dataDir) {
   if (!cols.includes('raktazodziai')) db.exec("ALTER TABLE nuotraukos ADD COLUMN raktazodziai TEXT NOT NULL DEFAULT ''");
   // Kada fotografuota (iš EXIF, JKC – albumo data; tuščia – nežinoma, rikiuojama pagal įkėlimą)
   if (!cols.includes('fotografuota')) db.exec("ALTER TABLE nuotraukos ADD COLUMN fotografuota TEXT NOT NULL DEFAULT ''");
-  // Senoms JKC nuotraukoms – data iš aprašymo („…, 2026 m. gruodžio 5 d.“)
-  for (const r of db.prepare("SELECT id, aprasymas FROM nuotraukos WHERE saltinis = 'jkc' AND fotografuota = ''").all()) {
+  // Nuotraukoms be datos (be EXIF, senos JKC) – data iš aprašymo („…, 2021 m. gruodžio 6 d.“, „…, 2020 m. gegužė“)
+  db.datesRestored = 0;
+  for (const r of db.prepare("SELECT id, aprasymas FROM nuotraukos WHERE fotografuota = ''").all()) {
     const d = ltDate(r.aprasymas);
-    if (d) db.prepare('UPDATE nuotraukos SET fotografuota = ? WHERE id = ?').run(d, r.id);
+    if (d) { db.prepare('UPDATE nuotraukos SET fotografuota = ? WHERE id = ?').run(d, r.id); db.datesRestored++; }
   }
   // Renginio organizatorius (atskirai nuo vietos, kur vyks)
   if (!db.prepare('PRAGMA table_info(renginiai)').all().some((c) => c.name === 'organizatorius')) {
