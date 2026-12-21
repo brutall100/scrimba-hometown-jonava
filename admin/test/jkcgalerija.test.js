@@ -113,3 +113,22 @@ test('JKC importas: anksčiau paimtos (sulietos) JKC nuotraukos vieną kartą pa
   await run();
   assert.deepEqual(removed, ['senas-jkc']);
 });
+
+test('JKC importas: panelėje ištrintos nuotraukos negrįžta (net jei ištrintos visos), nauji albumai – imami', async () => {
+  const { db, run, addAlbum, nextDay } = setup([['a', 'A', '2026-12-10', 6], ['b', 'B', '2026-12-01', 6]]);
+  await run();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 12);
+  // Žmogus panelėje ištrina kelias, vėliau – visas likusias
+  db.prepare("DELETE FROM nuotraukos WHERE id IN (SELECT id FROM nuotraukos LIMIT 5)").run();
+  nextDay('2026-12-19');
+  await run();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 7);
+  db.prepare('DELETE FROM nuotraukos').run();
+  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) { nextDay(d); await run(); }
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 0, 'ištrintos negrįžo');
+  // Naujas JKC albumas – paimamas kaip įprasta
+  addAlbum(['naujas', 'Naujas', '2026-12-22', 6]);
+  nextDay('2026-12-23');
+  await run();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM nuotraukos').get().n, 6);
+});
