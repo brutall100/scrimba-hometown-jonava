@@ -153,6 +153,24 @@ const credit = (img) => (!img ? '' : img.src ? html`<p class="credit">Nuotrauka:
   : html`<p class="credit">Nuotrauka: <a href="${img.source}"${NEW_TAB}>${img.author}</a>, ${img.license}</p>`);
 // Vietos nuotrauka: sava (public/img/vietos) arba iš panelės (src – pilnas adresas, thumb – maža)
 const placeImg = (img, small = false) => (img.src ? (small ? img.thumb || img.src : img.src) : u(`/img/vietos/${img.file}`));
+// „Gyvas bilietas“ – kvietimas į viktorina.live (Aldas 2026-12-22: su logotipu). Tik prie „Ar pažįsti Jonavą?“;
+// baigus viktoriną zaidimas.js nukopijuoja tą pačią kortelę.
+const liveCard = () => {
+  const url = cfg.quizLiveUrl, host = url.replace(/^https?:\/\//, '');
+  return url ? html`<a class="livecard" href="${url}" data-jump="${host}">
+  <img class="livecard__logo" src="${u('/img/projektai/viktorina.webp')}" alt="" width="144" height="144" loading="lazy" decoding="async">
+  <span class="livecard__text"><span class="livecard__top"><span class="livecard__on">Gyvai</span> ${host}</span><span class="livecard__title">Žaisti su draugais</span></span>
+  <span class="livecard__go" aria-hidden="true">${icon('i-arrow')}</span>
+</a>` : '';
+};
+// Trys miesto nuotraukos vėduokle ir „?“ – užuomina, kad vietas reikės atpažinti: tiltas, fontanas, bokštas
+// (nesant kurios nors – kita vieta su nuotrauka).
+const FAN = ['neries-pakrante', 'sajudzio-aikste', 'skaruliu-baznycia'];
+const quizFan = (places) => {
+  const has = places.filter((p) => p.image);
+  const pics = [...new Set([...FAN.map((s) => has.find((p) => p.slug === s)).filter(Boolean), ...has])].slice(0, 3);
+  return pics.length === 3 ? html`<div class="quizfan" aria-hidden="true">${pics.map((p) => html`<img src="${placeImg(p.image, true)}" alt="" width="${p.image.w ?? 960}" height="${p.image.h ?? 720}" loading="lazy" decoding="async">`)}<span class="quizfan__q">?</span></div>` : '';
+};
 const placeImgAbs = (img) => img.src ?? `${cfg.siteUrl}/img/vietos/${img.file}`;
 
 const pageHead = (title, lead, extra = '') => html`<header class="phead wrap">
@@ -570,8 +588,9 @@ ${planSection(ctx)}
       <h2 class="h2" id="quiz-h" aria-label="Ar pažįsti Jonavą?">${heartTitle('Ar pažįsti Jonavą?')}</h2>
       <p class="lead">10 klausimų apie miestą: atpažinkite vietas iš nuotraukų ir pasitikrinkite, ką žinote apie Jonavos istoriją.</p>
     </div>
-    <p class="quizband__btns"><a class="btn btn--primary" href="${u('/viktorina/')}">Pradėti viktoriną ${icon('i-arrow')}</a>
-    ${cfg.quizLiveUrl ? html`<a class="btn btn--line" href="${cfg.quizLiveUrl}" data-jump="${cfg.quizLiveUrl.replace(/^https?:\/\//, '')}">Žaisti gyvai – ${cfg.quizLiveUrl.replace(/^https?:\/\//, '')} ${icon('i-arrow')}</a>` : ''}</p>
+    ${quizFan(places)}
+    <div class="quizband__btns"><a class="btn btn--primary" href="${u('/viktorina/')}">Pradėti viktoriną ${icon('i-arrow')}</a>
+    ${liveCard()}</div>
   </div>
 </section>
 
@@ -868,13 +887,15 @@ export function quizPage(ctx) {
     places: ctx.places.map((p) => ({ n: p.name, img: p.image ? placeImg(p.image, true) : '', href: u(`/lankytinos-vietos/${p.slug}/`), lead: p.lead })),
     people: ctx.stats?.gyventojaiMieste ? { year: ctx.stats.gyventojaiMieste.year, value: ctx.stats.gyventojaiMieste.value } : null,
   };
-  const live = cfg.quizLiveUrl;
   const body = html`
 ${pageHead('Ar pažįsti Jonavą?', '10 klausimų apie miestą: atpažinkite vietas iš nuotraukų ir pasitikrinkite, ką žinote apie Jonavos istoriją. Klausimai kaskart kiti.')}
-<div class="wrap quiz" id="quiz" data-live="${live}">
+<div class="wrap quiz" id="quiz">
   <div class="quiz__start">
+    ${quizFan(ctx.places)}
+    <div class="quizband__btns">
     <button class="btn btn--primary" type="button" id="quiz-go">Pradėti</button>
-    ${live ? html`<a class="btn btn--line" href="${live}" data-jump="${live.replace(/^https?:\/\//, '')}">Žaisti gyvai su draugais – ${live.replace(/^https?:\/\//, '')} ${icon('i-arrow')}</a>` : ''}
+    ${liveCard()}
+    </div>
   </div>
   <noscript><p class="note">Viktorinai reikia JavaScript.</p></noscript>
   <div class="quiz__box" id="quiz-box" aria-live="polite"></div>

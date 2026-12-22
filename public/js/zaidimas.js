@@ -5,7 +5,6 @@ const root = document.getElementById('quiz');
 const box = document.getElementById('quiz-box');
 const start = root.querySelector('.quiz__start');
 const data = JSON.parse(document.getElementById('quiz-data').textContent);
-const live = root.dataset.live;
 const BEST = 'viktorinaGeriausias';
 let quiz = [], at = 0, score = 0;
 
@@ -84,14 +83,8 @@ function result() {
   row.append(again, share);
   if (score < 7) row.append(link('/marsrutai/', 'Pasivaikščiojimo maršrutai', 'chiplink'));
   card.append(row);
-  if (live) {
-    const cta = el('div', 'quiz__live');
-    cta.append(el('p', 'quiz__livetitle', 'Žaiskite gyvai su draugais'), el('p', 'quiz__more', 'Daugiau klausimų ir varžybos realiu laiku.'));
-    const go = link(live, `Atidaryti ${live.replace(/^https?:\/\//, '')}`, 'btn btn--primary');
-    go.dataset.jump = live.replace(/^https?:\/\//, ''); // širdelės šuolis (site.js)
-    cta.append(go);
-    card.append(cta);
-  }
+  const live = start.querySelector('.livecard')?.cloneNode(true); // „gyvas bilietas“ į viktorina.live
+  if (live) card.append(live);
   box.replaceChildren(card);
   card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

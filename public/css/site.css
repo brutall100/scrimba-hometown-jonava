@@ -642,9 +642,49 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* Viktorina */
 .quizband { background: var(--river-soft); }
-.quizband__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; }
-.quizband__btns, .quiz__start, .quiz__row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; }
-.quiz { max-width: 760px; }
+.quizband__inner { display: grid; gap: 1.6rem; }
+.quizband .lead { margin-top: .8rem; }
+.quiz__row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; }
+.quizband__btns { display: grid; gap: .75rem; max-width: 420px; }
+.quizband__btns .btn--primary { min-height: 56px; font-size: 1.1rem; }
+.quiz__start { display: grid; gap: 1.8rem; }
+/* Miesto nuotraukų vėduoklė su klaustuku */
+.quizfan { position: relative; display: flex; justify-content: center; max-width: 420px; padding-block: .9rem 1.1rem; }
+.quizfan img { width: 40%; aspect-ratio: 4 / 5; object-fit: cover; border: 4px solid #f4f1e8; border-radius: 14px; box-shadow: 0 14px 28px -14px rgb(6 22 25 / .7); transition: transform .5s var(--ease); }
+.quizfan img:nth-child(1) { transform: rotate(-9deg) translateY(4%); margin-right: -9%; }
+.quizfan img:nth-child(2) { z-index: 1; }
+.quizfan img:nth-child(3) { transform: rotate(9deg) translateY(4%); margin-left: -9%; }
+.quizfan__q { position: absolute; z-index: 2; left: 50%; bottom: 0; display: grid; place-items: center; width: 54px; height: 54px; margin-left: -27px; border-radius: 50%; background: var(--amber); color: var(--amber-ink); font: 800 2rem/1 var(--display); box-shadow: 0 6px 16px -6px rgb(6 22 25 / .7); }
+/* „Gyvas bilietas“ į viktorina.live: juoda ir auksas – tos svetainės spalvos, vienodas abiejose temose */
+.livecard { display: flex; align-items: center; gap: .9rem; width: 100%; max-width: 420px; padding: .65rem .9rem .65rem .65rem; border: 1px solid #b98a3e; border-radius: 20px; background: linear-gradient(110deg, #17130d, #2b2112 60%, #17130d); color: #fff6e2; text-align: left; text-decoration: none; box-shadow: 0 12px 26px -16px rgb(0 0 0 / .8); transition: transform .4s var(--ease), border-color .3s; }
+.livecard:hover { transform: translateY(-2px); border-color: #f0c777; }
+.livecard__logo { flex: none; width: 60px; height: 60px; border-radius: 13px; }
+.livecard__text { display: grid; gap: .3rem; flex: 1; min-width: 0; }
+.livecard__top { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; font: 600 .88rem/1.2 var(--sans); color: #e6c78d; overflow-wrap: anywhere; }
+.livecard__on { display: inline-flex; align-items: center; gap: .35rem; color: #ffa095; font-weight: 700; }
+.livecard__on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4a; }
+.livecard__title { font: 700 1.15rem/1.15 var(--sans); }
+.livecard__go { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #e8b75c; color: #1d1508; transition: transform .4s var(--ease); }
+.livecard:hover .livecard__go { transform: translateX(3px); }
+@media (prefers-reduced-motion: no-preference) {
+  .livecard__on::before { animation: live-dot 1.8s ease-in-out infinite; }
+  @keyframes live-dot { 50% { opacity: .35; transform: scale(.7); } }
+}
+@media (hover: hover) {
+  .quizfan:hover img:nth-child(1) { transform: rotate(-13deg) translate(-5%, 4%); }
+  .quizfan:hover img:nth-child(3) { transform: rotate(13deg) translate(5%, 4%); }
+}
+@media (min-width: 800px) {
+  .quizband__inner { grid-template-columns: 1fr minmax(300px, 420px); gap: 1.6rem 4rem; align-items: center; }
+  .quizband .quizfan { grid-column: 2; grid-row: 1 / span 2; width: 100%; }
+  .quizband__inner > div:first-child { align-self: end; }
+  .quizband__btns { align-self: start; }
+  .quiz__start { grid-template-columns: 1fr minmax(300px, 420px); align-items: center; gap: 4rem; }
+  .quiz__start .quizfan { grid-column: 2; grid-row: 1; }
+  .quiz__start .quizband__btns { grid-column: 1; grid-row: 1; width: 100%; align-self: center; }
+}
+.quiz__box { max-width: 760px; margin-inline: auto; }
+.quiz { padding-bottom: clamp(3.5rem, 8vw, 6rem); }
 .quiz__card { padding: 1.4rem 1.5rem 1.5rem; border-radius: 22px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .quiz__progress { display: flex; justify-content: space-between; margin: 0 0 .5rem; font-size: .9rem; font-weight: 700; color: var(--ink-2); }
 .quiz__bar { height: 6px; margin-bottom: 1.2rem; border-radius: 99px; background: var(--paper-2); overflow: hidden; }
@@ -665,8 +705,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .quiz__result { text-align: center; }
 .quiz__result .quiz__row { justify-content: center; }
 .quiz__big { margin: 0; font: 800 clamp(3.5rem, 12vw, 5.5rem)/1 var(--display); color: var(--amber); }
-.quiz__live { margin-top: 1.5rem; padding: 1.2rem; border-radius: 18px; background: var(--river-soft); }
-.quiz__livetitle { margin: 0; font: 700 1.3rem/1.2 var(--display); }
+.quiz__result .livecard { margin: 1.6rem auto 0; gap: .7rem; }
+.quiz__result .livecard__logo { width: 52px; height: 52px; }
+@media (max-width: 359px) {
+  .livecard { gap: .6rem; padding: .6rem; }
+  .livecard__logo { width: 50px; height: 50px; }
+  .livecard__top { font-size: .8rem; }
+  .livecard__title { font-size: 1rem; }
+}
 @media (max-width: 560px) { .quiz__opts { grid-template-columns: 1fr; } }
 
 /* Pasivaikščiojimo maršrutai */
