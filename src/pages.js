@@ -547,7 +547,7 @@ export function home(ctx) {
       const [dfx, dpower] = effect(d.code);
       return html`<li><button type="button" class="wx__day" data-fx="${dfx}" data-fx-power="${dpower}" data-frost="${d.max <= FROST ? 1 : 0}" data-date="${capitalize(day.weekday(d.date))}, ${day.long(d.date)}" data-temp="${fmtTemp(d.max)}" data-text="${d.text}" data-sub="Naktį ${fmtTemp(d.min)}" aria-pressed="false"><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></button></li>`;
     })}</ol>
-    ${fx ? raw('<button type="button" class="wx__toggle" hidden>Išjungti oro efektą</button>') : ''}
+    <div class="wx__ctl">${fx ? raw('<button type="button" class="wx__btn wx__toggle" hidden>Išjungti oro efektą</button>') : ''}<button type="button" class="wx__btn wx__sound" aria-pressed="false" hidden>Įjungti garsą</button></div>
   </aside>` : ''}
   <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg"${NEW_TAB}>Aidas U.</a>, CC BY 3.0`}</p>
 </section>

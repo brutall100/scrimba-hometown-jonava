@@ -6,6 +6,9 @@ import { sunUp } from './saule.js';
 import { preview } from './oras-perziura.js';
 
 const btn = document.querySelector('.sound');
+// Atskiras aiškus garso mygtukas orų kortelėje (širdelė užraše veikia taip pat)
+const pill = document.querySelector('.wx__sound');
+const showPill = () => { if (pill) { pill.setAttribute('aria-pressed', on); pill.textContent = on ? 'Išjungti garsą' : 'Įjungti garsą'; } };
 const hero = document.querySelector('.hero');
 const R = Math.random;
 const pick = (a) => a[Math.floor(R() * a.length)];
@@ -217,6 +220,7 @@ function set(next) {
   btn.setAttribute('aria-pressed', on);
   btn.setAttribute('aria-label', on ? 'Išjungti Jonavos garsą' : 'Įjungti Jonavos garsą');
   btn.title = on ? 'Išjungti garsą' : 'Paspauskite – išgirsite Jonavą';
+  showPill();
   remember(on);
   if (on) {
     const first = !ac;
@@ -234,15 +238,17 @@ function set(next) {
 
 if (btn) {
   btn.addEventListener('click', () => set(!on));
+  if (pill) { pill.hidden = false; pill.addEventListener('click', () => set(!on)); }
   document.addEventListener('oras', (e) => { if (e.detail?.kind && on) play(e.detail); else if (e.detail?.kind) current = e.detail; });
   document.addEventListener('visibilitychange', () => { if (on && ac) document.hidden ? ac.suspend() : ac.resume(); });
   // Jei garsą lankytojas buvo įjungęs, jis vėl skambės nuo pirmo paspaudimo bet kur (be paspaudimo naršyklė neleidžia)
   if (wanted()) {
     btn.setAttribute('aria-pressed', 'true');
+    if (pill) { pill.setAttribute('aria-pressed', 'true'); pill.textContent = 'Išjungti garsą'; }
     const first = (e) => {
       removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true);
-      if (!btn.contains(e.target)) set(true);
-      else on = true; // paspaudė pačią širdelę – click išjungs
+      if (!btn.contains(e.target) && !pill?.contains(e.target)) set(true);
+      else on = true; // paspaudė pačią širdelę ar garso mygtuką – click išjungs
     };
     addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
   }

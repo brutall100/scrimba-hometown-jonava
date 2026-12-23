@@ -165,7 +165,7 @@ test('pradžia: oro efektas fone ir spaudžiamos dienos orų kortelėje', async 
   assert.equal(days.length, 4);
   assert.match(days[1], /data-fx="snow" data-fx-power="1.6"/);
   assert.match(days[1], /aria-pressed="false"/);
-  assert.match(home, /class="wx__toggle"/);
+  assert.match(home, /class="wx__btn wx__toggle"/);
 });
 
 test('pradžia: šaltis (−5° ir šalčiau) ir vėjas perduodami fono efektui, šalta diena pažymima', async () => {
@@ -419,6 +419,20 @@ test('garsas: įjungiamas paspaudus širdelę užraše „J♥nava“ pradžioje
   assert.match(page(out, 'index.html'), /<h1 class="hero__title">[\s\S]*?<button class="sound" type="button" aria-pressed="false" aria-label="Įjungti Jonavos garsą"[^>]*><svg class="heart"/);
   for (const p of ['renginiai/index.html', 'kur-pavalgyti/index.html']) assert.doesNotMatch(page(out, p), /class="[^"]*\bsound\b/, p);
   assert.ok(existsSync(join(out, 'js/garsas.js')));
+});
+
+test('garsas: atskiras aiškus mygtukas orų kortelėje šalia oro efekto (išjungus efektą garsą valdyti vis tiek galima)', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const home = page(out, 'index.html');
+  const ctl = home.match(/<div class="wx__ctl">[\s\S]*?<\/div>/)?.[0] ?? '';
+  assert.match(ctl, /<button type="button" class="wx__btn wx__toggle" hidden>Išjungti oro efektą<\/button>/);
+  // Garso mygtukas – be JavaScript paslėptas (garsą kuria naršyklė), su ta pačia būsena kaip širdelė
+  assert.match(ctl, /<button type="button" class="wx__btn wx__sound" aria-pressed="false" hidden>Įjungti garsą<\/button>/);
+  const js = readFileSync(join(out, 'js/garsas.js'), 'utf8');
+  assert.match(js, /\.wx__sound/);
+  const css = readFileSync(join(out, 'css/site.css'), 'utf8');
+  assert.doesNotMatch(css.match(/\.wx__btn \{[^}]*\}/)?.[0] ?? 'x', /backdrop-filter/);
 });
 
 test('renginiai į telefono kalendorių: visų renginių prenumerata, kuri atsinaujina pati', async () => {
