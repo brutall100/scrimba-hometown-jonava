@@ -309,7 +309,11 @@ if (hero && heroCanvas && card) {
   // Efektą galima išjungti (įsimenama) – ir pradžioje, ir visame puslapyje
   const toggle = card.querySelector('.wx__toggle');
   if (toggle) {
-    const label = () => { toggle.textContent = state.off ? 'Įjungti oro efektą' : 'Išjungti oro efektą'; };
+    // Mažas mygtukėlis kampe: tik ženkliukas, tekstas – ekrano skaitytuvui ir užvedus pelę
+    const label = () => {
+      const t = state.off ? 'Įjungti oro efektą' : 'Išjungti oro efektą';
+      toggle.setAttribute('aria-label', t); toggle.title = t; toggle.setAttribute('aria-pressed', String(state.off));
+    };
     toggle.hidden = false; label();
     toggle.addEventListener('click', () => {
       state.off = !state.off; label();

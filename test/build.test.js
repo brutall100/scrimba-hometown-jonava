@@ -165,7 +165,7 @@ test('pradžia: oro efektas fone ir spaudžiamos dienos orų kortelėje', async 
   assert.equal(days.length, 4);
   assert.match(days[1], /data-fx="snow" data-fx-power="1.6"/);
   assert.match(days[1], /aria-pressed="false"/);
-  assert.match(home, /class="wx__btn wx__toggle"/);
+  assert.match(home, /class="wx__toggle"/);
 });
 
 test('pradžia: šaltis (−5° ir šalčiau) ir vėjas perduodami fono efektui, šalta diena pažymima', async () => {
@@ -421,9 +421,10 @@ test('garso nėra (Aldas 2026-12-23): širdelė užraše – tik paveikslėlis; 
   assert.doesNotMatch(home, /class="[^"]*\bsound\b|wx__sound|garsą/);
   assert.ok(!existsSync(join(out, 'js/garsas.js')));
   assert.doesNotMatch(readFileSync(join(out, 'js/site.js'), 'utf8'), /garsas/);
-  assert.match(home, /<button type="button" class="wx__btn wx__toggle" hidden>Išjungti oro efektą<\/button>/);
+  // Oro efekto mygtukėlis – kampe, tik ženkliukas (tekstas – ekrano skaitytuvui ir užvedus pelę)
+  assert.match(home, /<button type="button" class="wx__toggle" aria-pressed="false" aria-label="Išjungti oro efektą" title="Išjungti oro efektą" hidden><\/button>/);
   const css = readFileSync(join(out, 'css/site.css'), 'utf8');
-  assert.match(css, /\.wx__btn \{[^}]*min-height: 1\.6rem[^}]*font: 600 \.7rem/);
+  assert.match(css, /\.wx__toggle \{[^}]*position: absolute; top: \.55rem; right: \.55rem;[^}]*width: 1\.6rem; height: 1\.6rem/);
   assert.doesNotMatch(css, /\.sound|wx__sound/);
 });
 
