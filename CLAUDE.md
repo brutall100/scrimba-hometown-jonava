@@ -90,7 +90,7 @@ Sąrašas – `src/site.config.js` (`projects`). Logotipai laikomi `public/img/p
 | Puslapių HTML (`html` šablonas viską escapina; `raw()` – tik patikimam) | `src/pages.js` |
 | Generavimas, sitemap, failų kopijavimas | `src/build.js` |
 | Stiliai / naršyklės JS | `public/css/site.css` / `public/js/site.js` (kiti JS kraunami dinamiškai) |
-| Oro efektai, garsas (garsą įjungia širdelė užraše „J♥nava“ **arba** atskiras mygtukas orų kortelėje `.wx__sound` – šalia „Išjungti oro efektą“; abu rodo tą pačią būseną, garsas nuo efekto nepriklauso) | `public/js/oras.js`, `public/js/garsas.js` |
+| Oro efektai (orų kortelėje – mažas mygtukas „Išjungti oro efektą“). Garso nėra – Aldas 2026-12-23 išėmė („visai nereikia“); širdelė užraše „J♥nava“ – tik paveikslėlis | `public/js/oras.js` |
 | Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
 | Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
 | Renginiai iš kelių šaltinių: JKC (`renginiai.js`), krepšinio klubas (`krepsinis.js`, su logotipu), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`), per kodą (`content/renginiai.json`); organizatorius – `eventOrg()`; tema – `eventKind()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |

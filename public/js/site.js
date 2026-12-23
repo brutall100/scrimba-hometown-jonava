@@ -7,7 +7,6 @@ const root = document.documentElement;
 // Oras pradžios ekrano fone ir „gyvi“ skaičiai (tik pradžios puslapyje)
 if ($('.hero__fx')) import('./oras.js');
 if ($('.hero__live')) import('./pulsas.js');
-if ($('.sound')) import('./garsas.js');
 if ($('#planas')) import('./savaitgalis.js');
 if ($('#quiz')) import('./zaidimas.js');
 if ($('#pranesimai')) import('./programele.js');

@@ -544,7 +544,7 @@ export function home(ctx) {
   </div>
   <div class="hero__inner wrap">
     <p class="hero__live"><span class="live-dot" aria-hidden="true"></span>Gyvai${ctx.updated ? html` · atnaujinta <time datetime="${ctx.updated.toISOString()}" data-ago>${agoText(ctx.now - ctx.updated)}</time>` : ''}</p>
-    <h1 class="hero__title"><span class="sr-only">Jonava</span><span aria-hidden="true">J</span><button class="sound" type="button" aria-pressed="false" aria-label="Įjungti Jonavos garsą" title="Paspauskite – išgirsite Jonavą">${HEART}</button><span aria-hidden="true">nava</span></h1>
+    <h1 class="hero__title"><span class="sr-only">Jonava</span><span aria-hidden="true">J${HEART}nava</span></h1>
     <div class="hero__pulse">
       <svg class="hero__river" viewBox="0 0 1240 200" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="${RIVER}"/><path class="hero__spark" pathLength="1" d="${RIVER}"/></svg>
     </div>
@@ -565,7 +565,7 @@ export function home(ctx) {
       const [dfx, dpower] = effect(d.code);
       return html`<li><button type="button" class="wx__day" data-fx="${dfx}" data-fx-power="${dpower}" data-frost="${d.max <= FROST ? 1 : 0}" data-date="${capitalize(day.weekday(d.date))}, ${day.long(d.date)}" data-temp="${fmtTemp(d.max)}" data-text="${d.text}" data-sub="Naktį ${fmtTemp(d.min)}" aria-pressed="false"><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></button></li>`;
     })}</ol>
-    <div class="wx__ctl">${fx ? raw('<button type="button" class="wx__btn wx__toggle" hidden>Išjungti oro efektą</button>') : ''}<button type="button" class="wx__btn wx__sound" aria-pressed="false" hidden>Įjungti garsą</button></div>
+    ${fx ? raw('<div class="wx__ctl"><button type="button" class="wx__btn wx__toggle" hidden>Išjungti oro efektą</button></div>') : ''}
   </aside>` : ''}
   <p class="hero__credit">${h ? html`Nuotrauka: ${h.author}` : html`Nuotrauka: <a href="https://commons.wikimedia.org/wiki/File:Jonavos_I_tvenkinys_-_panoramio.jpg"${NEW_TAB}>Aidas U.</a>, CC BY 3.0`}</p>
 </section>

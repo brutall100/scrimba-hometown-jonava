@@ -1,4 +1,4 @@
-// Ar Jonavoje šviečia saulė (apytiksliai, pagal saulės aukštį). Naudoja oro vaizdas ir oro garsas.
+// Ar Jonavoje šviečia saulė (apytiksliai, pagal saulės aukštį). Naudoja oro vaizdas.
 export const sunUp = (d = new Date()) => {
   const rad = Math.PI / 180, lat = 55.08 * rad;
   const dayOfYear = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;

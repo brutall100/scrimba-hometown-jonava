@@ -250,7 +250,7 @@ if (hero && heroCanvas && card) {
     hero.dataset.fxFrost = !state.off && (next.frost || next.kind === 'freezing') ? '1' : '';
     big.set(next);
     page?.set(next);
-    // Oro garsas (garsas.js) seka tą patį orą
+    // Kitiems (pvz., orų kortelei) – pranešimas apie rodomą orą
     document.dispatchEvent(new CustomEvent('oras', { detail: next }));
   };
 
