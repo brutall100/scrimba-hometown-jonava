@@ -1024,7 +1024,19 @@ test('savininko projektai – tik ten, kur natūraliai tinka, be sąrašo ir rek
   const ev = page(out, `renginiai/${list.match(/href="\/renginiai\/([^/"]+)\/"/)[1]}/index.html`);
   for (const html of [home, list, ev, page(out, 'naujienos/index.html'), page(out, 'viktorina/index.html')]) assert.doesNotMatch(html, /nuogasiela|palydekmane/);
   // Viktorina: po „Ar pažįsti Jonavą?“ – „Žaisti gyvai“ (tame pačiame lange, su šuoliu)
-  assert.match(home, /<a class="btn btn--line" href="https:\/\/viktorina\.live" data-jump="viktorina\.live">Žaisti gyvai/);
+  // Aldas 2026-12-22: šis vienas kvietimas – kortelė su viktorinos logotipu („gyvas bilietas“)
+  for (const html of [home, page(out, 'viktorina/index.html')]) {
+    const card = html.match(/<a class="livecard" href="https:\/\/viktorina\.live" data-jump="viktorina\.live">[\s\S]*?<\/a>/)?.[0] ?? '';
+    assert.match(card, /<img class="livecard__logo" src="[^"]*\/img\/projektai\/viktorina\.webp" alt="" width="144" height="144"/);
+    assert.match(card, /Gyvai/);
+    assert.match(card, /viktorina\.live/);
+    assert.match(card, /Žaisti su draugais/);
+    // Nuotraukų vėduoklė su klaustuku – puošmena (ekrano skaitytuvui nerodoma)
+    assert.match(html, /<div class="quizfan" aria-hidden="true">(?:<img [^>]*>){3}<span class="quizfan__q">\?<\/span><\/div>/);
+  }
+  assert.ok(existsSync(join(out, 'img/projektai/viktorina.webp')));
+  // Baigus viktoriną – ta pati kortelė (nukopijuojama iš pradžios)
+  assert.match(page(out, 'js/zaidimas.js'), /querySelector\('\.livecard'\)\?\.cloneNode\(true\)/);
   // Renginio puslapis: viena tyli eilutė, be logotipo ir programėlės pavadinimo – kur veda, pasako tik šuolis
   assert.match(ev, /<p class="buddy">Nėra su kuo eiti\? <a href="https:\/\/play\.google\.com\/store\/apps\/details\?id=lt\.pasitusinam\.app" data-jump="Pasitūsinam">Rask kompaniją šiam vakarui<\/a><\/p>/);
   assert.doesNotMatch(ev, /img\/projektai/);
