@@ -40,6 +40,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     { name: 'krepsinis', fetchData: await load('krepsinis') },
     { name: 'naujienos', fetchData: await load('naujienos') },
     { name: 'orai', fetchData: await load('orai') },
+    { name: 'neris', fetchData: await load('neris') },
     { name: 'maistas', fetchData: await load('maistas'), everyHours: 24 },
     { name: 'statistika', fetchData: await load('statistika'), everyHours: 24 },
     // Nuotraukos iš valdymo panelės – tik kai nurodytas galerija.json adresas

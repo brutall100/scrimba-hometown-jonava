@@ -91,6 +91,7 @@ Sąrašas – `src/site.config.js` (`projects`). Logotipai laikomi `public/img/p
 | Generavimas, sitemap, failų kopijavimas | `src/build.js` |
 | Stiliai / naršyklės JS | `public/css/site.css` / `public/js/site.js` (kiti JS kraunami dinamiškai) |
 | Oro efektai (orų kortelės dešiniame viršutiniame kampe – mažas apvalus mygtukėlis tik su debesėliu; išjungus – perbrauktas; tekstas – `aria-label`/`title`). Garso nėra – Aldas 2026-12-23 išėmė („visai nereikia“); širdelė užraše „J♥nava“ – tik paveikslėlis | `public/js/oras.js` |
+| Neries eilutė orų kortelėje („Neris šiandien: 123 cm, kyla ↑, vanduo 3,8 °C“): matuoklis `jonavos-vms` (api.meteo.lt, CC BY-SA 4.0 – šaltinis poraštėje „Orai ir Neris: LHMT“); lygis – nuo matuoklio nulio, ne gylis; kryptis – per 6 val. (≥ 2 cm); senesnis nei 6 val. matavimas nerodomas | `src/fetch/neris.js`, `src/pages.js` (`riverLine`) |
 | Vietos, maršrutai, viktorina | `content/vietos.json`, `content/marsrutai.json`, `content/viktorina.json` |
 | Duomenų parsiuntimas | `src/fetch/*.js`, `src/update.js` |
 | Renginiai iš kelių šaltinių: JKC (`renginiai.js`), krepšinio klubas (`krepsinis.js`, su logotipu), ticketmarket.lt (`ticketmarket.js`, be plakatų), panelė (`data/renginiai-panele.json`), per kodą (`content/renginiai.json`); organizatorius – `eventOrg()`; tema – `eventKind()` | `src/fetch/*.js`, `src/build.js` (`allEvents`), `src/pages.js` |
