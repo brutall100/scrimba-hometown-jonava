@@ -91,7 +91,10 @@ test('pradžioje rodoma juosta „Jonava skaičiais“ (ir su atsargine kopija)'
   const home = page(out, 'index.html');
   assert.match(home, /Jonava skaičiais/);
   assert.match(home, /41\s382/);
-  assert.match(home, /Lietuvos statistikos departamentas/);
+  // Šaltinis – ne po skaičiais, o poraštėje „Iš kur informacija“ (Aldas 2026-12-27)
+  const stats = home.match(/<section class="section stats"[\s\S]*?<\/section>/)[0];
+  assert.doesNotMatch(stats, /Šaltinis|statistikos departamentas|stats__src/);
+  assert.match(home, /<footer[\s\S]*<li>Jonava skaičiais: <a href="https:\/\/osp\.stat\.gov\.lt"[^>]*>Lietuvos statistikos departamentas<\/a> \(viso rajono, atnaujinama kartą per metus\)<\/li>/);
 });
 
 test('galerija: puslapis, juosta pradžioje ir meniu punktas, kai yra nuotraukų', async () => {

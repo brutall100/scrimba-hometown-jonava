@@ -141,6 +141,7 @@ ${body}
         <li>Renginiai ir plakatai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a>, <a href="https://www.ticketmarket.lt/lt/miestas/Jonava"${NEW_TAB}>ticketmarket.lt</a>${otherSites(ctx).filter((o) => o.site !== 'ticketmarket.lt').map((o) => html`, <a href="${safeUrl(o.home)}"${NEW_TAB}>${o.site}</a>`)}</li>
         <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a>, <a href="https://www.bcjonavahipocredit.lt/naujienos"${NEW_TAB}>BC Jonava Hipocredit</a></li>
         <li>Orai ir Neris: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
+        <li>Jonava skaičiais: <a href="https://osp.stat.gov.lt"${NEW_TAB}>Lietuvos statistikos departamentas</a> (viso rajono, atnaujinama kartą per metus)</li>
         <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a></li>
         <li>Nuotraukos: <a href="https://commons.wikimedia.org"${NEW_TAB}>Wikimedia Commons</a> ir jonaviečiai, autoriai nurodyti prie nuotraukų</li>
       </ul>
@@ -403,7 +404,6 @@ function statsBand(st) {
       <dd class="stat__value">${i.value}</dd>
       ${i.extra ? html`<dd class="stat__extra">${i.extra}</dd>` : ''}
     </div>`)}</dl>
-    <p class="stats__src">Šaltinis: <a href="https://osp.stat.gov.lt"${NEW_TAB}>Lietuvos statistikos departamentas</a>. Skaičiai atnaujinami kartą per metus. Gimimai, mirtys ir santuokos – viso Jonavos rajono.</p>
   </div>
 </section>`;
 }
