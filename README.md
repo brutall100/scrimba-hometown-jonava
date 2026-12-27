@@ -31,6 +31,7 @@ Lankytojas gauna jau paruoštą puslapį, todėl viskas atsidaro greitai, o serv
 src/fetch/renginiai.js  ← jkc.lt/renginiai (+ naujų renginių puslapiai, ne daugiau 8 per kartą; žinomi imami iš ankstesnių duomenų)
 src/fetch/naujienos.js  ← Jonavos žinios ir Jonavos naujienos (RSS)
 src/fetch/orai.js       ← api.meteo.lt (LHMT)
+src/fetch/neris.js      ← api.meteo.lt (LHMT) – Neries lygis ir vandens temperatūra Jonavoje
 src/fetch/maistas.js    ← OpenStreetMap (kartą per parą)
 src/fetch/statistika.js ← Lietuvos statistikos departamentas (kartą per parą)
 src/fetch/galerija.js   ← galerija.json iš Cloudflare R2 (jei nurodytas GALLERY_URL)
@@ -97,7 +98,7 @@ Kaip įjungti serveryje su Cloudflare R2: [docs/diegimas.md](docs/diegimas.md), 
 
 - Renginiai: [Jonavos kultūros centras](https://www.jkc.lt/renginiai). Rodomas pavadinimas, laikas, kaina, plakatas (iš jkc.lt) ir tik aprašymo pradžia (pirma pastraipa, iki 300 ženklų) su nuoroda „Skaityti visą aprašymą – jkc.lt“.
 - Naujienos: [Jonavos žinios](https://www.jonavoszinios.lt), [Jonavos naujienos](https://www.jonavosnaujienos.lt). Rodoma antraštė, trumpa ištrauka iš RSS ir nuoroda; portalų nuotraukų nerodome.
-- Orai: [LHMT](https://api.meteo.lt).
+- Orai ir Neris: [LHMT](https://api.meteo.lt).
 - Kavinės ir žemėlapis: © [OpenStreetMap](https://www.openstreetmap.org/copyright) bendraautoriai (ODbL). Užrašas yra ir prie kavinių kortelių žemėlapių.
 - Nuotraukos: [Wikimedia Commons](https://commons.wikimedia.org), autoriai ir licencijos nurodyti prie kiekvienos nuotraukos. Galerijos nuotraukos – jas atsiuntusių žmonių.
 - Veidų paieška: YuNet modelis iš [OpenCV Zoo](https://github.com/opencv/opencv_zoo) (MIT). Bandymų nuotrauka – NASA (vieša nuosavybė).

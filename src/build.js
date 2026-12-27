@@ -8,6 +8,7 @@ import { sameEvent } from './util.js';
 import * as pages from './pages.js';
 import { routes } from './marsrutai.js';
 import { plan } from './pranesimai.js';
+import { riverNow } from './fetch/neris.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -79,6 +80,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     version: assetVersion(),
     updated: lastOk ? new Date(lastOk) : null,
     weather: d('orai.json', null),
+    river: riverNow(d('neris.json', null), now),
     events: allEvents(d('renginiai.json', []), [...d('krepsinis.json', []), ...d('ticketmarket.json', []), ...d('renginiai-panele.json', []), ...readJson(contentEvents, [])])
       .filter((e) => e.date > today || (e.date === today && (!e.time || e.time.slice(0, 5) >= cutoff))).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
     news: d('naujienos.json', []),

@@ -6,6 +6,14 @@ import { effect, FROST } from './fetch/orai.js';
 import { vilnius, pulse, phase, agoText } from './gyvai.js';
 import { newsTopic, pickIllustration } from './temos.js';
 
+// Neries eilutė orų kortelėje: „Neris šiandien: 123 cm, kyla ↑, vanduo 3,8 °C“
+const TREND = { up: ['kyla', '↑'], down: ['slūgsta', '↓'], same: ['nesikeičia'] };
+const ltNumber = (n) => String(n).replace('-', '−').replace('.', ',');
+const riverLine = ({ level, temp, trend }) => {
+  const [word, arrow] = TREND[trend] ?? [];
+  return html`<p class="wx__river">Neris šiandien: <b>${ltNumber(level)} cm</b>${word ? html`, ${word}` : ''}${arrow ? html` <span aria-hidden="true">${arrow}</span>` : ''}${temp == null ? '' : html`, vanduo ${ltNumber(temp)} °C`}</p>`;
+};
+
 export const u = (p = '/') => `${cfg.basePath}${p}`;
 
 // ---------- Piktogramos (vienodo storio linijos) ----------
@@ -132,7 +140,7 @@ ${body}
       <ul>
         <li>Renginiai ir plakatai: <a href="https://www.jkc.lt/renginiai"${NEW_TAB}>Jonavos kultūros centras</a>, <a href="https://www.ticketmarket.lt/lt/miestas/Jonava"${NEW_TAB}>ticketmarket.lt</a>${otherSites(ctx).filter((o) => o.site !== 'ticketmarket.lt').map((o) => html`, <a href="${safeUrl(o.home)}"${NEW_TAB}>${o.site}</a>`)}</li>
         <li>Naujienos: <a href="https://www.jonavoszinios.lt"${NEW_TAB}>Jonavos žinios</a>, <a href="https://www.jonavosnaujienos.lt"${NEW_TAB}>Jonavos naujienos</a>, <a href="https://www.bcjonavahipocredit.lt/naujienos"${NEW_TAB}>BC Jonava Hipocredit</a></li>
-        <li>Orai: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
+        <li>Orai ir Neris: <a href="https://www.meteo.lt"${NEW_TAB}>LHMT</a></li>
         <li>Kavinės ir žemėlapis: <a href="https://www.openstreetmap.org/copyright"${NEW_TAB}>© OpenStreetMap</a></li>
         <li>Nuotraukos: <a href="https://commons.wikimedia.org"${NEW_TAB}>Wikimedia Commons</a> ir jonaviečiai, autoriai nurodyti prie nuotraukų</li>
       </ul>
@@ -561,6 +569,7 @@ export function home(ctx) {
       <p class="wx__temp">${fmtTemp(w.now.temp)}</p>
       <p class="wx__text">${w.now.text}<span>Jaučiasi kaip ${fmtTemp(w.now.feels)} · vėjas ${w.now.wind} m/s</span></p>
     </div>
+    ${ctx.river ? riverLine(ctx.river) : ''}
     <ol class="wx__days">${w.days.slice(1, 5).map((d) => {
       const [dfx, dpower] = effect(d.code);
       return html`<li><button type="button" class="wx__day" data-fx="${dfx}" data-fx-power="${dpower}" data-frost="${d.max <= FROST ? 1 : 0}" data-date="${capitalize(day.weekday(d.date))}, ${day.long(d.date)}" data-temp="${fmtTemp(d.max)}" data-text="${d.text}" data-sub="Naktį ${fmtTemp(d.min)}" aria-pressed="false"><span>${day.weekdayShort(d.date)}</span>${icon(`w-${d.icon}`, 'wx__mini')}<span>${fmtTemp(d.max)}<small>${fmtTemp(d.min)}</small></span></button></li>`;
