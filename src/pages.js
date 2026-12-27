@@ -105,7 +105,7 @@ ${SPRITE}
       <ul>${nav.map(([href, label]) => html`<li><a href="${u(href)}"${path.startsWith(href) ? raw(' aria-current="page"') : ''}>${label}</a></li>`)}</ul>
     </nav>
     <a class="iconbtn gear" href="${cfg.adminUrl}" rel="nofollow" aria-label="Valdymo skydas" title="Valdymo skydas">${icon('i-gear')}</a>
-    <a class="iconbtn bell" href="${u('/programele/#pranesimai')}" aria-label="Pranešimai: įjungti ar išjungti" title="Pranešimai">${icon('i-bell')}</a>
+    <a class="iconbtn bell" href="${u('/programele/#pranesimai')}" aria-label="Pranešimai: įjungti ar išjungti" title="Pranešimai">${icon('i-bell')}<span class="bell__n" hidden></span></a>
     <button class="iconbtn theme" type="button" aria-label="Keisti šviesų ar tamsų režimą">${icon('i-moon', 'icon theme__moon')}${icon('i-sun', 'icon theme__sun')}</button>
     <button class="iconbtn menu" type="button" aria-expanded="false" aria-controls="meniu" aria-label="Atidaryti meniu">${icon('i-menu', 'icon menu__open')}${icon('i-close', 'icon menu__close')}</button>
   </div>

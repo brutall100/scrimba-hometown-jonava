@@ -40,7 +40,7 @@ cd admin && npm test     # panelės testai
 - Duomenų neištrinti, `.env` nekeisti be leidimo. `data/`, `admin/data/`, `dist/` – niekada necommit'inti.
 - Raktai ir slaptažodžiai (Cloudflare, Gemini) – niekada į pokalbį, git ar žurnalus.
 - Panelės (`admin/`) spalvų nekeisti.
-- Naršyklėje veikiantys moduliai (`src/hours.js`, `gyvai.js`, `planas.js`, `viktorina.js`, `sw.js`) kopijuojami į `dist/js` – jie turi likti gryni: be Node modulių, importuoti gali tik vienas kitą (pvz. `planas.js` → `hours.js`).
+- Naršyklėje veikiantys moduliai (`src/hours.js`, `gyvai.js`, `planas.js`, `viktorina.js`, `sw.js`, `dezute.js`) kopijuojami į `dist/js` – jie turi likti gryni: be Node modulių, importuoti gali tik vienas kitą (pvz. `planas.js` → `hours.js`).
 
 ## Našumas (yra testai)
 
@@ -109,6 +109,7 @@ Sąrašas – `src/site.config.js` (`projects`). Logotipai laikomi `public/img/p
 | Savaitgalio planas: laikrodis iki savaitgalio; laikraštis „Šį savaitgalį J♥navoje“ (kiekvienai dienai vieta, pietūs, renginys – tą dieną visiems vienodas); „Pritaikyti man“ – 3 klausimai (diena, su kuo, nuotaika); rezultatas – dienos juosta (kompiuteryje gulsčia, telefone stati); vienam – Pasitūsinam | `src/planas.js` (`makePlan`, `prefs`, `weekendPaper`, `untilWeekend`), `public/js/savaitgalis.js` |
 | Miesto pulsas (renginiai, šventės, naujienos, orai) | `src/gyvai.js`, šventės – `content/sventes.json` |
 | Programėlė (PWA): manifestas, „variklis“, puslapis `/programele/` | `src/sw.js`, `src/pages.js`, `public/js/programele.js` |
+| Pranešimų dėžutė (Aldas 2026-12-27: ant ikonos „1“, o atidarius per ikoną žinutės nesimato): variklis gautą pranešimą įsimena (atmintinė `pranesimai-dezute`, iki 10, kepant `src/dezute.js` įdedamas į `sw.js`); ant varpelio viršuje – oranžinis skaičiukas, paspaudus – sąrašas; atidarius – visi perskaityti, pranešimai juostoje uždaromi (dingsta ir Android skaičiukas ant ikonos). Tuščia – varpelis veda į nustatymus. `setAppBadge` variklyje **nenaudoti** – nulaužia Chromium (išmatuota) | `src/dezute.js`, `src/sw.js`, `public/js/varpelis.js` |
 | Naujienų temos (svetainė ir panelė) ir nuotrauka prie naujienos: vieta → temos nuotrauka iš panelės („Naujienų tema“) → temos kortelė | `src/temos.js`, `src/pages.js` (`newsPictures`) |
 | Pranešimai: ką siųsti (svetainė → `dist/pranesimai.json`) | `src/pranesimai.js` |
 | Pranešimai: prenumeratos, siuntėjas, šifravimas | `admin/src/pranesimai.js`, `admin/src/webpush.js` |

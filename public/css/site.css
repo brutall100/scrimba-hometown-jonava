@@ -1043,3 +1043,19 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .appx__state { font-weight: 600; }
 .appx__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
 .appx__note { font-size: .85rem; color: var(--ink-2); }
+
+/* Varpelis: neperskaitytų pranešimų skaičiukas ir sąrašas */
+.bell { position: relative; }
+.bell__n { position: absolute; top: 4px; right: 3px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px; background: var(--amber); color: var(--amber-ink); font: 800 .66rem/1 var(--sans); box-shadow: 0 0 0 2px var(--paper); }
+.bell__n[hidden] { display: none; }
+.dezute { position: absolute; top: calc(100% - 6px); right: max(.75rem, calc((100vw - var(--wrap)) / 2)); z-index: 60; width: min(22rem, calc(100vw - 1.5rem)); max-height: min(70vh, 32rem); overflow: auto; padding: .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.dezute__h { margin: 0 0 .4rem; font: 700 1.05rem var(--display); }
+.dezute__list { margin: 0; padding: 0; list-style: none; }
+.dezute__item + .dezute__item { border-top: 1px solid var(--line); }
+.dezute__item a { display: grid; gap: .15rem; padding: .6rem .4rem; border-radius: 10px; color: inherit; text-decoration: none; }
+.dezute__item a:hover { background: var(--paper-2); }
+.dezute__item b { font-size: .95rem; }
+.dezute__item span { color: var(--ink-2); font-size: .88rem; line-height: 1.35; }
+.dezute__item time { color: var(--ink-2); font-size: .75rem; }
+.dezute__item.is-new b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .4rem; border-radius: 50%; background: var(--amber); vertical-align: .1em; }
+.dezute__set { display: block; margin-top: .4rem; padding: .5rem .4rem 0; border-top: 1px solid var(--line); color: var(--river); font-weight: 600; font-size: .88rem; }

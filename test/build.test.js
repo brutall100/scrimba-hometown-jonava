@@ -428,6 +428,25 @@ test('garso nėra (Aldas 2026-12-23): širdelė užraše – tik paveikslėlis; 
   assert.doesNotMatch(css, /\.sound|wx__sound/);
 });
 
+test('pranešimų dėžutė: variklis įsimena gautus pranešimus ir rodo skaičiuką; varpelis – su sąrašu', async () => {
+  const { data, out } = setup();
+  await build({ dataDir: data, outDir: out, now: new Date('2026-12-11T08:00:00Z') });
+  const sw = readFileSync(join(out, 'sw.js'), 'utf8');
+  assert.match(sw, /function addItem\(/, 'dėžutės funkcijos įdėtos į variklį');
+  assert.doesNotMatch(sw, /^export /m);
+  assert.match(sw, /'pranesimai-dezute'/);
+  // Skaičiuką ant ikonos Android rodo pagal pranešimus juostoje; setAppBadge variklyje nulaužia Chromium (išmatuota) – nenaudojam
+  assert.doesNotMatch(sw, /setAppBadge/);
+  assert.match(sw, /postMessage\(\{ type: 'dezute' \}\)/);
+  assert.ok(existsSync(join(out, 'js/dezute.js')) && existsSync(join(out, 'js/varpelis.js')));
+  assert.match(readFileSync(join(out, 'js/varpelis.js'), 'utf8'), /getNotifications[\s\S]*n\.close\(\)/);
+  assert.match(readFileSync(join(out, 'js/site.js'), 'utf8'), /import\('\.\/varpelis\.js'\)/);
+  // Dėžutės atmintinės variklis neištrina (ji ne „jonava-…“)
+  assert.doesNotMatch(sw, /'jonava-dezute/);
+  const home = page(out, 'index.html');
+  assert.match(home, /<a class="iconbtn bell" href="\/programele\/#pranesimai"[^>]*>[\s\S]*?<span class="bell__n" hidden><\/span><\/a>/);
+});
+
 test('renginiai į telefono kalendorių: visų renginių prenumerata, kuri atsinaujina pati', async () => {
   const { data, out } = setup();
   await build({ dataDir: data, outDir: out, now: new Date('2026-12-10T08:00:00Z') });

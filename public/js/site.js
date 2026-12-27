@@ -15,6 +15,8 @@ if ($('#pranesimai')) import('./programele.js');
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const base = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
   navigator.serviceWorker.register(`${base}/sw.js`).catch(() => {});
+  // Varpelis: gauti pranešimai ir jų skaičiukas
+  if ($('.bell') && 'caches' in window) import('./varpelis.js');
 }
 addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();

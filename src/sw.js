@@ -57,10 +57,22 @@ self.addEventListener('fetch', (e) => {
 });
 
 // ---------- Pranešimai ----------
+// Dėžutė: pranešimai įsimenami, kad juos būtų galima pamatyti ir programėlėje (varpelis viršuje)
+const boxKey = () => `${self.registration.scope}__dezute.json`;
+async function readBox() {
+  try { const r = await (await caches.open(DEZUTE)).match(boxKey()); return r ? await r.json() : []; } catch { return []; }
+}
+async function saveBox(list) {
+  await (await caches.open(DEZUTE)).put(boxKey(), new Response(JSON.stringify(list), { headers: { 'content-type': 'application/json' } }));
+  // Skaičiuką ant ikonos Android rodo pats – pagal pranešimus juostoje (ženkliuko API variklyje nulaužia Chromium – išmatuota)
+  for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'dezute' });
+}
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Jonava', {
+  const remember = readBox().then((list) => saveBox(addItem(list, { ...d, url: d.url || `${BASE}/` }, new Date().toISOString()))).catch(() => {});
+  e.waitUntil(Promise.all([remember, self.registration.showNotification(d.title || 'Jonava', {
     body: d.body || '',
     icon: `${BASE}/img/icons/icon-192.png`,
     badge: `${BASE}/img/icons/badge-96.png`,
@@ -68,11 +80,14 @@ self.addEventListener('push', (e) => {
     lang: 'lt',
     data: { url: d.url || `${BASE}/` },
     actions: [{ action: 'atidaryti', title: 'Atidaryti' }, { action: 'isjungti', title: 'Išjungti pranešimus' }],
-  }));
+  })]));
 });
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  // Paspaustas pranešimas – perskaitytas ir dėžutėje
+  const id = e.notification.tag || `${e.notification.title}|${e.notification.body}`;
+  e.waitUntil(readBox().then((list) => saveBox(markRead(list, id))).catch(() => {}));
   const target = new URL(e.action === 'isjungti' ? `${BASE}/programele/#pranesimai` : e.notification.data?.url || `${BASE}/`, location.origin).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     for (const c of list) if (c.url === target && 'focus' in c) return c.focus();

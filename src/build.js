@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 function assetVersion() {
   const h = createHash('sha1');
   const files = [join(ROOT, 'public/css/site.css'), ...readdirSync(join(ROOT, 'public/js')).filter((f) => f.endsWith('.js')).sort().map((f) => join(ROOT, 'public/js', f)),
-    ...['hours', 'gyvai', 'planas', 'viktorina', 'sw'].map((f) => join(ROOT, `src/${f}.js`))];
+    ...['hours', 'gyvai', 'planas', 'viktorina', 'sw', 'dezute'].map((f) => join(ROOT, `src/${f}.js`))];
   for (const f of files) if (existsSync(f)) h.update(readFileSync(f));
   return BigInt(`0x${h.digest('hex').slice(0, 12)}`).toString(36).padStart(8, '0').slice(-8);
 }
@@ -128,6 +128,7 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   cpSync(join(ROOT, 'src/hours.js'), join(outDir, 'js/hours.js'));
   cpSync(join(ROOT, 'src/gyvai.js'), join(outDir, 'js/gyvai.js'));
   cpSync(join(ROOT, 'src/planas.js'), join(outDir, 'js/planas.js'));
+  cpSync(join(ROOT, 'src/dezute.js'), join(outDir, 'js/dezute.js'));
   cpSync(join(ROOT, 'src/viktorina.js'), join(outDir, 'js/viktorina.js'));
 
   const write = (path, content) => {
@@ -155,7 +156,9 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
   write('404.html', pages.notFound(ctx));
   // Programėlė: manifestas, „variklis“ (svetainės šaknyje – kad apimtų visus puslapius) ir puslapis be interneto
   write('manifest.webmanifest', pages.manifest());
-  write('sw.js', `const BASE = '${cfg.basePath}';\n${readFileSync(join(ROOT, 'src/sw.js'), 'utf8')}`);
+  // Variklis – klasikinis scenarijus (be import): pranešimų dėžutės funkcijos įdedamos į jį
+  const dezute = readFileSync(join(ROOT, 'src/dezute.js'), 'utf8').replace(/^export /gm, '');
+  write('sw.js', `const BASE = '${cfg.basePath}';\n${dezute}\n${readFileSync(join(ROOT, 'src/sw.js'), 'utf8')}`);
   write('neprisijungus.html', pages.offlinePage(ctx));
   write('programele/index.html', pages.appPage(ctx));
   write('pranesimai.json', JSON.stringify({ generated: now.toISOString(), items: plan({ now, events: ctx.events, holidays: ctx.holidays, news: ctx.news, weather: ctx.weather }) }, null, 1));
