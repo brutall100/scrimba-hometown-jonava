@@ -1040,7 +1040,7 @@ test('savininko projektai – tik ten, kur natūraliai tinka, be sąrašo ir rek
   for (const html of [home, page(out, 'viktorina/index.html')]) {
     const card = html.match(/<a class="livecard" href="https:\/\/viktorina\.live" data-jump="viktorina\.live">[\s\S]*?<\/a>/)?.[0] ?? '';
     assert.match(card, /<img class="livecard__logo" src="[^"]*\/img\/projektai\/viktorina\.webp" alt="" width="144" height="144"/);
-    assert.match(card, /Gyvai/);
+    assert.doesNotMatch(card, /Gyvai|livecard__on/); // Aldas 2026-12-27: rausvo „Gyvai“ nereikia
     assert.match(card, /viktorina\.live/);
     assert.match(card, /Žaisti su draugais/);
     // Nuotraukų vėduoklė su klaustuku – puošmena (ekrano skaitytuvui nerodoma)

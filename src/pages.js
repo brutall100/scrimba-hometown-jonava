@@ -167,7 +167,7 @@ const liveCard = () => {
   const url = cfg.quizLiveUrl, host = url.replace(/^https?:\/\//, '');
   return url ? html`<a class="livecard" href="${url}" data-jump="${host}">
   <img class="livecard__logo" src="${u('/img/projektai/viktorina.webp')}" alt="" width="144" height="144" loading="lazy" decoding="async">
-  <span class="livecard__text"><span class="livecard__top"><span class="livecard__on">Gyvai</span> ${host}</span><span class="livecard__title">Žaisti su draugais</span></span>
+  <span class="livecard__text"><span class="livecard__top">${host}</span><span class="livecard__title">Žaisti su draugais</span></span>
   <span class="livecard__go" aria-hidden="true">${icon('i-arrow')}</span>
 </a>` : '';
 };

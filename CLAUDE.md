@@ -71,7 +71,7 @@ Aldas turi ir kitų projektų. Juos siejame **subtiliai**: nuoroda atsiranda tik
 
 | Projektas | Kas tai | Kur susieta |
 |---|---|---|
-| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina su prizais; Android programėlė `lt.viktorina.live` | Po „Ar pažįsti Jonavą?“ (pradžioje, `/viktorina/` ir prie rezultato) – kortelė „Gyvai · viktorina.live / Žaisti su draugais“ **su logotipu** (`liveCard()`; Aldas 2026-12-22 – vienintelė išimtis iš „be logotipų“) |
+| viktorina.live | „Protmūšis gyvai“ – interaktyvi viktorina su prizais; Android programėlė `lt.viktorina.live` | Po „Ar pažįsti Jonavą?“ (pradžioje, `/viktorina/` ir prie rezultato) – kortelė „viktorina.live / Žaisti su draugais“ **su logotipu** (be rausvo „Gyvai“ – Aldas 2026-12-27) (`liveCard()`; Aldas 2026-12-22 – vienintelė išimtis iš „be logotipų“) |
 | Pasitūsinam | Android programėlė `lt.pasitusinam.app` (Google Play): rask kompaniją šiandienos planams – žmonės netoliese, „Noriu prisijungti“; 20+. Svetainė pasitusinam.lt dar neveikia | Tyli eilutė „Nėra su kuo eiti? Rask kompaniją šiam vakarui“ renginio puslapyje; savaitgalio plane atsakius „Vienas“ |
 | nuogasiela.lt | „Nuoga Siela“ – anoniminė erdvė išsilieti. Programėlė `lt.nuogasiela.app` dar tik vidiniame testavime | Niekur – miesto gide natūralios vietos nėra |
 | palydekmane.lt | „Palydėk mane“ – dainos ir žodžiai savo atsisveikinimui | Niekur – miesto gide natūralios vietos nėra |

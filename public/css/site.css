@@ -663,15 +663,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .livecard__logo { flex: none; width: 60px; height: 60px; border-radius: 13px; }
 .livecard__text { display: grid; gap: .3rem; flex: 1; min-width: 0; }
 .livecard__top { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; font: 600 .88rem/1.2 var(--sans); color: #e6c78d; overflow-wrap: anywhere; }
-.livecard__on { display: inline-flex; align-items: center; gap: .35rem; color: #ffa095; font-weight: 700; }
-.livecard__on::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ff5a4a; }
 .livecard__title { font: 700 1.15rem/1.15 var(--sans); }
 .livecard__go { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #e8b75c; color: #1d1508; transition: transform .4s var(--ease); }
 .livecard:hover .livecard__go { transform: translateX(3px); }
-@media (prefers-reduced-motion: no-preference) {
-  .livecard__on::before { animation: live-dot 1.8s ease-in-out infinite; }
-  @keyframes live-dot { 50% { opacity: .35; transform: scale(.7); } }
-}
 @media (hover: hover) {
   .quizfan:hover img:nth-child(1) { transform: rotate(-13deg) translate(-5%, 4%); }
   .quizfan:hover img:nth-child(3) { transform: rotate(13deg) translate(5%, 4%); }
