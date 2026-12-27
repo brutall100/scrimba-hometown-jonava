@@ -941,6 +941,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .stat:first-child .stat__value { color: var(--river); }
 .stat__label { font-weight: 600; line-height: 1.35; }
 .stat__extra { margin: 0; font-size: .88rem; color: var(--ink-2); }
+.stat__rank { margin: .25rem 0 0; font-weight: 600; line-height: 1.35; }
+.stat__rank b { display: inline-block; margin-right: .2rem; padding: .05rem .5rem; border-radius: 99px; background: var(--amber); color: var(--amber-ink); font-weight: 800; }
+.stat__rank span { display: block; margin-top: .2rem; font-weight: 400; font-size: .85rem; color: var(--ink-2); }
 @media (min-width: 900px) {
   .stats__row { grid-template-columns: 1.4fr repeat(4, 1fr); }
   .stat, .stat:nth-child(odd), .stat:nth-child(even) { padding: 1.6rem 1.5rem; border-right: 1px solid var(--line); border-bottom: 0; }

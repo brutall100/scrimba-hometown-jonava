@@ -88,6 +88,8 @@ export async function build({ dataDir = join(ROOT, 'data'), outDir = join(ROOT, 
     food: d('maistas.json', null) ?? readJson(join(ROOT, 'content/maistas-atsarginis.json'), []),
     stats: d('statistika.json', null) ?? readJson(join(ROOT, 'content/statistika-atsarginis.json'), null),
     places: readJson(join(ROOT, 'content/vietos.json'), []),
+    // Jonavos vieta tarp Lietuvos miestų pagal gyventojų skaičių (atnaujinama ranka kartą per metus)
+    cityRank: readJson(join(ROOT, 'content/miestai.json'), null),
     holidays: readJson(join(ROOT, 'content/sventes.json'), []),
     gallery: mergeGallery(d('galerija.json', null), readJson(localGallery, null)),
     hero: d('galerija.json', null)?.hero ?? null,

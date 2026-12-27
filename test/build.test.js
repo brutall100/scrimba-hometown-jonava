@@ -91,6 +91,8 @@ test('pradžioje rodoma juosta „Jonava skaičiais“ (ir su atsargine kopija)'
   const home = page(out, 'index.html');
   assert.match(home, /Jonava skaičiais/);
   assert.match(home, /41\s382/);
+  // Miesto vieta Lietuvoje pagal gyventojų skaičių (content/miestai.json) – didžiajame bloke po „Mieste – …“
+  assert.match(home, /Mieste – 26\u00a0319<\/dd>\s*<dd class="stat__rank"><b>9-as<\/b> pagal dydį Lietuvos miestas iš 103 <span>po Mažeikių, prieš Uteną<\/span><\/dd>/);
   // Šaltinis – ne po skaičiais, o poraštėje „Iš kur informacija“ (Aldas 2026-12-27)
   const stats = home.match(/<section class="section stats"[\s\S]*?<\/section>/)[0];
   assert.doesNotMatch(stats, /Šaltinis|statistikos departamentas|stats__src/);

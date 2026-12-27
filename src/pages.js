@@ -388,9 +388,12 @@ const change = (s) => {
   const d = s.value - s.prev;
   return d === 0 ? 'Tiek pat, kiek prieš metus' : `${num(d)} ${d > 0 ? 'daugiau' : 'mažiau'} nei prieš metus`;
 };
-function statsBand(st) {
+// „9-as pagal dydį Lietuvos miestas iš 103“ (tik tinkami skaičiai)
+const rankLine = (r) => (Number.isInteger(r?.rank) && Number.isInteger(r?.of) && r.rank > 0 && r.rank <= r.of
+  ? html`<dd class="stat__rank"><b>${r.rank}-as</b> pagal dydį Lietuvos miestas iš ${r.of}${r.after && r.before ? html` <span>po ${r.after}, prieš ${r.before}</span>` : ''}</dd>` : '');
+function statsBand(st, rank) {
   const items = [
-    st.gyventojai && { value: num(st.gyventojai.value), label: `gyventojų rajone ${st.gyventojai.year} m. pradžioje`, extra: st.gyventojaiMieste ? `Mieste – ${num(st.gyventojaiMieste.value)}` : change(st.gyventojai) },
+    st.gyventojai && { value: num(st.gyventojai.value), label: `gyventojų rajone ${st.gyventojai.year} m. pradžioje`, extra: st.gyventojaiMieste ? `Mieste – ${num(st.gyventojaiMieste.value)}` : change(st.gyventojai), rank: st.gyventojaiMieste ? rankLine(rank) : '' },
     st.gimusieji && { value: num(st.gimusieji.value), label: `gimė ${st.gimusieji.year} m.`, extra: change(st.gimusieji) },
     st.mirusieji && { value: num(st.mirusieji.value), label: `mirė ${st.mirusieji.year} m.`, extra: change(st.mirusieji) },
     st.santuokos && { value: num(st.santuokos.value), label: `santuokos ${st.santuokos.year} m.`, extra: change(st.santuokos) },
@@ -402,7 +405,7 @@ function statsBand(st) {
     <dl class="stats__row">${items.map((i) => html`<div class="stat">
       <dt class="stat__label">${i.label}</dt>
       <dd class="stat__value">${i.value}</dd>
-      ${i.extra ? html`<dd class="stat__extra">${i.extra}</dd>` : ''}
+      ${i.extra ? html`<dd class="stat__extra">${i.extra}</dd>` : ''}${i.rank ?? ''}
     </div>`)}</dl>
   </div>
 </section>`;
@@ -603,7 +606,7 @@ ${planSection(ctx)}
   </div>
 </section>
 
-${ctx.stats ? statsBand(ctx.stats) : ''}
+${ctx.stats ? statsBand(ctx.stats, ctx.cityRank) : ''}
 
 <section class="section section--tint" aria-labelledby="vietos-h">
   <div class="wrap">
